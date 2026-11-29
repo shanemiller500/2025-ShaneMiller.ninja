@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { milesBetween } from "@/app/land-intelligence/comps";
-import { RECENT_MONTHS, coloradoParcelsIn, denverRecentSales, priceClass, recentSalesFor, windowStart, type RecentMonths } from "@/app/land-intelligence/recent-sales";
+import { countyRecentSales } from "@/app/land-intelligence/county-sales";
+import { RECENT_MONTHS, coloradoParcelsIn, countiesIn, denverRecentSales, priceClass, recentSalesFor, windowStart, type CountyRecentMaps, type RecentMonths } from "@/app/land-intelligence/recent-sales";
 
 export const runtime = "nodejs";
 
@@ -30,10 +31,15 @@ export async function GET(request: NextRequest) {
     const needsDenver = parcels.features.some((feature) => String(feature.properties?.countyName ?? "").toLowerCase() === "denver");
     let denver = null, denverStatus = needsDenver ? "ready" : "not_needed";
     if (needsDenver) { try { denver = await denverRecentSales(); } catch { denverStatus = "unavailable"; } }
-    let sales = recentSalesFor(parcels.features, denver, months);
+    // Adams and Douglas: each county's 12-month warranty deeds, cached 6 h; a failed county falls back to the statewide sale.
+    const counties: CountyRecentMaps = {}, countyStatus: Record<string, string> = {};
+    await Promise.all(countiesIn(parcels.features).map(async (id) => {
+      try { counties[id] = await countyRecentSales(id, windowStart(12)); countyStatus[id] = "ready"; } catch { countyStatus[id] = "unavailable"; }
+    }));
+    let sales = recentSalesFor(parcels.features, denver, months, new Date(), counties);
     if (near) sales = sales.map((sale) => ({ ...sale, distanceMiles: Math.round(milesBetween(near as [number, number], sale.point) * 100) / 100 })).filter((sale) => sale.distanceMiles! <= NEAR_MILES).sort((a, b) => a.distanceMiles! - b.distanceMiles!).slice(0, 25);
     const features = sales.map((sale) => ({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: sale.point }, properties: { ...sale, point: undefined, priceClass: priceClass(sale.price) } }));
-    return NextResponse.json({ type: "FeatureCollection", features, ...meta, limited: parcels.limited, denver: denverStatus }, { headers: { "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=21600" } });
+    return NextResponse.json({ type: "FeatureCollection", features, ...meta, limited: parcels.limited, denver: denverStatus, counties: countyStatus }, { headers: { "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=21600" } });
   } catch {
     return NextResponse.json({ error: "The Colorado parcel service did not respond. Try again shortly." }, { status: 503 });
   }

@@ -42,7 +42,8 @@ test('parcel map caps geography and returns sourced polygons from a connected st
   const { GET } = load('app/api/land-intelligence/parcel-map/route.ts', async (url, options) => {
     calls++;
     assert.match(url, /Colorado_Public_Parcels/);
-    assert.equal(new URLSearchParams(options.body).get('resultRecordCount'), '500');
+    assert.equal(new URLSearchParams(options.body).get('resultRecordCount'), '1000');
+    assert.equal(new URLSearchParams(options.body).get('resultOffset'), '0', 'one page when the service reports no more');
     return { ok: true, text: async () => JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', id: 8, geometry: polygon, properties: { OBJECTID: 8, parcel_id: 'CO-8', landUseDsc: 'Commercial retail' } }] }) };
   });
   const request = (bbox) => ({ nextUrl: new URL(`http://local.test/?bbox=${bbox}`) });

@@ -12,12 +12,12 @@ export type InspectionSection = { id: SectionId; title: string; summary: string;
 export const INSPECTION_SECTIONS: InspectionSection[] = [
   { id: "overview", title: "Property overview", summary: "Parcel, address, land use, mapped area and what records exist here", sources: ["statewide-parcels", "co-addresses"], lazy: false },
   { id: "ownership", title: "Ownership and legal", summary: "Owners, legal description, assessor accounts and values", sources: ["statewide-parcels", "boulder-assessor", "adams-values", "co-entities"], lazy: false },
-  { id: "sales", title: "Sales history", summary: "Recorded sales and deeds with qualification, permits and tax estimate", sources: ["statewide-parcels", "boulder-assessor", "denver-sales", "adams-values"], lazy: false },
-  { id: "listings", title: "Listings and leases", summary: "No free licensed listing source", sources: ["listings"], lazy: false },
-  { id: "comparables", title: "Comparables and valuation", summary: "Qualified nearby sales and a backtested value range; recent recorded sales elsewhere in Colorado", sources: ["boulder-assessor", "denver-sales", "statewide-parcels"], lazy: true },
+  { id: "sales", title: "Sales history", summary: "Recorded sales and deeds with qualification, permits and tax estimate", sources: ["statewide-parcels", "boulder-assessor", "denver-sales", "adams-sales", "douglas-sales", "adams-values"], lazy: false },
+  { id: "listings", title: "Listings and market availability", summary: "County listing inventory, days on market, price cuts, value and rent indexes; links to public listing, foreclosure and tax lien searches", sources: ["realtor-inventory", "zillow-research", "listing-links"], lazy: true },
+  { id: "comparables", title: "Comparables and valuation", summary: "Qualified nearby sales and a backtested value range; recent recorded sales elsewhere in Colorado", sources: ["boulder-assessor", "denver-sales", "adams-sales", "douglas-sales", "statewide-parcels"], lazy: true },
   { id: "market", title: "Market intelligence", summary: "Census housing, FHFA prices, permits, rates and rents", sources: ["census-acs", "fhfa-hpi", "census-bps", "fred-pmms", "hud-fmr"], lazy: true },
   { id: "engineering", title: "Land and engineering research", summary: "Mapped public records across 12 subject areas", sources: ["federal-gis", "ecmc-wells", "usa-structures", "usfs-whp", "dola-districts", "nces-schools"], lazy: false },
-  { id: "feasibility", title: "Development feasibility", summary: "Zoning, mapped constraints and scenario calculators", sources: ["zoning", "user-input"], lazy: true },
+  { id: "feasibility", title: "Development feasibility", summary: "Zoning, mapped constraints and scenario calculators", sources: ["zoning", "user-input", "local-permits", "blm-notices", "blm-sma"], lazy: true },
 ];
 
 export const sectionNumber = (id: SectionId) => INSPECTION_SECTIONS.findIndex((section) => section.id === id) + 1;
@@ -27,7 +27,7 @@ export const sectionTitle = (id: SectionId) => `${sectionNumber(id)}. ${INSPECTI
 // Rights. A section is displayed or exported only when every source it draws on allows it. Data whose rights are
 // unresolved (Boulder) is withheld by the server, so it never reaches the client unless publication is approved.
 
-export type SourceId = "statewide-parcels" | "boulder-assessor" | "denver-sales" | "adams-values" | "co-entities" | "ecmc-wells" | "listings" | "census-acs" | "fhfa-hpi" | "census-bps" | "fred-pmms" | "hud-fmr" | "federal-gis" | "zoning" | "user-input"
+export type SourceId = "statewide-parcels" | "boulder-assessor" | "denver-sales" | "adams-sales" | "douglas-sales" | "adams-values" | "co-entities" | "ecmc-wells" | "listings" | "realtor-inventory" | "zillow-research" | "listing-links" | "local-permits" | "blm-notices" | "blm-sma" | "census-acs" | "fhfa-hpi" | "census-bps" | "fred-pmms" | "hud-fmr" | "federal-gis" | "zoning" | "user-input"
   | "co-addresses" | "dola-districts" | "usfs-whp" | "csfs-cowra" | "nces-schools" | "usa-structures" | "elpaso-assessor" | "elpaso-gis" | "cos-gis";
 export type SourceRights = { label: string; basis: string; display: boolean; export: boolean; attribution?: string; reviewed: string };
 
@@ -36,9 +36,20 @@ export const SOURCE_RIGHTS: Record<SourceId, SourceRights> = {
   "boulder-assessor": { label: "Boulder County Assessor files", basis: "Republication not yet confirmed by the county: served only where approved (LAND_BOULDER_DATA_APPROVED)", display: true, export: true, reviewed: "2026-11-01" },
   "denver-sales": { label: "City and County of Denver, Real Property Sales and Transfers", basis: "Denver Open Data Catalog, CC BY 3.0 (per the city's GIS page); queried live per parcel", display: true, export: true, attribution: "Contains information from the City and County of Denver Open Data Catalog, licensed under CC BY 3.0.", reviewed: "2026-11-02" },
   "adams-values": { label: "Adams County Assessor, Property Values", basis: "Adams County open data, CC BY 4.0 (stated on the dataset); queried live per parcel", display: true, export: true, attribution: "Contains Adams County Assessor data, licensed under CC BY 4.0.", reviewed: "2026-11-02" },
+  // Added 2026-11-29 (COLORADO_REAL_ESTATE_DATA_AUDIT.md §3.1): open-licensed county sales, queried live per parcel and for the map layer.
+  "adams-sales": { label: "Adams County Assessor, Property Sales", basis: "Adams County open data, CC BY 4.0 (stated on the ArcGIS item); queried live; no qualification code is published", display: true, export: true, attribution: "Contains Adams County Assessor sales data, licensed under CC BY 4.0.", reviewed: "2026-11-29" },
+  "douglas-sales": { label: "Douglas County, Property Sales Data", basis: "Douglas County open data, CC BY 4.0 (stated on the ArcGIS item, provided as is); queried live; no qualification code is published", display: true, export: true, attribution: "Contains Douglas County property sales data, licensed under CC BY 4.0.", reviewed: "2026-11-29" },
   "co-entities": { label: "Colorado Department of State, Business Entities", basis: "Colorado Information Marketplace, public domain (stated on the dataset); queried live by owner name", display: true, export: true, attribution: "Business filings: Colorado Department of State.", reviewed: "2026-11-02" },
   "ecmc-wells": { label: "Colorado Energy and Carbon Management Commission well locations", basis: "Public state records published by ECMC; no license restriction stated; queried live", display: true, export: true, attribution: "Well data: Colorado Energy and Carbon Management Commission (ECMC).", reviewed: "2026-11-02" },
-  listings: { label: "Sale and rental listings", basis: "MLS and listing feeds require paid or brokerage licenses; none is connected", display: false, export: false, reviewed: "2026-11-01" },
+  // Individual listings stay unconnected (MLS licences). Section 4 shows county aggregates and plain links instead (audit 2026-11-29).
+  listings: { label: "Sale and rental listings", basis: "MLS and listing feeds require paid or brokerage licenses; none is connected", display: false, export: false, reviewed: "2026-11-29" },
+  "realtor-inventory": { label: "Realtor.com Economic Research, county inventory", basis: "Published monthly CSV of county aggregates; free with credit to Realtor.com® Economic Research and a link to its data library (commercial-use terms not confirmed; personal research tool)", display: true, export: true, attribution: "Listing statistics: Realtor.com® Economic Research, https://www.realtor.com/research/data/.", reviewed: "2026-11-29" },
+  "zillow-research": { label: "Zillow Research, ZHVI and ZORI", basis: "“Free for public use by consumers, media, analysts, academics and policymakers … Proper and clear attribution of all data to Zillow is required” (commercial use not addressed)", display: true, export: true, attribution: "Home value and rent indexes: Zillow Research (ZHVI, ZORI), https://www.zillow.com/research/data/.", reviewed: "2026-11-29" },
+  // R5 (2026-11-29): development activity and public land. Adams County's permit layer states no licence, so it is not connected.
+  "local-permits": { label: "Building permits: Douglas County, City and County of Denver, Boulder County", basis: "Douglas County open data CC BY 4.0; Denver Open Data Catalog CC BY 3.0; Boulder County Creative Commons (county catalog); queried live; owner and contractor names never requested", display: true, export: true, attribution: "Permits: Douglas County (CC BY 4.0); City and County of Denver Open Data Catalog (CC BY 3.0); Boulder County.", reviewed: "2026-11-29" },
+  "blm-notices": { label: "Federal Register: BLM notices of realty action", basis: "Federal Register public API; U.S. government work, public domain", display: true, export: true, reviewed: "2026-11-29" },
+  "blm-sma": { label: "BLM Surface Management Agency map", basis: "U.S. government work, public domain; map tiles from BLM's service", display: true, export: true, attribution: "Land ownership: Bureau of Land Management, Surface Management Agency.", reviewed: "2026-11-29" },
+  "listing-links": { label: "Public listing, foreclosure and tax lien searches", basis: "Plain links to public search pages; nothing is fetched, framed or copied from them", display: true, export: true, reviewed: "2026-11-29" },
   "census-acs": { label: "U.S. Census Bureau, American Community Survey", basis: "Public domain (U.S. government work)", display: true, export: true, reviewed: "2026-11-02" },
   "fhfa-hpi": { label: "FHFA House Price Index", basis: "Public domain (U.S. government work)", display: true, export: true, reviewed: "2026-11-02" },
   "census-bps": { label: "U.S. Census Bureau, Building Permits Survey", basis: "Public domain (U.S. government work)", display: true, export: true, reviewed: "2026-11-02" },
@@ -76,7 +87,9 @@ export const COVERAGE_FAMILIES: Record<CoverageFamily, string> = {
   legal: "Legal description", zoning: "Zoning", countyDetail: "County assessor detail", comparables: "Comparable sales", market: "Market statistics",
   districts: "Taxing and service districts", wildfire: "Wildfire hazard", wells: "Oil and gas wells",
 };
-type StateCoverage = Record<"owner" | "value" | "salePrice" | "buildings" | "tax" | "legal", [CoverageLevel, string]>;
+/** Colorado counties with open-data comparable sales (county-comps.ts). */
+const OPEN_COMPS_COUNTIES = /^(adams|douglas|denver)$/i;
+type StateCoverage =Record<"owner" | "value" | "salePrice" | "buildings" | "tax" | "legal", [CoverageLevel, string]>;
 
 // From the field maps in parcel-sources.ts and parcel-detail.ts (checked against live records, Phases 1–5).
 const STATE_COVERAGE: Record<string, StateCoverage> = {
@@ -155,7 +168,7 @@ export function coverageProfile(state: string, county: string, countyStatus?: st
   }
   rows.push(
     ["countyDetail", elPasoReady ? "yes" : countyReady ? "yes" : live === "adams" || live === "denver" ? "partial" : "no", countyReady ? "Accounts, buildings, deeds, permits" : live === "adams" ? "Assessor accounts, mill levy, school and fire district (live)" : live === "denver" ? "County sales and transfers (live)" : elPasoReady ? "El Paso County Assessor values, building facts and qualified sales (local development; publication pending permission)" : boulder ? (countyStatus === "rights_pending" ? "Withheld until the county confirms rights" : "County snapshot not loaded") : elPasoAssessor ? `The assessor publishes a weekly file with values, building facts and sales, ${permission}` : "Not connected for this county"],
-    ["comparables", countyReady ? "yes" : "no", countyReady ? "Qualified county sales" : elPasoAssessor ? `Needs the assessor's qualified sales, ${permission}` : "Needs county sale records"],
+    ["comparables", countyReady || OPEN_COMPS_COUNTIES.test(county) && state === "Colorado" ? "yes" : "no", countyReady ? "Qualified county sales" : OPEN_COMPS_COUNTIES.test(county) && state === "Colorado" ? "Rule-based county sales with building area and a county backtest (open data)" : elPasoAssessor ? `Needs the assessor's qualified sales, ${permission}` : "Needs county sale records"],
     ["market", "yes", "Census, FHFA, permits and rates nationwide"],
     ["wildfire", "yes", state === "Colorado" ? "USFS national hazard class per parcel; CSFS Colorado risk map layer" : "USFS national hazard class per parcel (conterminous U.S.)"],
   );

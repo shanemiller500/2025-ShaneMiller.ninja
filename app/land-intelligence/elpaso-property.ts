@@ -51,6 +51,34 @@ export async function loadElPasoProperty(parcelId: string): Promise<ElPasoLookup
   } catch { return { ...base, status: "not_loaded" }; }
 }
 
+const landCodeCache = new Map<string, Map<string, [string, string]>>();
+/**
+ * Land-use code and label for many parcels at once (map coloring). Restricted data: empty unless the local
+ * LAND_ELPASO_DATA_APPROVED flag is set. Keeps only the two fields per parcel, so every bucket can stay cached.
+ */
+export async function elPasoLandCodes(parcelIds: string[]): Promise<Map<string, { landCode: string; landUse: string }>> {
+  const out = new Map<string, { landCode: string; landUse: string }>();
+  if (!elPasoApproved() || !parcelIds.length) return out;
+  const probe = await loadElPasoProperty(parcelIds[0]);
+  const manifest = manifestCache?.value;
+  if (!manifest || probe.status === "not_loaded") return out;
+  const byBucket = new Map<string, string[]>();
+  for (const id of parcelIds) { const key = scheduleKey(id); if (key && key.length <= 10) byBucket.set(bucketFor(key), [...(byBucket.get(bucketFor(key)) ?? []), id]); }
+  await Promise.all(Array.from(byBucket, async ([bucketId, ids]) => {
+    const cacheKey = `${manifest.snapshot}/${bucketId}`;
+    let codes = landCodeCache.get(cacheKey);
+    if (!codes) {
+      try {
+        const bucket = JSON.parse(gunzipSync(await readFile(join(ROOT(), manifest.snapshot, `${bucketId}.json.gz`))).toString("utf8")) as Record<string, ElPasoRecord>;
+        codes = new Map(Object.entries(bucket).map(([key, record]) => [key, [record.landCode ?? "", record.landUse ?? ""] as [string, string]]));
+        landCodeCache.set(cacheKey, codes);
+      } catch { return; }
+    }
+    for (const id of ids) { const hit = codes.get(scheduleKey(id)); if (hit && (hit[0] || hit[1])) out.set(id, { landCode: hit[0], landUse: hit[1] }); }
+  }));
+  return out;
+}
+
 /** The assessor's sale comment → the tool's sale status. Only "Arms-Length Sale" is treated as a market sale. */
 export function elPasoSale(sale: ElPasoSale): ParcelSale {
   const comment = sale.comment.trim();

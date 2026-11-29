@@ -123,7 +123,7 @@ test('comparables route explains unsupported places without calling a comps sour
   assert.equal(bad.status, 400);
   const fl = await GET({ nextUrl: new URL('http://x/api?key=fl:7') });
   assert.equal(fl.body.status, 'not_supported');
-  assert.match(fl.body.reason, /Boulder County/);
+  assert.match(fl.body.reason, /Adams, Boulder, Denver and Douglas counties/);
   assert.equal(calls.length, 1, 'only the parcel record was requested');
 });
 

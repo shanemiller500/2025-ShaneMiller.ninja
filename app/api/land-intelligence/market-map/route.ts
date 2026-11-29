@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { loadStateBundle } from "@/app/land-intelligence/market-data";
+import { loadHmdaBundle, loadListingBundle, loadStateBundle } from "@/app/land-intelligence/market-data";
 import { acsProfile, permitSummary, tractChange } from "@/app/land-intelligence/market";
 
 export const runtime = "nodejs";
@@ -31,6 +31,10 @@ export async function GET(request: NextRequest) {
     if (json.error || !Array.isArray(json.features)) throw new Error("Unexpected boundary response");
   } catch { return NextResponse.json({ error: "Census boundary service did not respond." }, { status: 503 }); }
   const states = Array.from(new Set(json.features!.map((feature) => String(feature.properties?.GEOID ?? "").slice(0, 2))));
+  const listings = level === "county" && states.includes("08") ? await loadListingBundle() : null;
+  // Colorado HMDA purchase prices by tract (latest imported year).
+  const hmda = level === "tract" && states.includes("08") ? await loadHmdaBundle() : null;
+  const hmdaTracts = hmda ? hmda.byYear[hmda.years[0]]?.tracts ?? {} : {};
   const bundles = new Map(await Promise.all(states.map(async (fips) => [fips, await loadStateBundle(fips)] as const)));
   const features = json.features!.filter((feature) => feature.geometry && /Polygon/.test(feature.geometry.type)).map((feature) => {
     const id = String(feature.properties?.GEOID ?? ""), name = String(feature.properties?.NAME ?? "");
@@ -42,11 +46,14 @@ export async function GET(request: NextRequest) {
         id, name, medianValue: profile?.medianValue.value ?? null, valueReliability: profile?.medianValue.reliability ?? "unknown", valueBound: profile?.medianValue.bound ?? "",
         medianRent: profile?.medianRent.value ?? null, rentReliability: profile?.medianRent.reliability ?? "unknown", rentBound: profile?.medianRent.bound ?? "",
         fiveYear: trend?.fiveYear ?? null, oneYear: trend?.oneYear ?? null, trendYear: trend?.latest ?? "",
+        hmdaMedian: hmdaTracts[id]?.median ?? null, hmdaN: hmdaTracts[id]?.n ?? null,
       } };
     }
     const county = bundle?.counties[id];
     const profile = acsProfile(county?.acs), permits = permitSummary(county?.permits, profile?.housingUnits.value ?? null);
-    return { type: "Feature" as const, id, geometry: feature.geometry, properties: { id, name, permitsPerThousand: permits?.perThousandHomes ?? null, permitUnits: permits?.latestUnits ?? null, permitYear: permits?.latestYear ?? null, medianValue: profile?.medianValue.value ?? null } };
+    return { type: "Feature" as const, id, geometry: feature.geometry, properties: { id, name, permitsPerThousand: permits?.perThousandHomes ?? null, permitUnits: permits?.latestUnits ?? null, permitYear: permits?.latestYear ?? null, medianValue: profile?.medianValue.value ?? null,
+      // Colorado county listing statistics (Realtor.com); null elsewhere, so those counties stay unshaded on the listing layers.
+      dom: listings?.counties[id]?.realtor?.dom ?? null, reducedShare: listings?.counties[id]?.realtor?.reducedShare ?? null, activeListings: listings?.counties[id]?.realtor?.active ?? null, listingMonth: listings?.counties[id]?.realtor?.month ?? "" } };
   });
   const limited = !!(json.exceededTransferLimit || json.properties?.exceededTransferLimit) || json.features!.length >= LIMIT;
   return NextResponse.json({ type: "FeatureCollection", features, level, limited }, { headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" } });

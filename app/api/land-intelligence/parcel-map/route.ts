@@ -2,16 +2,57 @@ import { NextRequest, NextResponse } from "next/server";
 import { normalizeParcel, sourcesForBounds, type Bounds, type ParcelSource } from "@/app/land-intelligence/parcel-sources";
 import { parcelMetrics } from "@/app/land-intelligence/parcel-analysis";
 import type { ParcelGeometry } from "@/app/land-intelligence/parcel-inspection";
+import { fillParcelCategories } from "@/app/land-intelligence/parcel-classify";
 
-async function querySource(source: ParcelSource, [west, south, east, north]: Bounds) {
-  const params = new URLSearchParams({ where: "1=1", geometry: JSON.stringify({ xmin: west, ymin: south, xmax: east, ymax: north, spatialReference: { wkid: 4326 } }), geometryType: "esriGeometryEnvelope", inSR: "4326", outSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: source.fields, returnGeometry: "true", maxAllowableOffset: "0.000003", resultRecordCount: "500", f: "geojson" });
+const PAGE = 1000;
+const MAX_PAGES = 5;
+
+/** 6 decimals (about 10 cm) is finer than parcel GIS accuracy and roughly halves the response. */
+function compact(geometry: GeoJSON.Geometry): GeoJSON.Geometry {
+  const ring = (points: GeoJSON.Position[]) => points.reduce<GeoJSON.Position[]>((out, [x, y]) => {
+    const point = [Math.round(x * 1e6) / 1e6, Math.round(y * 1e6) / 1e6];
+    const last = out[out.length - 1];
+    if (!last || last[0] !== point[0] || last[1] !== point[1]) out.push(point);
+    return out;
+  }, []);
+  if (geometry.type === "Polygon") return { type: "Polygon", coordinates: geometry.coordinates.map(ring) };
+  if (geometry.type === "MultiPolygon") return { type: "MultiPolygon", coordinates: geometry.coordinates.map((polygon) => polygon.map(ring)) };
+  return geometry;
+}
+
+async function queryPage(source: ParcelSource, [west, south, east, north]: Bounds, offset: number) {
+  const params = new URLSearchParams({ where: "1=1", geometry: JSON.stringify({ xmin: west, ymin: south, xmax: east, ymax: north, spatialReference: { wkid: 4326 } }), geometryType: "esriGeometryEnvelope", inSR: "4326", outSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: source.fields, returnGeometry: "true", maxAllowableOffset: "0.000003", orderByFields: source.fields.split(",")[0], resultOffset: String(offset), resultRecordCount: String(PAGE), f: "geojson" });
   const response = await fetch(`${source.url}/query`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: params, signal: AbortSignal.timeout(18000), cache: "no-store" });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const raw = await response.text();
-  if (raw.length > 6_000_000) throw new Error("Parcel view too dense");
+  if (raw.length > 8_000_000) throw new Error("Parcel view too dense");
   const json = JSON.parse(raw);
   if (json.error || json.type !== "FeatureCollection" || !Array.isArray(json.features)) throw new Error("Unexpected parcel response");
-  const polygons: GeoJSON.Feature[] = json.features.filter((feature: GeoJSON.Feature) => feature.geometry?.type === "Polygon" || feature.geometry?.type === "MultiPolygon");
+  // Services that cap pages below PAGE say so with exceededTransferLimit (or properties.exceededTransferLimit).
+  return { features: json.features as GeoJSON.Feature[], more: !!(json.exceededTransferLimit || json.properties?.exceededTransferLimit) };
+}
+
+/** Every parcel in the view (up to MAX_PAGES × PAGE), so no part of a dense view is left uncolored. */
+async function queryAll(source: ParcelSource, bounds: Bounds) {
+  const first = await queryPage(source, bounds, 0);
+  if (!first.more || !first.features.length) return { features: first.features, limited: false };
+  const size = first.features.length;
+  const rest = await Promise.allSettled(Array.from({ length: MAX_PAGES - 1 }, (_, i) => queryPage(source, bounds, size * (i + 1))));
+  const pages = [first, ...rest.map((result) => result.status === "fulfilled" ? result.value : null)];
+  const features: GeoJSON.Feature[] = [];
+  let limited = false;
+  for (const page of pages) {
+    if (!page) { limited = true; break; }
+    features.push(...page.features);
+    if (!page.more) break;
+    if (page === pages[pages.length - 1]) limited = true;
+  }
+  return { features, limited };
+}
+
+async function querySource(source: ParcelSource, bounds: Bounds) {
+  const { features: raw, limited } = await queryAll(source, bounds);
+  const polygons: GeoJSON.Feature[] = raw.filter((feature: GeoJSON.Feature) => feature.geometry?.type === "Polygon" || feature.geometry?.type === "MultiPolygon");
   const records = polygons.map((feature) => normalizeParcel(source, feature.properties ?? {}));
   // Condominium units are often published as separate records sharing one footprint; value density sums the stack.
   const stacks = new Map<string, number[]>();
@@ -26,9 +67,11 @@ async function querySource(source: ParcelSource, [west, south, east, north]: Bou
   const features = polygons.map((feature, index) => {
     const objectid = feature.properties?.OBJECTID ?? feature.properties?.objectid ?? feature.id;
     const parcelKey = `${source.id}:${objectid}`;
-    return { type: "Feature" as const, id: parcelKey, geometry: feature.geometry, properties: { ...records[index], parcelKey, valuePerAcre: valuePerAcre.get(index) ?? null } };
+    return { type: "Feature" as const, id: parcelKey, geometry: compact(feature.geometry), properties: { ...records[index], parcelKey, valuePerAcre: valuePerAcre.get(index) ?? null } };
   });
-  return { features, limited: !!json.exceededTransferLimit || features.length >= 500 };
+  // The source name and URL are the same on every parcel of a state; the map restores them from the parcelKey prefix.
+  const filled = await fillParcelCategories(features);
+  return { features: filled.map(({ properties: { source: _source, sourceUrl: _sourceUrl, ...properties }, ...feature }) => ({ ...feature, properties })), limited };
 }
 
 export async function GET(request: NextRequest) {

@@ -161,6 +161,8 @@ test('real imported files: Boulder County values equal the published ACS 2024 5-
   assert.equal(context.acs.us.medianValue.value, 332700);
   assert.equal(context.hpi.metro.name, 'Boulder, CO');
   assert.ok(context.permits.latestUnits > 0);
-  assert.equal(context.fmr.status, 'not_configured');
-  assert.match(context.sources.map((source) => source.label).join(' '), /not endorsed or certified by HUD User/);
+  // No token: the rents come from HUD's public FMR layer (this mock does not serve it, so it reports unavailable).
+  assert.equal(context.fmr.status, 'unavailable');
+  assert.match(context.sources.map((source) => source.label).join(' '), /HUD's published FMR area layer/);
+  assert.doesNotMatch(context.sources.map((source) => source.label).join(' '), /HUD User Data API/, 'the API notice is shown only when the API is used');
 });

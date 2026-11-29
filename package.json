@@ -14,7 +14,10 @@
     "land:boulder:sync": "node app/land-intelligence/boulder-import.mjs",
     "land:co:coverage": "node app/land-intelligence/colorado-coverage-import.mjs",
     "land:elpaso:sync": "node --env-file=.env.local app/land-intelligence/elpaso-import.mjs",
-    "land:ecmc:sync": "node app/land-intelligence/ecmc-import.mjs"
+    "land:ecmc:sync": "node app/land-intelligence/ecmc-import.mjs",
+    "land:market:listings": "node app/land-intelligence/listing-market-import.mjs",
+    "land:comps:sync": "node app/land-intelligence/county-comps-import.mjs",
+    "land:market:hmda": "node app/land-intelligence/hmda-import.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.7.2",

@@ -7,11 +7,12 @@ import { SOIL_CATEGORIES } from "./soil";
 import type { MarketLayerDef } from "./market-layers";
 import { PRICE_CLASSES, RECENT_MONTHS, type RecentMonths } from "./recent-sales";
 import { UNDERGROUND_KEY } from "./underground";
+import { PERMIT_KINDS } from "./permits";
 
 // Legend and map filters share the same scrollable layers panel.
-export function MapKey({ soils, parcels, crashes, facilities, soilStatus, parcelStatus, crashStatus, facilityStatus, market = null, marketStatus = "", parcelValue = null, comps = false, wells = false, wildfire = false, recentSales = null, underground = null }: { soils: boolean; parcels: boolean; crashes: boolean; facilities: boolean; soilStatus: string; parcelStatus: string; crashStatus: string; facilityStatus: string; market?: MarketLayerDef | null; marketStatus?: string; parcelValue?: MarketLayerDef | null; comps?: boolean; wells?: boolean; wildfire?: boolean; recentSales?: { months: RecentMonths; onMonths: (months: RecentMonths) => void; status: string } | null; underground?: string | null }) {
+export function MapKey({ soils, parcels, crashes, facilities, soilStatus, parcelStatus, crashStatus, facilityStatus, market = null, marketStatus = "", parcelValue = null, comps = false, wells = false, wildfire = false, recentSales = null, underground = null, permits = null, vacant = false, landStatus = false }: { permits?: string | null; vacant?: boolean; landStatus?: boolean; soils: boolean; parcels: boolean; crashes: boolean; facilities: boolean; soilStatus: string; parcelStatus: string; crashStatus: string; facilityStatus: string; market?: MarketLayerDef | null; marketStatus?: string; parcelValue?: MarketLayerDef | null; comps?: boolean; wells?: boolean; wildfire?: boolean; recentSales?: { months: RecentMonths; onMonths: (months: RecentMonths) => void; status: string } | null; underground?: string | null }) {
   const [tab, setTab] = useState<"parcels" | "soils">("parcels");
-  if (!soils && !parcels && !crashes && !facilities && !market && !parcelValue && !comps && !wells && !wildfire && !recentSales && !underground) return null;
+  if (!soils && !parcels && !crashes && !facilities && !market && !parcelValue && !comps && !wells && !wildfire && !recentSales && !underground && permits == null && !vacant && !landStatus) return null;
   const hasLegend = soils || parcels;
   const active = tab === "parcels" && parcels || !soils ? "parcels" : "soils";
   const categories = active === "parcels" ? PARCEL_CATEGORIES : SOIL_CATEGORIES;
@@ -19,19 +20,33 @@ export function MapKey({ soils, parcels, crashes, facilities, soilStatus, parcel
     {hasLegend && <><div className="flex gap-1 border-b border-white/10 pb-2">{parcels && <button type="button" aria-pressed={active === "parcels"} onClick={() => setTab("parcels")} className={`rounded-lg px-2 py-1 font-semibold ${active === "parcels" ? "bg-cyan-400/20 text-cyan-100" : "text-slate-300 hover:bg-white/10"}`}>Parcels</button>}{soils && <button type="button" aria-pressed={active === "soils"} onClick={() => setTab("soils")} className={`rounded-lg px-2 py-1 font-semibold ${active === "soils" ? "bg-cyan-400/20 text-cyan-100" : "text-slate-300 hover:bg-white/10"}`}>Soils</button>}</div>
     <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1">{categories.map((category) => <div key={category.id} className="flex items-center gap-1.5 text-slate-200"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: category.color }} />{category.label}</div>)}</div>
     <p className="mt-2 leading-relaxed text-slate-400">{active === "parcels" ? parcelStatus : soilStatus}</p>
-    <p className="mt-1 leading-relaxed text-slate-500">{active === "parcels" ? "Colors group reported land use. Gray also includes missing classifications. Parcel GIS is not a legal boundary survey." : "Soil colors are inferred from map-unit names; component ratings are in the detail card."}</p></>}
+    <p className="mt-1 leading-relaxed text-slate-500">{active === "parcels" ? "Colors group the assessor's reported land use (Boulder County: its account type). Gray means the public record gives no usable class. Parcel GIS is not a legal boundary survey." : "Soil colors are inferred from map-unit names; component ratings are in the detail card."}</p></>}
     {facilities && <div className={hasLegend ? "mt-2 border-t border-white/10 pt-2" : ""}>
       <p className="font-semibold text-slate-100">EPA regulated facilities · current compliance</p>
       <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1">{FACILITY_STATUSES.map((status) => <div key={status.id} className="flex items-center gap-1.5 text-slate-200"><span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white" style={{ background: status.color }} />{status.label}</div>)}</div>
       <p className="mt-1.5 leading-relaxed text-slate-400">{facilityStatus}</p>
     </div>}
+    {permits != null && <div className="mt-2 border-t border-white/10 pt-2">
+      <p className="font-semibold text-slate-100">Building permits · last 24 months</p>
+      <ul className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1" aria-label="Permit types">{PERMIT_KINDS.map((kind) => <li key={kind.id} className="flex items-center gap-1.5 text-slate-200"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/70" style={{ background: kind.color }} />{kind.label}</li>)}</ul>
+      <p className="mt-1.5 leading-relaxed text-slate-400">{permits}</p>
+      <p className="mt-1 leading-relaxed text-slate-500">Building and demolition permits only (no roof, electrical or mechanical). Douglas and Boulder counties cover unincorporated areas; towns with their own building departments are not included. Permits authorize work; not every permit is built.</p>
+    </div>}
+    {vacant && <div className="mt-2 border-t border-white/10 pt-2">
+      <p className="flex items-center gap-1.5 font-semibold text-slate-100"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm border-2 border-amber-400 bg-amber-400/40" />Vacant land</p>
+      <p className="mt-1 leading-relaxed text-slate-500">Parcels whose published land use says vacant (zoom 14+). Vacant on the record does not mean for sale or buildable; check zoning and constraints in sections 7 and 8.</p>
+    </div>}
+    {landStatus && <div className="mt-2 border-t border-white/10 pt-2">
+      <p className="font-semibold text-slate-100">Public land ownership</p>
+      <p className="mt-1 leading-relaxed text-slate-500">BLM surface management map: yellow BLM, green Forest Service, blue state land (in Colorado, mostly State Land Board trust land, leased and occasionally sold at public auction), other colors other agencies. Private land is unshaded. Not a title record.</p>
+    </div>}
     {recentSales && <div className="mt-2 border-t border-white/10 pt-2">
       <div className="flex items-center justify-between gap-2"><p className="font-semibold text-slate-100">Recent home sales</p>
         <div role="group" aria-label="Recent sales period" className="flex gap-0.5">{RECENT_MONTHS.map((months) => <button key={months} type="button" aria-pressed={recentSales.months === months} onClick={() => recentSales.onMonths(months)} className={`rounded px-1.5 py-0.5 font-semibold ${recentSales.months === months ? "bg-cyan-400/20 text-cyan-100" : "text-slate-300 hover:bg-white/10"}`}>{months} mo</button>)}</div></div>
       <ul className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1" aria-label="Sale price classes">{PRICE_CLASSES.map((item) => <li key={item.label} className="flex items-center gap-1.5 text-slate-200"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/60" style={{ background: item.color }} />{item.label}</li>)}</ul>
-      <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-slate-300"><span className="inline-flex items-center gap-1"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full border-2 border-white bg-slate-500" />Denver, live</span><span className="inline-flex items-center gap-1"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full border-2 border-amber-400 bg-slate-500" />Statewide last sale (yearly)</span></p>
+      <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-slate-300"><span className="inline-flex items-center gap-1"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full border-2 border-white bg-slate-500" />Denver, Adams, Douglas (live)</span><span className="inline-flex items-center gap-1"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full border-2 border-amber-400 bg-slate-500" />Statewide last sale (yearly)</span></p>
       <p className="mt-1.5 leading-relaxed text-slate-400">{recentSales.status}</p>
-      <p className="mt-1 leading-relaxed text-slate-500">Recorded sales, not MLS data and not verified as market sales. Denver: priced warranty deeds on homes and condos, multi-parcel deals removed. Elsewhere only each parcel&apos;s last sale, a year behind.</p>
+      <p className="mt-1 leading-relaxed text-slate-500">Recorded sales, not MLS data and not verified as market sales. Denver, Adams and Douglas: priced warranty deeds on homes, multi-parcel deals removed. Elsewhere only each parcel&apos;s last sale, a year behind.</p>
     </div>}
     {underground && <div className="mt-2 border-t border-white/10 pt-2">
       <p className="font-semibold text-slate-100">Underground &amp; mines</p>

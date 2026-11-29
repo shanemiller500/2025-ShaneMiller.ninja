@@ -2,7 +2,7 @@
 // assessor values, Colorado business-entity filings and ECMC oil and gas wells. Licenses are in inspection-sections.ts.
 // Server-side fetchers plus pure parsers (the parsers are unit tested).
 import type { ParcelDetail, ParcelSale } from "./parcel-detail";
-import { esriParcelGeometry, type ParcelGeometry } from "./parcel-inspection";
+import { esriParcelGeometry, parcelBounds, pointToParcelMeters, type ParcelGeometry } from "./parcel-inspection";
 
 export const DENVER_SALES = "https://services1.arcgis.com/zdB7qR0BtYrg0Xpl/arcgis/rest/services/ODC_real_property_sales_and_transfers/FeatureServer/51";
 export const ADAMS_VALUES = "https://services3.arcgis.com/4PNQOtAivErR7nbT/ArcGIS/rest/services/Property_Values/FeatureServer/0";
@@ -90,7 +90,8 @@ export function adamsAccount(row: Record<string, unknown>): CountyAccountValue {
 export async function adamsValues(parcelId: string, signal?: AbortSignal): Promise<CountyAccountValue[]> {
   if (!/^\d{6,15}$/.test(parcelId)) return [];
   const rows = await arcgisRows(ADAMS_VALUES, `PARCELNB='${parcelId}'`, "ACCOUNTNO,ACCTTYPE,DATECHG,ACTLANDVAL,ACTIMPSVAL,ACTTOTALVAL,ASDLANDVAL,ASDIMPSVAL,ASDTOTALVAL,LOTSIZE,LOTMEASURE,FIRENAME,SCHOOLNAME,MILLLEVY,ALTASDTOTALVAL,ALTMILLLEVY", signal, { resultRecordCount: "50" });
-  return rows.map(adamsAccount);
+  // The service repeats identical rows for some accounts (account R0038840: 4 copies, seen 2026-11-29); keep one per account.
+  return Array.from(new Map(rows.map(adamsAccount).map((account) => [account.account, account])).values());
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -184,7 +185,23 @@ export async function coloradoEntities(owner: string, signal?: AbortSignal): Pro
 // Colorado Public Addresses (OIT, public): site addresses for parcels whose statewide record has none (El Paso and
 // others). Address points inside the parcel polygon; several for apartments and multi-unit buildings.
 
-export type AddressPoints = { status: "ready" | "no_record" | "unavailable"; addresses: string[]; total: number; modified: string; source: string; sourceUrl: string; checkedAt: string };
+export type AddressPoints = { status: "ready" | "no_record" | "unavailable"; addresses: string[]; total: number; modified: string; source: string; sourceUrl: string; checkedAt: string;
+  /** With no point inside the parcel: the closest address point within 800 m (half a mile), for orientation only (never the site address). */
+  nearest?: { address: string; meters: number; direction: string } };
+
+const COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+/** Closest address point to an unaddressed parcel, with its distance from the boundary and compass direction from the parcel. */
+export function nearestAddress(rows: Record<string, unknown>[], geometry: ParcelGeometry) {
+  const [west, south, east, north] = parcelBounds(geometry), center: [number, number] = [(west + east) / 2, (south + north) / 2];
+  const best = rows.flatMap((row) => {
+    const lng = Number(row.Longitude), lat = Number(row.Latitude);
+    if (!Number.isFinite(lng) || !Number.isFinite(lat) || !text(row.AddrFull)) return [];
+    return [{ row, meters: pointToParcelMeters([lng, lat], geometry), lng, lat }];
+  }).sort((a, b) => a.meters - b.meters)[0];
+  if (!best || !Number.isFinite(best.meters)) return undefined;
+  const angle = Math.atan2((best.lng - center[0]) * Math.cos(center[1] * Math.PI / 180), best.lat - center[1]) * 180 / Math.PI;
+  return { address: addressList([best.row]).addresses[0], meters: Math.round(best.meters), direction: COMPASS[Math.round(((angle + 360) % 360) / 45) % 8] };
+}
 
 /** Distinct full addresses, units after their building, with the newest point edit date. */
 export function addressList(rows: Record<string, unknown>[], limit = 12) {
@@ -203,7 +220,12 @@ export async function coloradoAddressPoints(geometry: ParcelGeometry, signal?: A
     const json = JSON.parse(await response.text());
     if (json.error || !Array.isArray(json.features)) throw new Error("Unexpected response");
     const list = addressList(json.features.map((feature: { attributes: Record<string, unknown> }) => feature.attributes));
-    return { ...base, status: list.total ? "ready" : "no_record", ...list };
+    if (list.total) return { ...base, status: "ready", ...list };
+    // Nothing inside (farmland, open space, unbuilt lots): find the closest address within 800 m for orientation (rural lots are large).
+    const near = new URLSearchParams({ where: "1=1", geometry: JSON.stringify(esriParcelGeometry(geometry)), geometryType: "esriGeometryPolygon", inSR: "4326", spatialRel: "esriSpatialRelIntersects", distance: "800", units: "esriSRUnit_Meter", outFields: "AddrFull,PlaceName,Zipcode,Latitude,Longitude", returnGeometry: "false", resultRecordCount: "200", f: "json" });
+    const nearby = await fetch(`${CO_ADDRESSES}/query`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: near, signal: signal ?? AbortSignal.timeout(8000), cache: "no-store" }).then((res) => res.ok ? res.json() : null).catch(() => null);
+    const nearest = Array.isArray(nearby?.features) ? nearestAddress(nearby.features.map((feature: { attributes: Record<string, unknown> }) => feature.attributes), geometry) : undefined;
+    return { ...base, status: "no_record", ...list, ...(nearest ? { nearest } : {}) };
   } catch { return { ...base, status: "unavailable", addresses: [], total: 0, modified: "" }; }
 }
 

@@ -1,7 +1,8 @@
 // Recent recorded home sales for the map layer and the "Recent sales nearby" list, from free public records only:
-// Denver's live sales and transfers (citywide, refreshed within weeks) and, elsewhere in Colorado, the statewide parcel
-// layer's last sale (updated yearly). These are recorded sales, not qualified or verified market sales, and never MLS data.
+// Denver's live sales and transfers (citywide, refreshed within weeks), Adams and Douglas County sales (CC BY 4.0, edited
+// daily; county-sales.ts) and, elsewhere in Colorado, the statewide parcel layer's last sale (updated yearly). These are recorded sales, not qualified or verified market sales, and never MLS data.
 import { DENVER_SALES, denverInstrument, denverSaleDate } from "./colorado-live";
+import { countySalesSource, type CountyRecent, type CountySalesId } from "./county-sales";
 import { normalizeSaleDate } from "./parcel-detail";
 import { normalizeParcel, PARCEL_SOURCES } from "./parcel-sources";
 
@@ -16,7 +17,7 @@ export const PRICE_CLASSES = [
 
 export type RecentSale = {
   parcelId: string; county: string; address: string; point: [number, number]; date: string; price: number;
-  source: "denver" | "statewide"; deed: string; propertyClass: string; reception: string; distanceMiles?: number;
+  source: "denver" | "county" | "statewide"; deed: string; propertyClass: string; reception: string; distanceMiles?: number;
 };
 
 /** The date the window starts (inclusive), as YYYY-MM-DD. */
@@ -75,7 +76,7 @@ export async function denverRecentSales(): Promise<Map<number, DenverRecent[]>> 
 // Parcels in view from the Colorado statewide layer, reduced to a label point.
 
 const CO_SOURCE = PARCEL_SOURCES.find((source) => source.id === "co")!;
-const CO_FIELDS = "OBJECTID,parcel_id,countyName,situsAdd,sitAddCty,landUseDsc,saleDate,salePrice,dateReceived";
+const CO_FIELDS = "OBJECTID,parcel_id,account,countyName,situsAdd,sitAddCty,landUseDsc,saleDate,salePrice,dateReceived";
 
 /** Area-weighted centroid of the largest outer ring; the ring's first vertex if the ring is degenerate. */
 export function polygonPoint(geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon): [number, number] {
@@ -118,8 +119,17 @@ export async function coloradoParcelsIn([west, south, east, north]: [number, num
   return { features, limited: true };
 }
 
-/** Joins parcels in view to Denver's recent sales (Denver parcels) or the statewide last sale (all other counties). */
-export function recentSalesFor(parcels: GeoJSON.Feature[], denver: Map<number, DenverRecent[]> | null, months: RecentMonths, today = new Date()): RecentSale[] {
+export type CountyRecentMaps = Partial<Record<CountySalesId, Map<string, CountyRecent[]> | null>>;
+
+/** Counties with an open sales layer that appear among these parcels (their 12-month sales are fetched once and cached). */
+export const countiesIn = (parcels: GeoJSON.Feature[]) => Array.from(new Set(parcels.map((feature) => countySalesSource(String(feature.properties?.countyName ?? ""))?.id).filter((id): id is CountySalesId => !!id)));
+
+/**
+ * Joins parcels in view to Denver's recent sales, the Adams or Douglas County sales (residential or unreported land use
+ * only, as for the statewide sale) or, in every other county, the statewide last sale. A county whose sales could not be
+ * loaded falls back to the statewide last sale.
+ */
+export function recentSalesFor(parcels: GeoJSON.Feature[], denver: Map<number, DenverRecent[]> | null, months: RecentMonths, today = new Date(), counties: CountyRecentMaps = {}): RecentSale[] {
   const since = windowStart(months, today), now = todayIso(today);
   const sales: RecentSale[] = [];
   const seen = new Set<string>();
@@ -133,6 +143,15 @@ export function recentSalesFor(parcels: GeoJSON.Feature[], denver: Map<number, D
       const record = normalizeParcel(CO_SOURCE, a);
       for (const sale of denver?.get(Number(id)) ?? []) if (sale.date >= since && sale.date <= now)
         sales.push({ parcelId: id, county: "Denver", address: record.address, point, date: sale.date, price: sale.price, source: "denver", deed: sale.deed, propertyClass: sale.propertyClass, reception: sale.reception });
+      continue;
+    }
+    const source = countySalesSource(String(a.countyName ?? "")), countyMap = source ? counties[source.id] : null;
+    if (source && countyMap) {
+      const record = normalizeParcel(CO_SOURCE, a);
+      if (record.landUse && record.category !== "residential") continue;
+      const key = source.parcelKey({ parcelId: id, account: String(a.account ?? "").trim().toUpperCase() });
+      for (const sale of countyMap.get(key) ?? []) if (sale.date >= since && sale.date <= now)
+        sales.push({ parcelId: id, county: source.county, address: record.address, point, date: sale.date, price: sale.price, source: "county", deed: sale.deed, propertyClass: record.landUse || "Use not reported", reception: sale.reception });
       continue;
     }
     const statewide = statewideRecent(a, point, since, now);

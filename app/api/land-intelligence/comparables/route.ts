@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PARCEL_KEY, queryParcelDetail, queryParcelGeometry } from "@/app/land-intelligence/parcel-detail";
 import { boulderComparables } from "@/app/land-intelligence/boulder-comps";
+import { countyCompId, countyComparables } from "@/app/land-intelligence/county-comps";
 import type { ParcelGeometry } from "@/app/land-intelligence/parcel-inspection";
 
 export const runtime = "nodejs";
@@ -26,10 +27,15 @@ export async function GET(request: NextRequest) {
   let detail;
   try { detail = await queryParcelDetail(key); } catch { return NextResponse.json({ error: "The public parcel record did not respond. Try again shortly." }, { status: 503 }); }
   if (!detail) return NextResponse.json({ error: "This parcel record was not found in the public source." }, { status: 404 });
-  // Comparable sales need qualified sales with building or land area. Of the connected sources only the Boulder County
-  // assessor files supply both; Florida's live service was too slow for on-demand comparables when tested (2026-11-01).
+  // Comparable sales need sales with building or land area: Boulder County assessor files (qualified sales) and the open
+  // Adams, Douglas and Denver records (rule-based sales, county-comps.ts). Florida's live service was too slow (2026-11-01).
+  const county = key.startsWith("co:") ? countyCompId(detail.parcel.county) : null;
+  if (county) {
+    const result = await countyComparables(county, detail, () => queryParcelGeometry(key).then(geometryPoint).catch(() => null), AbortSignal.timeout(10000));
+    return NextResponse.json(result, { headers: { "Cache-Control": "private, max-age=0" } });
+  }
   if (!(key.startsWith("co:") && detail.parcel.county.toLowerCase() === "boulder"))
-    return NextResponse.json({ status: "not_supported", reason: "Comparable sales are calculated where the county publishes qualified sales with building area. Connected so far: Boulder County, Colorado." }, { headers: { "Cache-Control": "private, max-age=0" } });
+    return NextResponse.json({ status: "not_supported", reason: "Comparable sales are calculated where the county publishes sales with building area. Connected so far: Adams, Boulder, Denver and Douglas counties, Colorado." }, { headers: { "Cache-Control": "private, max-age=0" } });
   const result = await boulderComparables(detail.parcel.id, () => queryParcelGeometry(key).then(geometryPoint).catch(() => null));
   return NextResponse.json(result, { headers: { "Cache-Control": "private, max-age=0" } });
 }

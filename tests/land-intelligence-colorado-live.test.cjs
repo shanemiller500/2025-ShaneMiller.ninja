@@ -125,3 +125,12 @@ test('rights and coverage: the four live sources are licensed, credited only whe
   assert.match(html, /Energy and Carbon Management Commission/);
   assert.doesNotMatch(html, /Adams County Assessor data/, 'Adams is not credited on a Denver report');
 });
+
+test('Adams values: identical repeated rows from the service count as one account', async () => {
+  const row = { ACCOUNTNO: 'R0038840', ACCTTYPE: 'Exempt', ASDTOTALVAL: 22890, ACTTOTALVAL: 78931, MILLLEVY: 58.528, DATECHG: 1772755200000 };
+  const live = load('app/land-intelligence/colorado-live.ts', async () => json({ features: [row, row, row, row].map((attributes) => ({ attributes })) }));
+  const detail = baseDetail('Adams', { parcel: { state: 'Colorado', county: 'Adams', id: '0171911321011' } });
+  const record = plain(await live.coloradoCountyLive(detail));
+  assert.equal(record.accounts.length, 1);
+  assert.equal(detail.assessedTotal, 22890, 'one account after de-duplication, so its values fill the parcel');
+});

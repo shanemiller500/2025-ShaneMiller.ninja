@@ -8,6 +8,7 @@ import { FACILITY_STATUSES } from "./facility";
 import { MARKET_LAYERS, PARCEL_VALUE_LAYER, fillColorExpression, type MarketLayerId } from "./market-layers";
 import { PRICE_CLASSES } from "./recent-sales";
 import { UNDERGROUND_KEY } from "./underground";
+import { PERMIT_KINDS } from "./permits";
 
 // Later entries draw on top: point layers (crashes, facilities) stay above fills and rasters.
 export const LAND_OVERLAYS = [
@@ -16,13 +17,19 @@ export const LAND_OVERLAYS = [
   { id: "waterways", label: "Waterways", scope: "U.S. legacy dataset", source: "USGS NHD", url: "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer", layer: 6, minzoom: 8, opacity: 0.65 },
   { id: "faults", label: "Mapped faults", scope: "U.S. 2020 release", source: "USGS Qfaults", url: "https://earthquake.usgs.gov/arcgis/rest/services/haz/Qfaults/MapServer", layer: 21, minzoom: 5, opacity: 0.8 },
   { id: "roads", label: "Highway segments", scope: "Colorado pilot", source: "CDOT", url: "https://dtdapps.codot.gov/server/rest/services/Webapps/HighwaySegments/MapServer", layer: 2, minzoom: 9, opacity: 0.8 },
+  // Federal surface management: BLM, Forest Service, other federal, state trust (State Land Board) and tribal land (public domain).
+  { id: "land-status", label: "Public land ownership", scope: "U.S. · federal and state trust land", source: "BLM Surface Management Agency", url: "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer", layer: 0, minzoom: 6, opacity: 0.45, type: "tiles" },
   // Market choropleths (Phase 5): fills beneath soils and parcels. Only one is shown at a time (LandApp keeps them exclusive).
   { id: "market-value", label: "Home values (tracts)", scope: "U.S. · ACS 2020–2024 median", source: "Census ACS · TIGERweb", url: "https://www.census.gov/programs-surveys/acs/data/summary-file.html", layer: 0, minzoom: 9, opacity: 0.62, type: "vector" },
   { id: "market-rent", label: "Rents (tracts)", scope: "U.S. · ACS 2020–2024 median", source: "Census ACS · TIGERweb", url: "https://www.census.gov/programs-surveys/acs/data/summary-file.html", layer: 0, minzoom: 9, opacity: 0.62, type: "vector" },
   { id: "market-trend", label: "Home price change, 5 yr (tracts)", scope: "U.S. · FHFA tract index", source: "FHFA HPI · TIGERweb", url: "https://www.fhfa.gov/data/hpi/datasets", layer: 0, minzoom: 9, opacity: 0.62, type: "vector" },
+  { id: "market-hmda", label: "Purchase prices (CO tracts)", scope: "Colorado · HMDA 2025 median, financed purchases", source: "FFIEC / CFPB HMDA · TIGERweb", url: "https://ffiec.cfpb.gov/data-browser/", layer: 0, minzoom: 9, opacity: 0.62, type: "vector" },
+  { id: "market-dom", label: "Days on market (CO counties)", scope: "Colorado · median, monthly", source: "Realtor.com Economic Research", url: "https://www.realtor.com/research/data/", layer: 0, minzoom: 5, opacity: 0.55, type: "vector" },
+  { id: "market-price-cuts", label: "Price cuts (CO counties)", scope: "Colorado · share of listings, monthly", source: "Realtor.com Economic Research", url: "https://www.realtor.com/research/data/", layer: 0, minzoom: 5, opacity: 0.55, type: "vector" },
   { id: "market-permits", label: "New construction (counties)", scope: "U.S. · permits per 1,000 homes", source: "Census Building Permits Survey", url: "https://www.census.gov/construction/bps/", layer: 0, minzoom: 5, opacity: 0.55, type: "vector" },
   { id: "soils", label: "Soil map units", scope: "U.S. survey areas", source: "USDA NRCS", url: "https://apps.geo.fpac.usda.gov/nrcs-geodata/rest/services/soils/cg_soils/MapServer/0", layer: 0, minzoom: 12, opacity: 0.58, type: "vector" },
   { id: "parcels", label: "Parcel boundaries", scope: "CO, UT, WA, FL, NC, WI public sources", source: "State and county GIS", url: "https://gis.utah.gov/products/sgid/cadastre/parcels/", layer: 0, minzoom: 14, opacity: 0.7, type: "vector" },
+  { id: "parcel-vacant", label: "Vacant land (parcels)", scope: "Parcels whose published land use says vacant", source: "State parcel GIS", url: "https://gis.colorado.gov/public/rest/services/Address_and_Parcel/Colorado_Public_Parcels/MapServer", layer: 0, minzoom: 14, opacity: 1, type: "vector" },
   { id: "parcel-value", label: "Parcel value per acre", scope: "CO, WA, FL, NC, WI statewide value fields", source: "State parcel GIS", url: "https://gis.colorado.gov/public/rest/services/Address_and_Parcel/Colorado_Public_Parcels/MapServer", layer: 0, minzoom: 14, opacity: 0.8, type: "vector" },
   { id: "contours", label: "Elevation contours", scope: "U.S. large-scale topography", source: "USGS The National Map", url: "https://carto.nationalmap.gov/arcgis/rest/services/contours/MapServer", layer: 19, minzoom: 12, opacity: 0.75 },
   // CSFS asks that its data be viewed from its own services, not rehosted: these are CSFS's cached tiles (levels 0–16).
@@ -32,7 +39,8 @@ export const LAND_OVERLAYS = [
   { id: "crashes", label: "Fatal crashes (2024)", scope: "U.S. mapped fatal crashes only", source: "USDOT BTS / NHTSA FARS", url: CRASH_SOURCE, layer: 0, minzoom: 8, opacity: 1, type: "vector" },
   { id: "facilities", label: "Regulated facilities", scope: "U.S. reported points", source: "EPA ECHO", url: "https://echogeo.epa.gov/arcgis/rest/services/ECHO/Facilities/MapServer", layer: 0, minzoom: 10, opacity: 0.85, type: "vector" },
   { id: "underground", label: "Underground & mines", scope: "Colorado undermined areas · U.S. historical mine symbols", source: "DRMS · USGS USMIN · CGS", url: "https://mrdata.usgs.gov/usmin/", layer: 0, minzoom: 11, opacity: 1, type: "vector" },
-  { id: "recent-sales", label: "Recent home sales", scope: "Colorado · Denver live; elsewhere the statewide last sale", source: "Denver Open Data · Colorado parcels", url: "https://opendata-geospatialdenver.hub.arcgis.com/", layer: 0, minzoom: 15, opacity: 1, type: "vector" },
+  { id: "recent-sales", label: "Recent home sales", scope: "Colorado · Denver, Adams, Douglas live; elsewhere the statewide last sale", source: "Denver · Adams · Douglas open data · Colorado parcels", url: "https://opendata-geospatialdenver.hub.arcgis.com/", layer: 0, minzoom: 15, opacity: 1, type: "vector" },
+  { id: "permits", label: "Building permits", scope: "Douglas and Boulder County (unincorporated), Denver · last 24 months", source: "Douglas · Denver · Boulder County open data", url: "https://www.arcgis.com/home/item.html?id=bae83f42458a494db9eaea8391f6a060", layer: 0, minzoom: 14, opacity: 1, type: "vector" },
   { id: "comps", label: "Comparable sales", scope: "Selected Boulder County parcel", source: "Boulder County Assessor", url: "https://bouldercounty.gov/property-and-land/assessor/data-download/", layer: 0, minzoom: 0, opacity: 1, type: "vector" },
 ] as const;
 const isMarket = (id: string): id is MarketLayerId => id in MARKET_LAYERS;
@@ -41,18 +49,24 @@ const money = (value: unknown) => typeof value === "number" ? `$${Math.round(val
 export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer => ({
   id: `land-${item.id}`, label: item.label, group: "Land context", description: item.scope,
   citation: { label: item.source, href: item.url },
-  clickable: item.id === "soils" ? ["land-soils-fill"] : item.id === "parcels" ? ["land-parcels-fill"] : item.id === "crashes" ? ["land-crashes-points"] : item.id === "facilities" ? ["land-facilities-points"] : item.id === "comps" ? ["land-comps-points"] : item.id === "recent-sales" ? ["land-recent-sales-points"] : item.id === "underground" ? ["land-underground-points", "land-underground-openings", "land-underground-undermined"] : item.id === "parcel-value" ? ["land-parcel-value-fill"] : isMarket(item.id) ? [`land-${item.id}-fill`] : undefined,
+  clickable: item.id === "soils" ? ["land-soils-fill"] : item.id === "parcels" ? ["land-parcels-fill"] : item.id === "crashes" ? ["land-crashes-points"] : item.id === "facilities" ? ["land-facilities-points"] : item.id === "comps" ? ["land-comps-points"] : item.id === "recent-sales" ? ["land-recent-sales-points"] : item.id === "permits" ? ["land-permits-points"] : item.id === "underground" ? ["land-underground-points", "land-underground-openings", "land-underground-undermined"] : item.id === "parcel-value" ? ["land-parcel-value-fill"] : isMarket(item.id) ? [`land-${item.id}-fill`] : undefined,
   hoverLabel: item.id === "underground" ? (feature) => {
     const p = feature.properties ?? {};
     return p.layer === "undermined" ? `${p.label} · mapped workings + 100 ft (DRMS)${p.depth ? ` · depth ${p.depth}` : ""}` : p.layer === "opening" ? `${p.label} (CGS inventory, forest land)` : `${p.label}${p.topo ? ` · ${p.topo}` : ""} (USGS topo symbol)`;
+  } : item.id === "permits" ? (feature) => {
+    const p = feature.properties ?? {};
+    return `${p.date} · ${p.label}${typeof p.valuation === "number" ? ` · ${money(p.valuation)} declared` : ""}${p.address ? ` · ${p.address}` : ""} (${p.jurisdiction} permit ${p.id})`;
   } : item.id === "recent-sales" ? (feature) => {
     const p = feature.properties ?? {};
-    return `${p.date} · ${money(Number(p.price))} · ${p.propertyClass}${p.source === "denver" ? ` · ${p.deed} (Denver, recorded sale)` : " · last sale on the statewide layer (updated yearly)"}${p.address ? ` · ${p.address}` : ""}`;
+    return `${p.date} · ${money(Number(p.price))} · ${p.propertyClass}${p.source === "denver" || p.source === "county" ? ` · ${p.deed} (${p.county}, recorded sale)` : " · last sale on the statewide layer (updated yearly)"}${p.address ? ` · ${p.address}` : ""}`;
   } : isMarket(item.id) ? (feature) => {
     const p = feature.properties ?? {};
     if (item.id === "market-value") return `${p.name}: ${p.valueBound === "at_least" ? "≥" : ""}${money(p.medianValue)} median value${p.valueReliability === "low" ? " (low reliability)" : ""}`;
     if (item.id === "market-rent") return `${p.name}: ${p.rentBound === "at_least" ? "≥" : ""}${money(p.medianRent)} median rent${p.rentReliability === "low" ? " (low reliability)" : ""}`;
     if (item.id === "market-trend") return `${p.name}: ${typeof p.fiveYear === "number" ? `${p.fiveYear >= 0 ? "+" : ""}${(p.fiveYear * 100).toFixed(1)}% over 5 yr to ${p.trendYear}` : "no FHFA tract index"}`;
+    if (item.id === "market-hmda") return `${p.name}: ${typeof p.hmdaMedian === "number" ? `${money(p.hmdaMedian)} median purchase price (${p.hmdaN} financed purchases, 2025)` : "fewer than 5 recorded purchases or outside Colorado"} · HMDA`;
+    if (item.id === "market-dom") return `${p.name}: ${typeof p.dom === "number" ? `${p.dom} median days on market (${Number(p.activeListings).toLocaleString()} active, ${p.listingMonth})` : "no listing statistics"} · Realtor.com`;
+    if (item.id === "market-price-cuts") return `${p.name}: ${typeof p.reducedShare === "number" ? `${(p.reducedShare * 100).toFixed(0)}% of listings with a price cut (${p.listingMonth})` : "no listing statistics"} · Realtor.com`;
     return `${p.name}: ${typeof p.permitsPerThousand === "number" ? `${p.permitsPerThousand.toFixed(1)} per 1,000 homes (${Number(p.permitUnits).toLocaleString()} units, ${p.permitYear})` : "no permit record"}`;
   } : item.id === "parcel-value" ? (feature) => {
     const p = feature.properties ?? {};
@@ -137,11 +151,26 @@ export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer =>
       return ["land-underground-undermined", "land-underground-undermined-glow", "land-underground-undermined-edge", "land-underground-areas", "land-underground-glow", "land-underground-points", "land-underground-openings"];
     }
     if (item.id === "recent-sales") {
-      map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: "City and County of Denver (CC BY 3.0) · Colorado OIT parcels" });
-      // Fill = price class. Denver's live records get a white ring; statewide last sales (yearly, older) a thinner amber ring.
+      map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: "City and County of Denver (CC BY 3.0) · Adams and Douglas counties (CC BY 4.0) · Colorado OIT parcels" });
+      // Fill = price class. Live county records get a white ring; statewide last sales (yearly, older) a thinner amber ring.
       const color = ["match", ["get", "priceClass"], ...PRICE_CLASSES.flatMap((item, index) => [index, item.color]), "#94a3b8"] as unknown as ExpressionSpecification;
-      map.addLayer({ id: "land-recent-sales-points", type: "circle", source: sourceId, minzoom: 15, paint: { "circle-radius": 6, "circle-color": color, "circle-stroke-color": ["match", ["get", "source"], "denver", "#ffffff", "#f59e0b"], "circle-stroke-width": ["match", ["get", "source"], "denver", 2, 1.5] } });
+      map.addLayer({ id: "land-recent-sales-points", type: "circle", source: sourceId, minzoom: 15, paint: { "circle-radius": 6, "circle-color": color, "circle-stroke-color": ["match", ["get", "source"], ["denver", "county"], "#ffffff", "#f59e0b"], "circle-stroke-width": ["match", ["get", "source"], ["denver", "county"], 2, 1.5] } });
       return ["land-recent-sales-points"];
+    }
+    if (item.id === "permits") {
+      map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: "Douglas County (CC BY 4.0) · City and County of Denver (CC BY 3.0) · Boulder County" });
+      const color = ["match", ["get", "kind"], ...PERMIT_KINDS.flatMap((kind) => [kind.id, kind.color]), "#94a3b8"] as unknown as ExpressionSpecification;
+      // New construction draws larger and on top; additions and other permits smaller beneath.
+      map.addLayer({ id: "land-permits-points", type: "circle", source: sourceId, minzoom: item.minzoom, layout: { "circle-sort-key": ["match", ["get", "kind"], ["new-home", "new-commercial", "demolition"], 2, 1] as ExpressionSpecification }, paint: { "circle-radius": ["match", ["get", "kind"], ["new-home", "new-commercial", "demolition"], 5.5, 3.5] as ExpressionSpecification, "circle-color": color, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.25, "circle-opacity": 0.95 } });
+      return ["land-permits-points"];
+    }
+    if (item.id === "parcel-vacant") {
+      // Shares the parcel source; highlights parcels whose published land use says vacant.
+      if (!map.getSource("land-parcels-source")) return [];
+      const vacant = ["any", ["==", ["get", "category"], "vacant"], ["in", "vacant", ["downcase", ["coalesce", ["get", "landUse"], ""]]]] as unknown as ExpressionSpecification;
+      map.addLayer({ id: "land-parcel-vacant-fill", type: "fill", source: "land-parcels-source", minzoom: item.minzoom, filter: vacant, paint: { "fill-color": "#f59e0b", "fill-opacity": 0.35 } });
+      map.addLayer({ id: "land-parcel-vacant-outline", type: "line", source: "land-parcels-source", minzoom: item.minzoom, filter: vacant, paint: { "line-color": "#f59e0b", "line-width": 1.6 } });
+      return ["land-parcel-vacant-fill", "land-parcel-vacant-outline"];
     }
     if (item.id === "comps") {
       map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: "Boulder County Assessor" });
@@ -155,6 +184,12 @@ export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer =>
       map.addSource(sourceId, { type: "vector", tiles: [`${item.url}/tile/{z}/{y}/{x}.pbf`], minzoom: 0, maxzoom: 19, attribution: `<a href="https://ecmc.colorado.gov/" target="_blank">ECMC</a> via Colorado DNR` });
       map.addLayer({ id: "land-oil-gas-wells-points", type: "circle", source: sourceId, "source-layer": "Wells (API Spots)", minzoom: item.minzoom, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 2, 16, 6], "circle-color": "#dc2626", "circle-stroke-color": "#ffffff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 0.4, 16, 1.2] } });
       return ["land-oil-gas-wells-points"];
+    }
+    if (item.id === "land-status") {
+      // BLM's cached surface management tiles (all zooms; private and unknown ownership left transparent).
+      map.addSource(sourceId, { type: "raster", tiles: [`${item.url}/tile/{z}/{y}/{x}`], tileSize: 256, minzoom: item.minzoom, maxzoom: 16, attribution: `<a href="https://www.blm.gov/services/geospatial/GISData" target="_blank">${item.source}</a>` });
+      map.addLayer({ id: layerId, type: "raster", source: sourceId, minzoom: item.minzoom, paint: { "raster-opacity": item.opacity } });
+      return [layerId];
     }
     if (item.id === "wildfire-wui") {
       map.addSource(sourceId, { type: "raster", tiles: [`${item.url}/tile/{z}/{y}/{x}`], tileSize: 256, minzoom: item.minzoom, maxzoom: 16, attribution: `<a href="https://csfs.colostate.edu/data/" target="_blank">${item.source}</a>` });

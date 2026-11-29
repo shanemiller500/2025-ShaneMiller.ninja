@@ -1,4 +1,4 @@
-export type ParcelCategory = "residential" | "commercial" | "agricultural" | "industrial" | "public" | "other";
+export type ParcelCategory = "residential" | "commercial" | "agricultural" | "industrial" | "public" | "vacant" | "other";
 export type ParcelRecord = {
   id: string; state: string; county: string; address: string; acres: number | null;
   zoning: string; landUse: string; ownerType: string; landValue: number | null;
@@ -15,7 +15,8 @@ export const PARCEL_CATEGORIES: { id: ParcelCategory; label: string; color: stri
   { id: "commercial", label: "Commercial", color: "#d6a465" },
   { id: "agricultural", label: "Agriculture", color: "#a8ba75" },
   { id: "industrial", label: "Industrial", color: "#bd8c9a" },
-  { id: "public", label: "Public / civic", color: "#8ba8cb" },
+  { id: "public", label: "Public / exempt", color: "#8ba8cb" },
+  { id: "vacant", label: "Vacant land", color: "#e8d9a8" },
   { id: "other", label: "Other / unclassified", color: "#a5aab2" },
 ];
 
@@ -35,22 +36,49 @@ export function sourcesForBounds([west, south, east, north]: Bounds) {
 }
 
 const value = (raw: unknown) => raw == null || String(raw).toLowerCase() === "null" ? "" : String(raw).trim();
+/** "street, city"; blank when the record has no street, so a city alone is never shown as a site address. */
+const siteAddress = (street: string, city: string) => street ? [street, city].filter(Boolean).join(", ") : "";
 const numeric = (raw: unknown) => raw == null || raw === "" || !Number.isFinite(Number(raw)) ? null : Number(raw);
 const date = (raw: unknown) => { const stamp = numeric(raw); if (stamp == null) return ""; const parsed = new Date(stamp); return Number.isFinite(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : ""; };
 const safeUrl = (raw: unknown) => { try { const url = new URL(value(raw)); return url.protocol === "https:" ? url.href : ""; } catch { return ""; } };
 
-export function parcelCategory(landUse: string, ownerType: string): ParcelCategory {
-  const use = landUse.toLowerCase();
-  const owner = ownerType.toLowerCase();
-  // State numeric codes are not interchangeable. Only the residential 11-19
-  // group is classified here; other codes stay unclassified until decoded.
-  if (/^\d+$/.test(use)) return /^1[1-9]$/.test(use) ? "residential" : "other";
-  if (/public|school|park|government|municipal|civic/.test(use) || /federal|state|tribal/.test(owner)) return "public";
-  if (/residen|housing|single.family|multi.family|apartment|household|mobile home|condominium|cooperative|retirement home/.test(use)) return "residential";
-  if (/farm|ranch|agric|crop|pasture/.test(use)) return "agricultural";
-  if (/industrial|manufactur|warehouse|mining/.test(use)) return "industrial";
-  if (/commerc|retail|office|hotel|business/.test(use)) return "commercial";
+/** Colorado assessor abstract codes (4 digits, statewide DPT standard): the first digit is the property class. */
+export function assessorCodeCategory(code: string): ParcelCategory | null {
+  const match = code.trim().match(/^(\d)\d{3}$/);
+  if (!match) return null;
+  return ({ "0": "vacant", "1": "residential", "2": "commercial", "3": "industrial", "4": "agricultural", "5": "industrial", "9": "public" } as Record<string, ParcelCategory>)[match[1]] ?? "other";
+}
+
+/** Zoning text as a fallback when a record carries no land use ("RR, Rural Residential", "Commercial", "I-2 Industrial"). */
+export function zoningCategory(zoning: string): ParcelCategory {
+  const text = zoning.toLowerCase();
+  if (/residen|single.family|multi.family|townho|mobile home|manufactured home/.test(text)) return "residential";
+  if (/agric|farm|ranch|grazing/.test(text)) return "agricultural";
+  if (/industr|manufactur|warehouse/.test(text)) return "industrial";
+  if (/commerc|business|retail|office|mixed.use/.test(text)) return "commercial";
+  if (/public|open space|\bpark\b|institution|government/.test(text)) return "public";
   return "other";
+}
+
+export function parcelCategory(landUse: string, ownerType: string, zoning = ""): ParcelCategory {
+  const use = landUse.toLowerCase().trim();
+  const owner = ownerType.toLowerCase();
+  const fromUse = (): ParcelCategory => {
+    const code = assessorCodeCategory(use);
+    if (code) return code;
+    // Other numeric codes are not interchangeable between states. Only the residential 11-19
+    // group is classified here; the rest stay unclassified until decoded.
+    if (/^\d+$/.test(use)) return /^1[1-9]$/.test(use) ? "residential" : "other";
+    if (/\bvacant\b|minor struct\/vl/.test(use)) return "vacant";
+    if (/public|school|park|government|municipal|civic|exempt|non.?taxable|college|church|religio|dormitor|charitab|cemetery|jail|police|fire station|library/.test(use) || /federal|state|tribal/.test(owner)) return "public";
+    if (/^ag\b|^ag_|farm|ranch|agric|crop|pasture|grazing|meadow|irrigat|forest land|orchard/.test(use)) return "agricultural";
+    if (/residen|\bres\b|^sfr\b|senior living|housing|single.family|multi.family|multiple unit|multi.unit|apartment|household|mobile home|manufactured|condo|townho|duplex|triplex|cooperative|retirement home/.test(use)) return "residential";
+    if (/industrial|manufactur|warehouse|mining|minerals|natural r|earth\/stone/.test(use)) return "industrial";
+    if (/commerc|retail|office|hotel|lodging|motel|business|restaurant|store|merchandis|mixed use|golf|bed & break|hangar|recreation|\bbanks?\b|auto service|fitness|theater|market|fraternal/.test(use)) return "commercial";
+    return "other";
+  };
+  const category = fromUse();
+  return category === "other" && zoning ? zoningCategory(zoning) : category;
 }
 
 // Florida DOR county numbers run alphabetically from 11 (Alachua) to 77 (Washington), with Dade filed under D.
@@ -68,13 +96,13 @@ export function floridaUse(code: string) {
 
 export function normalizeParcel(source: ParcelSource, a: Record<string, unknown>): ParcelRecord {
   let record: Omit<ParcelRecord, "state" | "source" | "sourceUrl" | "category" | "propertyId">;
-  if (source.id === "co") record = { id: value(a.parcel_id), county: value(a.countyName), address: [value(a.situsAdd), value(a.sitAddCty)].filter(Boolean).join(", "), acres: numeric(a.landAcres), zoning: value(a.zoningDesc) || value(a.zoningCode), landUse: value(a.landUseDsc), ownerType: "", landValue: null, received: value(a.dateReceived), recordUrl: safeUrl(a.URL) };
-  else if (source.id === "ut") record = { id: value(a.PARCEL_ID), county: value(a.County), address: [value(a.PARCEL_ADD), value(a.PARCEL_CITY)].filter(Boolean).join(", "), acres: null, zoning: "", landUse: "", ownerType: value(a.OWN_TYPE), landValue: null, received: date(a.ParcelsCur), recordUrl: safeUrl(a.CoParcel_URL) };
-  else if (source.id === "wa") record = { id: value(a.PARCEL_ID_NR) || value(a.ORIG_PARCEL_ID), county: /^\d+$/.test(value(a.COUNTY_NM)) ? `County code ${value(a.FIPS_NR) || value(a.COUNTY_NM)}` : value(a.COUNTY_NM), address: [value(a.SITUS_ADDRESS), value(a.SITUS_CITY_NM)].filter(Boolean).join(", "), acres: null, zoning: "", landUse: value(a.LANDUSE_CD), ownerType: "", landValue: numeric(a.VALUE_LAND), received: "2026", recordUrl: safeUrl(a.DATA_LINK) };
-  else if (source.id === "nc") record = { id: value(a.parno) || value(a.altparno), county: value(a.cntyname), address: [value(a.siteadd), value(a.scity)].filter(Boolean).join(", "), acres: numeric(a.gisacres), zoning: "", landUse: value(a.parusedesc), ownerType: value(a.owntype), landValue: numeric(a.landval), received: date(a.revisedate), recordUrl: "" };
+  if (source.id === "co") record = { id: value(a.parcel_id), county: value(a.countyName), address: siteAddress(value(a.situsAdd), value(a.sitAddCty)), acres: numeric(a.landAcres), zoning: value(a.zoningDesc) || value(a.zoningCode), landUse: value(a.landUseDsc), ownerType: "", landValue: null, received: value(a.dateReceived), recordUrl: safeUrl(a.URL) };
+  else if (source.id === "ut") record = { id: value(a.PARCEL_ID), county: value(a.County), address: siteAddress(value(a.PARCEL_ADD), value(a.PARCEL_CITY)), acres: null, zoning: "", landUse: "", ownerType: value(a.OWN_TYPE), landValue: null, received: date(a.ParcelsCur), recordUrl: safeUrl(a.CoParcel_URL) };
+  else if (source.id === "wa") record = { id: value(a.PARCEL_ID_NR) || value(a.ORIG_PARCEL_ID), county: /^\d+$/.test(value(a.COUNTY_NM)) ? `County code ${value(a.FIPS_NR) || value(a.COUNTY_NM)}` : value(a.COUNTY_NM), address: siteAddress(value(a.SITUS_ADDRESS), value(a.SITUS_CITY_NM)), acres: null, zoning: "", landUse: value(a.LANDUSE_CD), ownerType: "", landValue: numeric(a.VALUE_LAND), received: "2026", recordUrl: safeUrl(a.DATA_LINK) };
+  else if (source.id === "nc") record = { id: value(a.parno) || value(a.altparno), county: value(a.cntyname), address: siteAddress(value(a.siteadd), value(a.scity)), acres: numeric(a.gisacres), zoning: "", landUse: value(a.parusedesc), ownerType: value(a.owntype), landValue: numeric(a.landval), received: date(a.revisedate), recordUrl: "" };
   else if (source.id === "wi") record = { id: value(a.PARCELID) || value(a.TAXPARCELID), county: value(a.CONAME), address: value(a.SITEADRESS), acres: numeric(a.GISACRES), zoning: "", landUse: value(a.PROPCLASS), ownerType: "", landValue: numeric(a.LNDVALUE), received: value(a.PARCELDATE) || value(a.TAXROLLYEAR), recordUrl: "" };
-  else { const sqft = numeric(a.LND_SQFOOT); record = { id: value(a.PARCEL_ID) || value(a.ALT_KEY), county: FLORIDA_COUNTIES[Number(value(a.CO_NO)) - 11] ?? (value(a.CO_NO) ? `County code ${value(a.CO_NO)}` : ""), address: [value(a.PHY_ADDR1), value(a.PHY_CITY)].filter(Boolean).join(", "), acres: sqft != null && sqft > 0 ? sqft / 43560 : null, zoning: "", landUse: floridaUse(value(a.DOR_UC)), ownerType: "", landValue: numeric(a.LND_VAL), received: value(a.ASMNT_YR), recordUrl: "" }; }
-  return { ...record, state: source.state, source: source.source, sourceUrl: source.url, category: parcelCategory(record.landUse, record.ownerType), propertyId: propertyId(source, record.id, countyKey(source, a)), ...totalValue(source, a) };
+  else { const sqft = numeric(a.LND_SQFOOT); record = { id: value(a.PARCEL_ID) || value(a.ALT_KEY), county: FLORIDA_COUNTIES[Number(value(a.CO_NO)) - 11] ?? (value(a.CO_NO) ? `County code ${value(a.CO_NO)}` : ""), address: siteAddress(value(a.PHY_ADDR1), value(a.PHY_CITY)), acres: sqft != null && sqft > 0 ? sqft / 43560 : null, zoning: "", landUse: floridaUse(value(a.DOR_UC)), ownerType: "", landValue: numeric(a.LND_VAL), received: value(a.ASMNT_YR), recordUrl: "" }; }
+  return { ...record, state: source.state, source: source.source, sourceUrl: source.url, category: parcelCategory(record.landUse, record.ownerType, record.zoning), propertyId: propertyId(source, record.id, countyKey(source, a)), ...totalValue(source, a) };
 }
 
 // The total each statewide layer publishes, named by what it is. Utah publishes none.

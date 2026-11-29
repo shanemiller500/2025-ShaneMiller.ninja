@@ -11,6 +11,7 @@ import type { BoulderAccount, BoulderProperty } from "./boulder-property";
 import { RECORD_DATE_ISSUES } from "./record-date";
 import type { FatalCrash } from "./crash";
 import { FACILITY_STATUSES, type EpaFacility } from "./facility";
+import type { WellInfo } from "./ecmc-wells";
 import type { ZoningLookup } from "./zoning";
 import { officialRecordLinks } from "./county-links";
 import type { OfficialLink } from "./source-rights-guard";
@@ -23,13 +24,18 @@ import { ownershipCost, rentalAnalysis, residualLandValue, scenarioDefaults, typ
 import { INSPECTION_SECTIONS, constraintRollup, coverageProfile, sectionNumber, type ConstraintRollup, type CoverageRow, type SectionId } from "./inspection-sections";
 import { downloadParcelReport } from "./export-parcel-report";
 import type { CountyLive, EntityMatch } from "./colorado-live";
+import type { CountySalesLive } from "./county-sales";
+import type { CountyComparables } from "./county-comps";
+import { PERMIT_KINDS, type Permit, type permitSummary } from "./permits";
+import type { LandNotice } from "./land-notices";
+import { REALTOR_DATA_URL, ZILLOW_DATA_URL, distressLinks, listingSearchLinks, listingStatus, marketTone, yoy } from "./listing-market";
 import { RECENT_MONTHS, type RecentMonths, type RecentSale } from "./recent-sales";
 import type { BoulderComparables } from "./boulder-comps";
-import type { MarketContext } from "./market-data";
+import type { HmdaContext, HmdaStats, MarketContext } from "./market-data";
 import type { AcsProfile, Estimate } from "./market";
 
 /** The /comparables response, or a request error. */
-export type ComparablesResponse = BoulderComparables | { status: "error"; reason: string };
+export type ComparablesResponse = BoulderComparables | CountyComparables | { status: "error"; reason: string };
 /** The /market response, or a request error. */
 export type MarketResponse = MarketContext | { error: string };
 
@@ -37,11 +43,12 @@ type SoilSelection = { kind: "soil"; point: [number, number]; properties: Record
 type ParcelSelection = { kind: "parcel"; point: [number, number]; properties: ParcelRecord & { parcelKey: string } };
 type CrashSelection = { kind: "crash"; point: [number, number]; properties: FatalCrash };
 type FacilitySelection = { kind: "facility"; point: [number, number]; properties: EpaFacility };
+type WellSelection = { kind: "well"; point: [number, number]; properties: WellInfo | null; error?: string };
 type OverlaySelection = { kind: "overlay"; results: { id: string; label: string; url: string; status: string; features: Record<string, unknown>[] }[] };
 type SoilComponent = { name: string; percentage: number | null; hydric: string; drainage: string; classification: string; slopePercent: number | null };
 
 export function MapInspection({ inspection, loading, components, error, propertyDetail, propertyLoading, propertyError, parcelInspection, parcelGeometry, parcelInspectionLoading, parcelInspectionError, visibleFindingGroups, selectedFindingId, onToggleFindingGroup, onSetFindingGroupsVisible, onSelectFinding, onClose, onInspectOther, onComparablesMap }: {
-  inspection: SoilSelection | ParcelSelection | CrashSelection | FacilitySelection | OverlaySelection | null; loading: boolean; components: SoilComponent[] | null; error: string;
+  inspection: SoilSelection | ParcelSelection | CrashSelection | FacilitySelection | WellSelection | OverlaySelection | null; loading: boolean; components: SoilComponent[] | null; error: string;
   propertyDetail: ParcelDetail | null; propertyLoading: boolean; propertyError: string;
   parcelInspection: ParcelInspectionReport | null; parcelGeometry: ParcelGeometry | null; parcelInspectionLoading: boolean; parcelInspectionError: string;
   visibleFindingGroups: Record<string, boolean>; selectedFindingId: string | null;
@@ -82,7 +89,7 @@ export function MapInspection({ inspection, loading, components, error, property
   return <aside className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex max-h-[62dvh] flex-col rounded-t-2xl border-t border-white/15 li-panel bg-slate-950/95 text-xs shadow-[0_-12px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur-xl md:absolute md:inset-x-auto md:bottom-auto md:right-5 md:top-28 md:max-h-[calc(100dvh-200px)] md:w-[400px] md:rounded-2xl md:border md:shadow-2xl" aria-label="Map feature details">
     <div className="shrink-0 px-4 pb-2 pt-2 md:pt-4">
       <button type="button" onClick={() => setCollapsed((value) => !value)} aria-expanded={!collapsed} aria-label={collapsed ? "Expand feature details" : "Minimize feature details"} className="mx-auto mb-1 flex h-5 w-16 items-center justify-center md:hidden"><span className="h-1 w-10 rounded-full bg-white/30" /></button>
-      <div className="flex items-start justify-between gap-3"><button type="button" onClick={() => setCollapsed(false)} className="min-w-0 text-left md:cursor-default"><div className="font-mono text-[9px] uppercase tracking-[0.18em] text-cyan-300">Map inspection</div><h2 className="mt-1 truncate text-sm font-semibold text-white md:whitespace-normal">{inspection?.kind === "soil" ? String(inspection.properties.muname ?? "Soil map unit") : inspection?.kind === "parcel" ? inspection.properties.address || propertyDetail?.parcel.address || `Parcel ${inspection.properties.id || "record"}` : inspection?.kind === "crash" ? `Fatal crash · ${inspection.properties.date || "2024"}` : inspection?.kind === "facility" ? inspection.properties.name : "Features at or near this point"}</h2></button><button type="button" aria-label="Close feature details" onClick={onClose} className="-mr-1 shrink-0 rounded-lg p-2 text-slate-300 hover:bg-white/10 md:p-1"><X className="h-5 w-5 md:h-4 md:w-4" /></button></div>
+      <div className="flex items-start justify-between gap-3"><button type="button" onClick={() => setCollapsed(false)} className="min-w-0 text-left md:cursor-default"><div className="font-mono text-[9px] uppercase tracking-[0.18em] text-cyan-300">Map inspection</div><h2 className="mt-1 truncate text-sm font-semibold text-white md:whitespace-normal">{inspection?.kind === "soil" ? String(inspection.properties.muname ?? "Soil map unit") : inspection?.kind === "parcel" ? inspection.properties.address || propertyDetail?.parcel.address || unaddressedTitle(inspection.properties, propertyDetail) : inspection?.kind === "crash" ? `Fatal crash · ${inspection.properties.date || "2024"}` : inspection?.kind === "facility" ? inspection.properties.name : inspection?.kind === "well" ? inspection.properties ? `${inspection.properties.name || "Oil and gas well"}` : "Oil and gas well" : "Features at or near this point"}</h2></button><button type="button" aria-label="Close feature details" onClick={onClose} className="-mr-1 shrink-0 rounded-lg p-2 text-slate-300 hover:bg-white/10 md:p-1"><X className="h-5 w-5 md:h-4 md:w-4" /></button></div>
     </div>
     <div className={`min-h-0 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))] ${collapsed ? "hidden md:block" : ""}`}>
     {loading && <p className="mt-1 text-cyan-200">Checking source details…</p>}
@@ -104,7 +111,7 @@ export function MapInspection({ inspection, loading, components, error, property
       </>}</InspectionPanel>
       <InspectionPanel id="ownership" open={activeSection === "ownership"} onToggle={toggleSection}>{() => <PropertyFacts part="ownership" summary={inspection.properties} detail={propertyDetail} loading={propertyLoading} error={propertyError} fill={parcelFill} />}</InspectionPanel>
       <InspectionPanel id="sales" open={activeSection === "sales"} onToggle={toggleSection}>{() => <PropertyFacts part="sales" summary={inspection.properties} detail={propertyDetail} loading={propertyLoading} error={propertyError} fill={parcelFill} />}</InspectionPanel>
-      <InspectionPanel id="listings" open={activeSection === "listings"} onToggle={toggleSection} status="Not connected: requires MLS or paid listing licenses">{() => <p className="text-[11px] leading-relaxed text-slate-300">No licensed listing or lease source is connected for this area. Sale and rental listings come from MLS systems and commercial feeds that require brokerage or paid licenses, which this free tool does not use. Recorded sales are in section {sectionNumber("sales")}; area rents are in section {sectionNumber("market")}.</p>}</InspectionPanel>
+      <InspectionPanel id="listings" open={activeSection === "listings"} onToggle={toggleSection} status={parcelMarket && !("error" in parcelMarket) && parcelMarket.listings ? listingStatus(parcelMarket.listings) : inspection.properties.state === "Colorado" ? "County listing market · loads when opened" : "Listing search links · loads when opened"}>{() => <ListingsSection point={inspection.point} data={parcelMarket} onLoaded={(data) => setMarket({ key: inspection.properties.parcelKey, data })} address={propertyDetail?.parcel.address || inspection.properties.address || ""} county={propertyDetail?.parcel.county || inspection.properties.county || ""} />}</InspectionPanel>
       <InspectionPanel id="comparables" open={activeSection === "comparables"} onToggle={toggleSection} status={parcelComparables?.status === "ready" ? `${parcelComparables.result.used} comparable sales${parcelComparables.result.estimate ? " · value range" : ""}` : coverage.find((row) => row.family === "comparables")?.level === "no" ? inspection.properties.state === "Colorado" ? "Recent recorded sales nearby" : "Boulder County parcels only" : "Loads when opened"}>{() => <><ComparablesSection parcelKey={inspection.properties.parcelKey} data={parcelComparables} onLoaded={(data) => setComparables({ key: inspection.properties.parcelKey, data })} detail={propertyDetail} />{inspection.properties.state === "Colorado" && parcelComparables?.status !== "ready" && parcelComparables != null && <RecentSalesNearby key={inspection.properties.parcelKey} point={inspection.point} parcelId={inspection.properties.id} />}</>}</InspectionPanel>
       <InspectionPanel id="market" open={activeSection === "market"} onToggle={toggleSection} status={parcelMarket && !("error" in parcelMarket) ? [parcelMarket.geography.tract?.name, parcelMarket.geography.county?.name].filter(Boolean).join(" · ") : "Loads when opened"}>{() => <MarketSection point={inspection.point} data={parcelMarket} onLoaded={(data) => setMarket({ key: inspection.properties.parcelKey, data })} />}</InspectionPanel>
       <InspectionPanel id="engineering" open={activeSection === "engineering"} onToggle={toggleSection} status={parcelReport ? `${parcelReport.groups.reduce((sum, group) => sum + group.findings.length, 0)} mapped records across 12 subject areas` : parcelInspectionLoading ? "Checking parcel sources…" : undefined}>{() => <>
@@ -114,6 +121,7 @@ export function MapInspection({ inspection, loading, components, error, property
       <InspectionPanel id="feasibility" open={activeSection === "feasibility"} onToggle={toggleSection} status={rollup ? `${rollup.rows.reduce((sum, row) => sum + row.onParcel, 0)} mapped records on the parcel · calculators` : "Zoning, constraints and calculators"}>{() => <>
         <ZoningSection point={inspection.point} />
         <ConstraintSummary rollup={rollup} loading={parcelInspectionLoading} onOpenEngineering={() => openSection("engineering")} />
+        {inspection.properties.state === "Colorado" && <DevelopmentActivity key={inspection.properties.parcelKey} point={inspection.point} county={propertyDetail?.parcel.county || inspection.properties.county || ""} landUse={propertyDetail?.parcel.landUse || inspection.properties.landUse || ""} />}
         <section className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><SectionTitle icon={Calculator}>Scenario calculators</SectionTitle><div className="mt-2"><InvestmentSection key={inspection.properties.parcelKey} point={inspection.point} detail={propertyDetail} comps={parcelComparables?.status === "ready" ? parcelComparables.result : null} market={parcelMarket} onMarketLoaded={(data) => setMarket({ key: inspection.properties.parcelKey, data })} onScenario={(data) => setScenario({ key: inspection.properties.parcelKey, data })} /></div></section>
       </>}</InspectionPanel>
       {parcelReport && parcelGeometry ? <button type="button" onClick={() => downloadParcelReport(parcelReport, parcelGeometry, { name: inspection.properties.address || propertyDetail?.parcel.address || `Parcel ${inspection.properties.id || "record"}`, id: inspection.properties.id || inspection.properties.parcelKey, locality: [inspection.properties.county, inspection.properties.state].filter(Boolean).join(", "), sourceUrl: inspection.properties.recordUrl || inspection.properties.sourceUrl }, propertyDetail, parcelComparables?.status === "ready" ? parcelComparables.result : null, parcelMarket && !("error" in parcelMarket) ? parcelMarket : null, parcelScenario)} className="li-inspection-download flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-semibold"><Download className="h-3.5 w-3.5" />Download printable report (8 sections)</button>
@@ -125,6 +133,7 @@ export function MapInspection({ inspection, loading, components, error, property
       <a href={inspection.properties.sourceUrl} target="_blank" rel="noopener noreferrer" className="block text-[11px] text-cyan-300 underline">{inspection.properties.source} ↗</a>
     </div>}
     {inspection?.kind === "facility" && <FacilityDetails facility={inspection.properties} />}
+    {inspection?.kind === "well" && (inspection.properties ? <WellDetails well={inspection.properties} /> : inspection.error && <p role="alert" className="mt-2 text-[11px] text-amber-200">{inspection.error}</p>)}
     {inspection?.kind === "crash" && <div className="mt-3 space-y-3 text-[11px] text-slate-200">
       <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><p>{[inspection.properties.city, inspection.properties.county, inspection.properties.state].filter(Boolean).join(", ") || "Location not named"}</p>{inspection.properties.road && <p className="mt-1">Road: {inspection.properties.road}</p>}<p className="mt-1">Fatalities: {inspection.properties.fatalities ?? "Not reported"} · Vehicles: {inspection.properties.vehicles ?? "Not reported"}</p><p className="mt-1">Case: {inspection.properties.id || "Not reported"}</p></div>
       <p className="text-slate-400">2024 FARS initial release. Fatal crashes only; locations and case details are reported by the source.</p>
@@ -195,6 +204,30 @@ function FacilityDetails({ facility }: { facility: EpaFacility }) {
     </section>
     {facility.reportUrl && <a href={facility.reportUrl} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-cyan-300/40 bg-cyan-400/10 px-3 py-2.5 text-xs font-medium text-cyan-200 hover:bg-cyan-400/20"><FileText className="h-3.5 w-3.5" />EPA detailed facility report ↗</a>}
     <p className="text-[10px] leading-relaxed text-slate-400">From EPA ECHO (Enforcement and Compliance History Online). Locations are reported by facilities and can be approximate.</p>
+  </div>;
+}
+
+/** Title for a parcel with no street address: "83.18-acre agricultural parcel, Weld County" (the parcel ID is in the overview). */
+function unaddressedTitle(record: ParcelRecord, detail: ParcelDetail | null) {
+  const acres = detail?.parcel.acres ?? record.acres, use = (detail?.parcel.landUse || record.landUse || "").trim(), county = detail?.parcel.county || record.county;
+  const size = acres != null && acres > 0 ? `${acres.toLocaleString(undefined, { maximumFractionDigits: acres < 10 ? 2 : 1 })}-acre ` : "";
+  const kind = use && use.length <= 30 && !/^\d+$/.test(use) ? `${use.toLowerCase()} parcel` : "parcel";
+  const label = `${size}${kind}`;
+  return `${label.charAt(0).toUpperCase()}${label.slice(1)}${county ? `, ${county} County` : ""} · no street address`;
+}
+
+// One ECMC oil and gas well tapped on the map: status, operator and the state record.
+function WellDetails({ well }: { well: WellInfo }) {
+  const panel = "rounded-xl border border-white/10 bg-white/[0.04] p-3";
+  const depth = Number(well.maxMd);
+  return <div className="mt-1 space-y-3">
+    <section className={panel}>
+      <div className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full border-2 border-white bg-red-600" /><span className="text-[12px] font-semibold text-white">{well.statusLabel}</span></div>
+      <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">Status as of {fact(well.statusDate)}. Plugged and abandoned wells and planned locations stay on the state map; any of them can affect where a home or addition can go.</p>
+      <FactRows rows={[["API number", fact(well.apiLabel || well.api)], ["Operator", fact(well.operator)], ["Field", fact(well.field)], ["Spudded (drilling started)", fact(well.spud)], ["Measured depth", Number.isFinite(depth) && depth > 0 ? `${depth.toLocaleString()} ft` : "Not in this feed"], ["Location", fact(well.locQual)], ...(well.sameSpot > 1 ? [["Wells on this pad", String(well.sameSpot)] as FactRow] : [])]} />
+    </section>
+    <a href={well.recordUrl} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-cyan-300/40 bg-cyan-400/10 px-3 py-2.5 text-xs font-medium text-cyan-200 hover:bg-cyan-400/20"><FileText className="h-3.5 w-3.5" />ECMC well record ↗</a>
+    <p className="text-[10px] leading-relaxed text-slate-400">From the Colorado Energy and Carbon Management Commission (ECMC) daily well download of {well.sourceDate}. New wells generally must be 2,000 ft from homes (Rule 604); existing wells can be closer.</p>
   </div>;
 }
 
@@ -525,8 +558,11 @@ function ComparablesSection({ parcelKey, data, onLoaded, detail }: { parcelKey: 
   const unit = land ? "land sq ft" : "finished sq ft";
   const perUnit = (value: number) => `$${Math.round(value).toLocaleString()}/${land ? "sq ft land" : "sq ft"}`;
   const county = detail?.boulder?.status === "ready" ? detail.boulder.property?.accounts[0]?.values?.actualTotal ?? null : null;
+  // Adams, Douglas and Denver: rule-based sales from open county records, each with its own backtest (county-comps.ts).
+  const open = "saleRule" in source ? source : null;
+  const pctText = (value: number | null) => value == null ? "—" : `${(value * 100).toFixed(1)}%`;
   return <div className="space-y-2.5 text-[11px] text-slate-200">
-    <p className="text-[10px] leading-relaxed text-slate-400">Subject: {result.subject.type.toLowerCase()} · {result.subject.units.toLocaleString()} {unit}{result.subject.yearBuilt ? ` · built ${result.subject.yearBuilt}` : ""}. Qualified, priced, single-parcel county sales {source.windowStart} to {source.asOf}; matched by {result.locationMethod === "distance" ? "distance" : "appraisal neighborhood"}, sale date and size{result.tier ? ` (within ${result.locationMethod === "distance" ? `${result.tier.radiusMiles} mi, ` : ""}${result.tier.months} months, ±${Math.round(result.tier.sizeBand * 100)}% size)` : ""}.</p>
+    <p className="text-[10px] leading-relaxed text-slate-400">Subject: {result.subject.type.toLowerCase()} · {result.subject.units.toLocaleString()} {unit}{result.subject.yearBuilt ? ` · built ${result.subject.yearBuilt}` : ""}. {open ? "Rule-based county sales (priced warranty deeds on one parcel; the county publishes no qualification code)" : "Qualified, priced, single-parcel county sales"} {source.windowStart} to {source.asOf}; matched by {result.locationMethod === "distance" ? "distance" : "appraisal neighborhood"}, sale date and size{result.tier ? ` (within ${result.locationMethod === "distance" ? `${result.tier.radiusMiles} mi, ` : ""}${result.tier.months} months, ±${Math.round(result.tier.sizeBand * 100)}% size)` : ""}.</p>
     {result.estimate && result.stats ? <section className="rounded-xl border border-violet-300/30 bg-violet-300/[0.06] p-3">
       <div className="flex items-center justify-between gap-2"><span className="font-mono text-[9px] uppercase tracking-wider text-violet-200">Comparable-sales value range<Calculated /></span><span className={`text-[10px] font-semibold ${CONFIDENCE_TONE[result.confidence]}`}>{result.confidence} confidence</span></div>
       <p className="mt-1 text-[15px] font-semibold text-white">{money(result.estimate.low)} – {money(result.estimate.high)}</p>
@@ -542,10 +578,11 @@ function ComparablesSection({ parcelKey, data, onLoaded, detail }: { parcelKey: 
     </li>)}</ol>}
     <button type="button" aria-expanded={showMethod} onClick={() => setShowMethod((value) => !value)} className="text-[10px] font-medium text-cyan-200 underline">{showMethod ? "Hide method" : "How these were chosen"}</button>
     {showMethod && <div className="space-y-1 text-[10px] leading-relaxed text-slate-400">
-      <p>Same county building class (or land class for vacant land). Excluded: unqualified or pending deeds, unpriced deeds, accounts linked to several parcels, buildings built after their sale, and the subject itself. A property that sold twice counts once (latest sale).</p>
+      <p>{open ? "Same building type (single-family, townhouse or condo; vacant land in Douglas). Excluded: deeds other than warranty deeds, prices under $10,000, deeds covering several parcels, properties with several main buildings, sales before the house was built, and the subject itself." : "Same county building class (or land class for vacant land). Excluded: unqualified or pending deeds, unpriced deeds, accounts linked to several parcels, buildings built after their sale, and the subject itself."} A property that sold twice counts once (latest sale).</p>
       <p>Search steps, first with at least 5 matches: {COMP_TIERS.map((tier) => `${tier.radiusMiles} mi · ${tier.months} months · ±${Math.round(tier.sizeBand * 100)}% size`).join("; then ")}. Ranked by size difference, recency, distance, age difference and later changes; up to 10 shown.</p>
-      <p>Figures use the median and interquartile range of price per {land ? "land square foot" : "above-grade finished square foot (basements excluded, county definition)"}; values beyond 1.5× the interquartile range are excluded. Confidence: high = 8+ sales in the nearest step with a tight spread; medium = 5+ sales; low otherwise. The range around the midpoint is the 10th–90th percentile of errors when past Boulder County sales were valued this way from earlier sales (fit on half, checked on the other half).</p>
-      <p>Source: Boulder County Assessor sales and buildings{source.centroids ? `; parcel locations derived from ${source.centroids.attribution}` : "; no parcel locations (neighborhood match)"}.</p>
+      <p>Figures use the median and interquartile range of price per {land ? "land square foot" : "above-grade finished square foot (basements excluded, county definition)"}; values beyond 1.5× the interquartile range are excluded. Confidence: high = 8+ sales in the nearest step with a tight spread; medium = 5+ sales; low otherwise. The range around the midpoint is the 10th–90th percentile of errors when past {open ? open.label.split(":")[0] : "Boulder County"} sales were valued this way from earlier sales (fit on half, checked on the other half).</p>
+      {open && <p>Backtest of this county ({open.asOf}): {open.backtest.valued.toLocaleString()} recent sales valued only from earlier sales; median error {pctText(open.backtest.medianAbsError)} (high confidence {pctText(open.backtest.byConfidence.high.medianAbsError)}, medium {pctText(open.backtest.byConfidence.medium.medianAbsError)}, low {pctText(open.backtest.byConfidence.low.medianAbsError)}); {Math.round(open.backtest.heldOutCoverage * 100)}% of held-out prices fell inside the range.{open.calibrated ? "" : " That fell short of the target, so ranges here are the comparables' middle half and are not calibrated."}</p>}
+      {open ? <p>Source: {open.label}. {open.attribution}</p> : <p>Source: Boulder County Assessor sales and buildings{source.centroids ? `; parcel locations derived from ${source.centroids.attribution}` : "; no parcel locations (neighborhood match)"}.</p>}
     </div>}
   </div>;
 }
@@ -564,6 +601,129 @@ function MetricCell({ item, format }: { item: Estimate | undefined; format: Metr
   return <td title={title} className={`px-1 py-1 text-right tabular-nums ${item.reliability === "low" ? "text-amber-200" : item.reliability === "caution" ? "text-slate-200" : "text-white"}`}>{prefix}{formatMetric(item.value, format)}{item.reliability === "low" ? "*" : ""}</td>;
 }
 const change = (value: number | null | undefined) => value == null ? "—" : pct(value);
+
+type PermitsResponse = { features: { properties: Permit & { distanceMiles: number } }[]; since: string; coverage: "covered" | "outside"; sources: { id: string; jurisdiction: string; licence: string }[]; status: Record<string, string>; summary?: ReturnType<typeof permitSummary> } | { error: string };
+type NoticesResponse = { notices: LandNotice[]; statewide: number } | { error: string };
+
+/**
+ * Section 8: development activity around the parcel (building permits within half a mile, last 24 months) and federal
+ * land disposal notices for the county. Loaded when the section opens.
+ */
+function DevelopmentActivity({ point, county, landUse }: { point: [number, number]; county: string; landUse: string }) {
+  const [permits, setPermits] = useState<PermitsResponse | null>(null);
+  const [notices, setNotices] = useState<NoticesResponse | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = <T,>(url: string, set: (value: T) => void, fallback: string) => fetch(url, { signal: controller.signal })
+      .then(async (response) => { const body = await response.json(); return (response.ok ? body : { error: body.error ?? fallback }) as T; })
+      .catch(() => ({ error: fallback }) as T).then((body) => { if (!controller.signal.aborted) set(body); });
+    load<PermitsResponse>(`/api/land-intelligence/permits?months=24&near=${point[0].toFixed(6)},${point[1].toFixed(6)}`, setPermits, "Building permits could not be loaded.");
+    if (county) load<NoticesResponse>(`/api/land-intelligence/land-notices?county=${encodeURIComponent(county)}`, setNotices, "Federal land notices could not be loaded.");
+    return () => controller.abort();
+  }, [point, county]);
+  const panel = "rounded-xl border border-white/10 bg-white/[0.04] p-3";
+  const list = permits && !("error" in permits) ? permits.features.map((feature) => feature.properties) : [];
+  const summary = permits && !("error" in permits) ? permits.summary : undefined;
+  const vacant = /vacant/i.test(landUse);
+  return <>
+    <section className={panel} aria-label="Development activity nearby"><SectionTitle icon={Hammer}>Development activity within half a mile</SectionTitle>
+      {!permits ? <p role="status" className="mt-1 text-[11px] text-cyan-200">Checking building permits…</p>
+        : "error" in permits ? <p className="mt-1 text-[11px] text-amber-200">{permits.error}</p>
+        : permits.coverage === "outside" ? <p className="mt-1 text-[11px] text-slate-300">Building permits are connected for Douglas and Boulder counties (unincorporated areas) and Denver. Adams County publishes permits without a stated licence, so they are not shown; other places publish through their own building departments.</p>
+        : <>
+          <FactRows rows={[
+            ["Permits since " + permits.since, (summary?.total ?? 0).toLocaleString()],
+            ...PERMIT_KINDS.filter((kind) => (summary?.byKind[kind.id] ?? 0) > 0).map((kind): [string, string] => [kind.label, summary!.byKind[kind.id].toLocaleString()]),
+            ...(summary?.valuation ? [["Declared job value (sum)", money(summary.valuation)] as [string, string]] : []),
+          ]} />
+          {list.slice(0, 6).length > 0 && <ol className="mt-2 space-y-1">{list.slice(0, 6).map((permit) => <li key={`${permit.source}-${permit.id}`} className="border-l-2 pl-2 text-[10px] text-slate-300" style={{ borderColor: PERMIT_KINDS.find((kind) => kind.id === permit.kind)?.color }}>
+            <span className="text-white">{permit.date}</span> · {permit.label}{permit.valuation ? ` · ${money(permit.valuation)}` : ""} · {permit.distanceMiles} mi{permit.address ? ` · ${permit.address}` : ""}
+          </li>)}</ol>}
+          {Object.values(permits.status).includes("unavailable") && <p className="mt-1 text-[10px] text-amber-200">A permit source did not respond; counts may be low.</p>}
+          <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">Building and demolition permits from {permits.sources.map((source) => `${source.jurisdiction} (${source.licence})`).join("; ")}. Unincorporated county permits do not cover towns with their own building departments. Turn on &ldquo;Building permits&rdquo; to see them on the map.</p>
+        </>}
+    </section>
+    <section className={panel} aria-label="Public land for disposal"><SectionTitle icon={Landmark}>Public land sales and transfers</SectionTitle>
+      {vacant && <p className="mt-1 text-[10px] text-slate-300">This parcel&apos;s published land use says vacant. That is not the same as for sale or buildable.</p>}
+      {!notices ? (county ? <p role="status" className="mt-1 text-[11px] text-cyan-200">Checking federal land notices…</p> : null)
+        : "error" in notices ? <p className="mt-1 text-[11px] text-amber-200">{notices.error}</p>
+        : notices.notices.length ? <ul className="mt-1.5 space-y-1">{notices.notices.slice(0, 5).map((notice) => <li key={notice.documentNumber} className="text-[10px]"><a href={notice.url} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">{notice.title} ↗</a> <span className="text-slate-400">· {notice.date}</span></li>)}</ul>
+        : <p className="mt-1 text-[11px] text-slate-300">No Bureau of Land Management notice of realty action names {county} County since 2015 ({notices.statewide} statewide).</p>}
+      <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">Federal notices from the Federal Register (public domain). Colorado State Land Board trust land is shown by the &ldquo;Public land ownership&rdquo; layer; it is leased and only occasionally sold at public auction (<a href="https://slb.colorado.gov/public-notices/auction-results" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">State Land Board auctions ↗</a>).</p>
+    </section>
+  </>;
+}
+
+/** A row of outbound links (public pages only; nothing is read from them). */
+function LinkList({ links }: { links: { label: string; url: string }[] }) {
+  return <ul className="mt-1.5 space-y-1">{links.map((link) => <li key={link.url}><a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="text-[11px] text-cyan-300 underline underline-offset-2">{link.label} ↗</a></li>)}</ul>;
+}
+
+/**
+ * Section 4: the county's listing market (Realtor.com inventory, Zillow value and rent indexes) and links to public
+ * listing, foreclosure and tax lien searches. Individual listings are never shown: they are MLS data under licence.
+ */
+function ListingsSection({ point, data, onLoaded, address, county }: { point: [number, number]; data: MarketResponse | null; onLoaded: (data: MarketResponse) => void; address: string; county: string }) {
+  const loading = useLazyLoad(marketUrl(point), !!data, onLoaded, marketError);
+  const panel = "rounded-xl border border-white/10 bg-white/[0.04] p-3";
+  const context = data && !("error" in data) ? data : null;
+  const listings = context?.listings ?? null, r = listings?.realtor ?? null;
+  const search = listingSearchLinks(address.split(",")[0] ?? "", address.split(",").slice(1).join(" "), context?.geography.zcta ?? "");
+  const distress = distressLinks(county);
+  const tone = marketTone(r);
+  const trend = listings?.trend ?? [];
+  const yearAgo = trend.length >= 13 ? trend[trend.length - 13] : null;
+  return <div className="space-y-2.5 text-[11px] text-slate-200">
+    {loading && <p role="status" className="text-cyan-200">Loading the county listing market…</p>}
+    {data && "error" in data && <p className="text-amber-200">{data.error}</p>}
+    {context && !listings && <p className="text-slate-300">County listing statistics are connected for Colorado counties only. The links below search public listing sites for this area.</p>}
+    {listings && r && <section className={panel}><SectionTitle icon={House}>{listings.name} County listing market · {r.month}</SectionTitle>
+      <FactRows rows={[
+        ["Active listings", `${fact(r.active?.toLocaleString())}${r.activeYoY != null ? ` · ${yoy(r.activeYoY)} vs a year earlier` : ""}`],
+        ["New listings this month", fact(r.newListings?.toLocaleString())],
+        ["Pending (under contract)", `${fact(r.pending?.toLocaleString())}${r.pendingRatio != null ? ` · ${r.pendingRatio.toFixed(2)} per active listing` : ""}`],
+        ["Median list price", `${money(r.medianList)}${r.medianListYoY != null ? ` · ${yoy(r.medianListYoY)} vs a year earlier` : ""}`],
+        ["Median list price per sq ft", r.pricePerSqft == null ? "—" : `$${r.pricePerSqft.toLocaleString()}`],
+        ["Median days on market", `${fact(r.dom)}${r.domYoY != null ? ` · ${yoy(r.domYoY)} vs a year earlier` : ""}`],
+        ["Listings with a price cut", r.reducedShare == null ? "—" : `${(r.reducedShare * 100).toFixed(0)}% (${fact(r.priceReduced?.toLocaleString())})`],
+        ...(yearAgo ? [[`A year earlier (${yearAgo[0]})`, `${fact(yearAgo[1]?.toLocaleString())} active · ${money(yearAgo[2])} median list · ${fact(yearAgo[3])} days on market`] as [string, string]] : []),
+      ]} />
+      {tone && <p className="mt-1.5 text-[10px] text-slate-300">Reading (calculated from days on market and price cuts): {tone}.</p>}
+      {r.flagged && <p className="mt-1 text-[10px] text-amber-200">Realtor.com flags this month as volatile for this county (few listings), so read changes with care.</p>}
+      <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">County totals of homes listed for sale on Realtor.com, not this parcel and not individual listings. <a href={REALTOR_DATA_URL} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Source: Realtor.com® Economic Research ↗</a></p>
+    </section>}
+    {listings && (listings.zhvi || listings.zori) && <section className={panel}><SectionTitle icon={BadgeDollarSign}>Typical home value and rent · Zillow</SectionTitle>
+      <FactRows rows={[
+        ...(listings.zhvi ? [["Typical home value (ZHVI)", `${money(listings.zhvi.value)} · ${listings.zhvi.month} · 1 yr ${listings.zhvi.oneYear == null ? "—" : yoy(listings.zhvi.oneYear)} · 5 yr ${listings.zhvi.fiveYear == null ? "—" : yoy(listings.zhvi.fiveYear)}`] as [string, string]] : []),
+        ...(listings.zori ? [["Typical rent (ZORI)", `$${listings.zori.value.toLocaleString()}/mo · ${listings.zori.month} · 1 yr ${listings.zori.oneYear == null ? "—" : yoy(listings.zori.oneYear)}`] as [string, string]] : [["Typical rent (ZORI)", "Zillow publishes no rent index for this county"] as [string, string]]),
+      ]} />
+      <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">County indexes of typical (middle-third) home values and asking rents, smoothed. Changes are calculated from the published index. <a href={ZILLOW_DATA_URL} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Source: Zillow Research ↗</a></p>
+    </section>}
+    <section className={panel}><SectionTitle icon={MapPinned}>Is this property listed?</SectionTitle>
+      <p className="mt-1 text-[10px] leading-relaxed text-slate-400">Individual sale and rental listings are MLS data licensed to brokers, so none is shown here. These open the public listing sites&apos; own searches{context?.geography.zcta ? ` for ZIP ${context.geography.zcta}` : ""}.</p>
+      <LinkList links={search} />
+    </section>
+    <section className={panel}><SectionTitle icon={Scale}>Foreclosures and tax lien sales</SectionTitle>
+      {distress.length ? <LinkList links={distress} /> : <p className="mt-1 text-[10px] text-slate-300">In Colorado, foreclosure sales are run by each county&apos;s Public Trustee and tax lien sales by the County Treasurer. Their pages for {county || "this county"} have not been checked yet; search the county website.</p>}
+      <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">Links to the county offices only: their lists are not copied here (they name owners in distress).</p>
+    </section>
+    {context && <p className="text-[10px] text-slate-400">Recorded sales are in section {sectionNumber("sales")}; area rents and HUD benchmarks are in section {sectionNumber("market")}.</p>}
+  </div>;
+}
+
+/** HMDA home-purchase prices (financed purchases of owner-occupied single homes) for the tract, county and state. */
+function HmdaCard({ hmda, tractName, countyName }: { hmda: HmdaContext; tractName: string; countyName: string }) {
+  const panel = "rounded-xl border border-white/10 bg-white/[0.04] p-3";
+  const row = (label: string, now: HmdaStats | null, before: HmdaStats | null): [string, string] => {
+    if (!now?.median) return [label, now?.n ? `${now.n} purchase${now.n === 1 ? "" : "s"}: too few for a median (needs ${hmda.minSales})` : `No ${hmda.year} purchase loans recorded`];
+    const change = before?.median ? now.median / before.median - 1 : null;
+    return [label, `${money(now.median)} median · middle half ${money(now.p25 ?? null)}–${money(now.p75 ?? null)} · ${now.n.toLocaleString()} purchases${change != null ? ` · ${change >= 0 ? "+" : "−"}${Math.abs(change * 100).toFixed(1)}% vs ${hmda.priorYear}` : ""}`];
+  };
+  return <section className={panel}><SectionTitle icon={Receipt}>Home purchase prices · HMDA {hmda.year}</SectionTitle>
+    <FactRows rows={[row(tractName, hmda.tract, hmda.tractPrior), row(countyName, hmda.county, hmda.countyPrior), row("Colorado", hmda.state, hmda.statePrior)]} />
+    <p className="mt-1 text-[10px] leading-relaxed text-slate-400">Property values reported by mortgage lenders for {hmda.year} home purchases: first-lien loans on a principal residence, one site-built home. HMDA rounds each value to the middle of a $10,000 band, and cash purchases are not included. Area figures, not this parcel; year-over-year changes are calculated and can reflect a different mix of homes.</p>
+  </section>;
+}
 
 /** Federal housing-market context for the parcel's tract, county, metro and state, fetched when this section opens. */
 function MarketSection({ point, data, onLoaded }: { point: [number, number]; data: MarketResponse | null; onLoaded: (data: MarketResponse) => void }) {
@@ -590,6 +750,7 @@ function MarketSection({ point, data, onLoaded }: { point: [number, number]; dat
       {permits ? <><FactRows rows={[[`Housing units permitted, ${permits.latestYear}`, permits.latestUnits.toLocaleString()], ["Previous year", fact(permits.previousUnits?.toLocaleString())], ["Five-year average (calculated)", permits.fiveYearAverage == null ? "—" : Math.round(permits.fiveYearAverage).toLocaleString()], ["Per 1,000 existing homes (calculated)", permits.perThousandHomes == null ? "—" : permits.perThousandHomes.toFixed(1)], ["Share in 2+ unit buildings", permits.multifamilyShare == null ? "—" : pct(permits.multifamilyShare).replace("+", "")]]} />
         <p className="mt-1 text-[10px] text-slate-400">{permits.series.map((item) => `${item.year}: ${item.units.toLocaleString()}`).join(" · ")}. Permits authorize construction; not every permitted unit is built.</p></> : <p className="mt-1 text-slate-400">No county permit record in the Building Permits Survey.</p>}
     </section>
+    {data.hmda && <HmdaCard hmda={data.hmda} tractName={geo.tract?.name ?? "Tract"} countyName={geo.county?.name ?? "County"} />}
     <section className={panel}><SectionTitle icon={Landmark}>Mortgage rates and rents</SectionTitle>
       <FactRows rows={[
         ["30-year fixed (national)", rates.thirtyYear?.rate != null ? `${rates.thirtyYear.rate.toFixed(2)}% · ${rates.thirtyYear.date}${rates.thirtyYear.yearAgo ? ` · a year earlier ${rates.thirtyYear.yearAgo.rate.toFixed(2)}%` : ""}` : "Unavailable"],
@@ -685,6 +846,15 @@ function CountyLiveNote({ live }: { live: CountyLive }) {
   </p>;
 }
 
+/** Where the open-licensed county sales (Adams, Douglas) came from, or that the county service could not be reached. */
+function CountySalesNote({ live }: { live: CountySalesLive }) {
+  const tone = live.status === "unavailable" ? "border-amber-300/25 bg-amber-300/[0.06] text-amber-100" : "border-cyan-300/20 bg-cyan-300/[0.05] text-slate-200";
+  return <p className={`rounded-xl border p-2.5 text-[10px] leading-relaxed ${tone}`}>
+    {live.status === "unavailable" ? `${live.source} did not respond; the statewide record is shown instead.` : live.status === "no_record" ? `${live.source}: no recorded transfer for this parcel (checked live).` : `${live.sales} recorded transfer${live.sales === 1 ? "" : "s"}${live.earliest ? ` since ${live.earliest.slice(0, 4)}` : ""} from ${live.source}, queried live (CC BY 4.0). ${live.county} County publishes no qualification code: a priced warranty deed on one parcel is labelled rule-based, and no sale is treated as a verified market sale.`}
+    {" "}<a href={live.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Source ↗</a>
+  </p>;
+}
+
 /** Adams County assessor accounts for the parcel, as published this week. */
 function CountyValuesPanel({ live }: { live: CountyLive }) {
   const panel = "rounded-xl border border-white/10 bg-white/[0.04] p-3";
@@ -738,7 +908,7 @@ function EntityFilings({ owners }: { owners: { name: string; entity: string }[] 
   </section>;
 }
 
-type NearbyResponse = { features: { properties: RecentSale }[]; since: string; denver: string; limited: boolean } | { error: string };
+type NearbyResponse = { features: { properties: RecentSale }[]; since: string; denver: string; counties?: Record<string, string>; limited: boolean } | { error: string };
 /** Recent recorded home sales within half a mile, nearest first. A list only: these sales are not qualified, so no value is estimated. */
 function RecentSalesNearby({ point, parcelId }: { point: [number, number]; parcelId: string }) {
   const [months, setMonths] = useState<RecentMonths>(12);
@@ -754,19 +924,21 @@ function RecentSalesNearby({ point, parcelId }: { point: [number, number]; parce
     return () => controller.abort();
   }, [months, current, point]);
   const sales = current && !("error" in current) ? current.features.map((feature) => feature.properties).filter((sale) => sale.parcelId !== parcelId) : [];
-  const denver = sales.some((sale) => sale.source === "denver");
+  const denver = sales.some((sale) => sale.source === "denver"), county = sales.some((sale) => sale.source === "county");
+  const countyDown = current && !("error" in current) ? Object.entries(current.counties ?? {}).filter(([, status]) => status === "unavailable").map(([id]) => id === "adams" ? "Adams" : "Douglas") : [];
   return <section className="rounded-xl border border-white/10 bg-white/[0.04] p-3" aria-label="Recent sales nearby">
     <div className="flex items-center justify-between gap-2"><SectionTitle icon={Receipt}>Recent sales nearby</SectionTitle>
       <div role="group" aria-label="Recent sales period" className="flex gap-0.5 text-[10px]">{RECENT_MONTHS.map((option) => <button key={option} type="button" aria-pressed={months === option} onClick={() => setMonths(option)} className={`rounded px-1.5 py-0.5 font-semibold ${months === option ? "bg-cyan-400/20 text-cyan-100" : "text-slate-300 hover:bg-white/10"}`}>{option} mo</button>)}</div></div>
     {!current ? <p role="status" className="mt-2 text-[11px] text-cyan-200">Finding recorded sales within half a mile…</p>
       : "error" in current ? <p role="alert" className="mt-2 text-[11px] text-amber-200">{current.error}</p>
-      : !sales.length ? <p className="mt-2 text-[11px] text-slate-300">No recorded home sale within half a mile since {current.since}{denver ? "" : ". Outside Denver only each parcel's last sale is published, about a year behind, so a longer period may find more"}.</p>
+      : !sales.length ? <p className="mt-2 text-[11px] text-slate-300">No recorded home sale within half a mile since {current.since}{denver || county ? "" : ". Outside Denver, Adams and Douglas only each parcel's last sale is published, about a year behind, so a longer period may find more"}.</p>
       : <ol className="mt-2 space-y-1.5">{sales.slice(0, 15).map((sale) => <li key={`${sale.parcelId}-${sale.date}-${sale.reception}`} className="border-l-2 border-cyan-400/40 pl-2 text-[11px]">
         <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-semibold text-white">{money(sale.price)}</span><span className="text-slate-300">{sale.date}</span><span className="text-slate-400">{sale.distanceMiles} mi</span></div>
-        <div className="text-[10px] text-slate-400">{[sale.address, sale.propertyClass, sale.source === "denver" ? `${sale.deed}${sale.reception ? ` · reception ${sale.reception}` : ""}` : "statewide last sale"].filter(Boolean).join(" · ")}</div>
+        <div className="text-[10px] text-slate-400">{[sale.address, sale.propertyClass, sale.source !== "statewide" ? `${sale.deed}${sale.reception ? ` · reception ${sale.reception}` : ""}` : "statewide last sale"].filter(Boolean).join(" · ")}</div>
       </li>)}</ol>}
     {current && !("error" in current) && current.denver === "unavailable" && <p className="mt-2 text-[10px] text-amber-200">Denver&apos;s sales service did not respond; Denver sales are missing.</p>}
-    <p className="mt-2 text-[10px] leading-relaxed text-slate-400">Recorded sales from public records, not MLS listings and not verified as arm&apos;s-length, so no value range is calculated. {denver ? "Denver: priced warranty and special-warranty deeds on homes and condos, with multi-parcel deals removed (City and County of Denver, CC BY 3.0, queried live)." : "Outside Denver: each parcel's last sale from the statewide layer, updated yearly."} Turn on &ldquo;Recent home sales&rdquo; to see them on the map.</p>
+    {countyDown.length > 0 && <p className="mt-2 text-[10px] text-amber-200">{countyDown.join(" and ")} County sales did not respond; the statewide last sale is shown there instead.</p>}
+    <p className="mt-2 text-[10px] leading-relaxed text-slate-400">Recorded sales from public records, not MLS listings and not verified as arm&apos;s-length, so no value range is calculated. {denver ? "Denver: priced warranty and special-warranty deeds on homes and condos, with multi-parcel deals removed (City and County of Denver, CC BY 3.0, queried live). " : ""}{county ? "Adams and Douglas: priced warranty deeds on residential parcels, with multi-parcel deals removed (county open data, CC BY 4.0, queried live). " : ""}{denver || county ? "" : "Here: each parcel's last sale from the statewide layer, updated yearly. "}Turn on &ldquo;Recent home sales&rdquo; to see them on the map.</p>
   </section>;
 }
 
@@ -798,7 +970,7 @@ function PropertyFacts({ part, summary, detail, loading, error, fill }: { part: 
     <section className={panel}>
       <h4 className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-cyan-200"><MapPinned aria-hidden="true" className="h-3.5 w-3.5" />{parcel.state} · {parcel.county || "County not supplied"}</h4>
       {/* Section 8 covers zoning when the parcel feed has none. */}
-      <FactRows rows={[["Parcel ID", fact(parcel.id)], ["Site address", fact(parcel.address)], ...(detail?.addressOrigin ? [["Address source", detail.addressOrigin] as [string, string]] : detail?.addressPoints?.status === "unavailable" ? [["Address source", "The state address-point service did not respond; reopen the parcel to retry"] as [string, string]] : detail?.addressPoints?.status === "no_record" ? [["Address source", "No state address point inside this parcel (common for open space, tracts and unbuilt land)"] as [string, string]] : []), ...(detail?.addressPoints && detail.addressPoints.total > 1 ? [["Other addresses", `${detail.addressPoints.addresses.slice(1, 6).join(" · ")}${detail.addressPoints.total > 6 ? ` · ${detail.addressPoints.total - 6} more` : ""}`] as [string, string]] : []), landUseRow, ...(parcel.zoning ? [["Parcel zoning", parcel.zoning] as [string, string]] : []), ["Mapped area", parcel.acres == null ? "Not in this feed" : `${parcel.acres.toLocaleString()} acres${detail?.acresOrigin === "mapped" ? " (measured from the parcel map)" : ""}`], filled("ownerType", "Owner type", fact(parcel.ownerType)), ["Data received", fact(parcel.received)], ["Property ID", fact(parcel.propertyId)]]} />
+      <FactRows rows={[["Parcel ID", fact(parcel.id)], ["Site address", fact(parcel.address)], ...(detail?.addressOrigin ? [["Address source", detail.addressOrigin] as [string, string]] : detail?.addressPoints?.status === "unavailable" ? [["Address source", "The state address-point service did not respond; reopen the parcel to retry"] as [string, string]] : detail?.addressPoints?.status === "no_record" ? [["Address source", "No street address on record: neither the county parcel record nor the state address points have one (common for farmland, open space and unbuilt lots)"] as [string, string], ...(detail.addressPoints.nearest ? [["Nearest address", `${detail.addressPoints.nearest.address} · ${detail.addressPoints.nearest.meters < 15 ? "at the parcel edge" : `${Math.round(detail.addressPoints.nearest.meters * 3.28084).toLocaleString()} ft ${detail.addressPoints.nearest.direction} of the parcel`} (a neighboring property, for orientation)`] as [string, string]] : [])] : []), ...(detail?.addressPoints && detail.addressPoints.total > 1 ? [["Other addresses", `${detail.addressPoints.addresses.slice(1, 6).join(" · ")}${detail.addressPoints.total > 6 ? ` · ${detail.addressPoints.total - 6} more` : ""}`] as [string, string]] : []), landUseRow, ...(parcel.zoning ? [["Parcel zoning", parcel.zoning] as [string, string]] : []), ["Mapped area", parcel.acres == null ? "Not in this feed" : `${parcel.acres.toLocaleString()} acres${detail?.acresOrigin === "mapped" ? " (measured from the parcel map)" : ""}`], filled("ownerType", "Owner type", fact(parcel.ownerType)), ["Data received", fact(parcel.received)], ["Property ID", fact(parcel.propertyId)]]} />
     </section>
     {loading && <p role="status" className="text-[11px] text-cyan-200">Loading public ownership, sales and values…</p>}
     {error && <p role="alert" className="text-[11px] text-amber-200">{error}</p>}
@@ -824,7 +996,8 @@ function PropertyFacts({ part, summary, detail, loading, error, fill }: { part: 
   const hasHistory = history.sales.length > 0 || !!history.permits || !!history.buildings || history.owners.length > 0;
   return <>
     {detail.countyLive?.kind === "sales" && <CountyLiveNote live={detail.countyLive} />}
-    {!countyReady && !(detail.countyLive?.kind === "sales" && detail.countyLive.status === "ready") && <section className={panel}><SectionTitle icon={Receipt}>Reported sale history</SectionTitle>
+    {detail.countySales && <CountySalesNote live={detail.countySales} />}
+    {!countyReady && !(detail.countyLive?.kind === "sales" && detail.countyLive.status === "ready") && detail.countySales?.status !== "ready" && <section className={panel}><SectionTitle icon={Receipt}>Reported sale history</SectionTitle>
       {detail.sales.length ? <div className="mt-2 space-y-2">{detail.sales.map((item, index) => <div key={`${item.date}-${index}`} className="border-l-2 border-cyan-400/50 pl-2 text-[11px]"><div className="font-medium text-white">{item.price == null ? "Price not provided" : money(item.price)}</div><div className="text-slate-300">{item.date || "Date not provided"}{item.vacantAtSale === true ? " · price covered vacant land" : item.vacantAtSale === false ? " · price covered improved property" : ""}{item.multiParcel ? " · multi-parcel sale" : ""}</div>{item.statusLabel && <div className="text-slate-400">{item.statusLabel}</div>}{item.reference && <div className="text-slate-400">Recorder reference: {item.reference}</div>}</div>)}</div> : saleRows.length ? <FactRows rows={saleRows} /> : <p className="mt-2 text-[11px] text-slate-400">No sale transactions supplied by this statewide feed.</p>}
       <p className="mt-2 text-[10px] leading-relaxed text-slate-400">These are the source&apos;s reported sale entries, not a complete deed history. A recorded price may reflect a non-market transfer. Check the county recorder for earlier deeds and actual consideration.</p>
     </section>}

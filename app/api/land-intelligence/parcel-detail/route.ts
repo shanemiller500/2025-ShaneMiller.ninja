@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { PARCEL_KEY, queryParcelDetail, queryParcelGeometry } from "@/app/land-intelligence/parcel-detail";
 import { loadBoulderProperty } from "@/app/land-intelligence/boulder-property";
 import { applyAddressPoints, coloradoAddressPoints, coloradoCountyLive } from "@/app/land-intelligence/colorado-live";
+import { coloradoCountySales } from "@/app/land-intelligence/county-sales";
 import { applyElPaso, loadElPasoProperty } from "@/app/land-intelligence/elpaso-property";
 import { parcelMetrics } from "@/app/land-intelligence/parcel-analysis";
 
@@ -18,12 +19,14 @@ export async function GET(request: NextRequest) {
       // Parcels without a site address in the statewide record (all of El Paso County) get the state's address points.
       // The polygon is fetched only when the record lacks an address or an area (12 s: this runs beside the inspection).
       const geometry = !detail.parcel.address || detail.parcel.acres == null ? queryParcelGeometry(key, AbortSignal.timeout(12000)).catch(() => null) : Promise.resolve(null);
-      const [countyLive, points, shape] = await Promise.all([
+      const [countyLive, countySales, points, shape] = await Promise.all([
         coloradoCountyLive(detail, AbortSignal.timeout(8000)),
+        coloradoCountySales(detail, AbortSignal.timeout(8000)),
         detail.parcel.address ? undefined : geometry.then((polygon) => polygon ? coloradoAddressPoints(polygon, AbortSignal.timeout(12000)) : undefined),
         geometry,
       ]);
       detail.countyLive = countyLive;
+      detail.countySales = countySales;
       if (points) applyAddressPoints(detail, points);
       // No recorded area: the mapped area of the parcel polygon (labelled "Mapped area" in the panel).
       if (detail.parcel.acres == null && shape) { detail.parcel.acres = Math.round(parcelMetrics(shape).areaMeters2 / 4046.8564224 * 1000) / 1000; detail.acresOrigin = "mapped"; }

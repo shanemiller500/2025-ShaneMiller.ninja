@@ -5,7 +5,9 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 
 export type WellRow = { lng: number; lat: number; api: string; apiLabel: string; name: string; status: string; wellClass: string; operator: string; field: string; spud: string; statusDate: string; maxMd: number | null; locQual: string };
-export type WellSnapshot = { rows: WellRow[]; sourceDate: string; source: string };
+/** One well as the map-tap API returns it (api/land-intelligence/well). `sameSpot` counts wells sharing the pad. */
+export type WellInfo = WellRow & { statusLabel: string; recordUrl: string; sourceDate: string; sameSpot: number };
+export type WellSnapshot ={ rows: WellRow[]; sourceDate: string; source: string };
 
 let cache: Promise<WellSnapshot | null> | null = null;
 export function loadWells(): Promise<WellSnapshot | null> {

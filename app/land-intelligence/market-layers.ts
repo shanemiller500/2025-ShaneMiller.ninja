@@ -4,7 +4,7 @@
 // diverging scale with red for decline and a gray "about flat" midpoint. Fixed national breaks, so a color means
 // the same thing anywhere.
 
-export type MarketLayerId = "market-value" | "market-rent" | "market-trend" | "market-permits";
+export type MarketLayerId = "market-value" | "market-rent" | "market-trend" | "market-permits" | "market-dom" | "market-price-cuts" | "market-hmda";
 export type MarketLevel = "tract" | "county" | "parcel";
 export type MarketClass = { color: string; label: string; max: number | null };
 export type MarketLayerDef = { id: MarketLayerId | "parcel-value"; property: string; level: MarketLevel; title: string; note: string; classes: MarketClass[] };
@@ -35,6 +35,24 @@ export const MARKET_LAYERS: Record<MarketLayerId, MarketLayerDef> = {
     id: "market-permits", property: "permitsPerThousand", level: "county", title: "New housing permitted per 1,000 homes · latest year",
     note: "Census Building Permits Survey units ÷ ACS housing units × 1,000 (calculated). Permits are not completions.",
     classes: [{ max: 2, label: "Under 2" }, { max: 5, label: "2 to 5" }, { max: 10, label: "5 to 10" }, { max: null, label: "10 or more" }].map((item, i) => ({ ...item, color: BLUE[i] })),
+  },
+  // Colorado HMDA purchase prices by tract (2025: tract medians run $145k–$3.9M; quartiles about $425k / $535k / $705k).
+  "market-hmda": {
+    id: "market-hmda", property: "hmdaMedian", level: "tract", title: "Median home purchase price · HMDA 2025",
+    note: "Colorado tracts with 5+ financed purchases of owner-occupied single homes; lender-reported values in $10,000 bands. Cash sales excluded.",
+    classes: [{ max: 350000, label: "Under $350k" }, { max: 500000, label: "$350k–500k" }, { max: 750000, label: "$500k–750k" }, { max: null, label: "$750k or more" }].map((item, i) => ({ ...item, color: BLUE[i] })),
+  },
+  // Colorado county listing statistics (Realtor.com Economic Research, monthly). Breaks set from the Oct 2026 spread
+  // across the 64 counties (median days on market 57–157; price-cut share 0–36%).
+  "market-dom": {
+    id: "market-dom", property: "dom", level: "county", title: "Median days on market · Realtor.com, monthly",
+    note: "Colorado counties. Aggregate of MLS-listed homes, not individual listings. Realtor.com® Economic Research.",
+    classes: [{ max: 60, label: "Under 60 days" }, { max: 90, label: "60–90 days" }, { max: 120, label: "90–120 days" }, { max: null, label: "120 days or more" }].map((item, i) => ({ ...item, color: BLUE[i] })),
+  },
+  "market-price-cuts": {
+    id: "market-price-cuts", property: "reducedShare", level: "county", title: "Listings with a price cut · Realtor.com, monthly",
+    note: "Colorado counties. Share of active listings whose price was reduced that month. Realtor.com® Economic Research.",
+    classes: [{ max: 0.1, label: "Under 10%" }, { max: 0.2, label: "10–20%" }, { max: 0.3, label: "20–30%" }, { max: null, label: "30% or more" }].map((item, i) => ({ ...item, color: BLUE[i] })),
   },
 };
 

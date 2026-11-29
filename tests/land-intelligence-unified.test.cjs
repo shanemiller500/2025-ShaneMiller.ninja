@@ -50,12 +50,17 @@ test('screen and print parity: the panel renders every section and the report pr
   assert.ok(!/<h2>(Comparable sales|Market context|Property record and site context)</.test(html), 'old ad-hoc headings are gone');
 });
 
-test('rights: unlicensed listings are neither shown nor exported, and the report says why', () => {
-  assert.equal(sections.sectionAllowed('listings', 'display'), false);
-  assert.equal(sections.sectionAllowed('listings', 'export'), false);
+test('rights: individual listings stay unlicensed; section 4 carries county aggregates and links, and the report says why', () => {
+  assert.equal(sections.SOURCE_RIGHTS.listings.display, false, 'MLS listings are still not connected');
+  assert.ok(!sections.INSPECTION_SECTIONS.some((s) => s.sources.includes('listings')), 'no section draws on individual listings');
+  assert.equal(sections.sectionAllowed('listings', 'display'), true);
+  assert.equal(sections.sectionAllowed('listings', 'export'), true);
   assert.equal(sections.sectionAllowed('market', 'export'), true);
   const html = parcelReportHtml(report, polygon, heading, detail);
-  assert.match(html, /4\. Listings and leases<\/h2><p>Not included: MLS and listing feeds require paid or brokerage licenses/);
+  assert.match(html, /4\. Listings and market availability<\/h2><p>The county listing market had not been opened/);
+  assert.match(html, /Individual sale and rental listings are MLS data licensed to brokers and are not included/);
+  assert.match(html, /Boulder County Public Trustee: foreclosure sales/);
+  assert.doesNotMatch(html, /Realtor\.com® Economic Research, https/, 'Realtor.com is credited only when its statistics are in the report');
   assert.match(html, /Sources, rights and attribution/);
   assert.doesNotMatch(html, /HUD User/, 'HUD is credited only when its rents were retrieved');
   const withHud = parcelReportHtml(report, polygon, heading, detail, null, { geography: { state: { name: 'Colorado' } }, acs: { vintage: 'ACS', tract: null, county: null, state: null, us: null }, hpi: {}, permits: null, rates: {}, fmr: { status: 'ready', data: { year: '2026', rents: [{ bedrooms: 2, rent: 2100 }] } }, sources: [] });

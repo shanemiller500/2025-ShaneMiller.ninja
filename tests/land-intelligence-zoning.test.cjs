@@ -287,7 +287,7 @@ test('Florida DOR use codes read as land uses without AI', () => {
   assert.equal(floridaUse('0100'), 'DOR code 0100', 'unrecognised formats stay as given');
   const florida = PARCEL_SOURCES.find((source) => source.id === 'fl');
   const vacant = normalizeParcel(florida, { PARCEL_ID: 'x', DOR_UC: '000' });
-  assert.equal(vacant.category, 'residential');
+  assert.equal(vacant.category, 'vacant', 'vacant lots get the vacant-land color');
   const { isUseCode } = load('app/land-intelligence/property-fill.ts');
   assert.equal(isUseCode(vacant.landUse), false, 'a decoded use is not sent to the AI fill');
 });

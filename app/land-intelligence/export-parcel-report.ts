@@ -6,6 +6,7 @@ import { ENTITY_LABELS, boulderSaleClass, propertyHistory } from "./property-his
 import type { CompResult } from "./comps";
 import type { MarketContext } from "./market-data";
 import { INSPECTION_SECTIONS, SOURCE_RIGHTS, constraintRollup, coverageProfile, sectionAllowed, sectionTitle, type SectionId } from "./inspection-sections";
+import { distressLinks, listingSearchLinks, yoy } from "./listing-market";
 import { ownershipCost, rentalAnalysis, residualLandValue, type Scenario } from "./investment";
 
 type ParcelHeading = { name: string; id: string; locality: string; sourceUrl: string };
@@ -49,7 +50,7 @@ function comparablesHtml(result: CompResult | null) {
   const rows = result.comps.map((comp) => `<li>${escape(comp.date)}; ${escape(money(comp.price))}; ${escape(`$${number(comp.perUnit)}`)} per ${escape(unit)}; ${escape(number(comp.units))} ${escape(unit)}${comp.yearBuilt ? `; built ${comp.yearBuilt}` : ""}${comp.distanceMiles != null ? `; ${escape(number(comp.distanceMiles, 2))} mi` : ""}${comp.siteAddress ? `; ${escape(comp.siteAddress)}` : ""}${comp.reception ? `; reception ${escape(comp.reception)}` : ""}${comp.outlier ? "; outlier, not used" : ""}${comp.changedAfterSale ? "; changed after sale" : ""}</li>`).join("");
   const estimate = result.estimate && result.stats ? `<p><b>Calculated comparable-sales range: ${escape(money(result.estimate.low))} to ${escape(money(result.estimate.high))}</b> (midpoint ${escape(money(result.estimate.value))}; ${escape(result.confidence)} confidence). Midpoint = ${escape(number(result.subject.units))} ${escape(unit)} × median $${escape(number(result.stats.median))} (comparables' middle half $${escape(number(result.stats.p25))} to $${escape(number(result.stats.p75))}) from ${result.used} sales. ${result.estimate.rangeBasis === "calibrated" && result.estimate.coverage != null ? `Range width from a backtest of past county sales: about ${Math.round(result.estimate.coverage * 100)}% of actual prices fell inside at this confidence level.` : "Range is the middle half of comparable prices, not checked against outcomes."}</p>` : "<p>No value range: fewer than 3 usable comparable sales.</p>";
   const tier = result.tier ? `within ${result.locationMethod === "distance" ? `${result.tier.radiusMiles} mi, ` : "the same appraisal neighborhood, "}${result.tier.months} months and ±${Math.round(result.tier.sizeBand * 100)}% size` : "";
-  return `<p>Qualified, priced, single-parcel county sales of the same building class (${escape(result.subject.type.toLowerCase())}), ${escape(tier)}; county data as of ${escape(result.asOf)}.</p>${estimate}${result.reasons.map((reason) => `<p>${escape(reason)}</p>`).join("")}${rows ? `<ol>${rows}</ol>` : ""}<p>Not an appraisal. Prices are not adjusted for date, condition, features or location; building facts are the county's current record.</p>`;
+  return `<p>Priced, single-parcel county sales (qualified by the assessor in Boulder County; rule-based warranty deeds in Adams, Douglas and Denver, which publish no qualification code) of the same building class (${escape(result.subject.type.toLowerCase())}), ${escape(tier)}; county data as of ${escape(result.asOf)}.</p>${estimate}${result.reasons.map((reason) => `<p>${escape(reason)}</p>`).join("")}${rows ? `<ol>${rows}</ol>` : ""}<p>Not an appraisal. Prices are not adjusted for date, condition, features or location; building facts are the county's current record.</p>`;
 }
 
 /** Federal market context as loaded in Map Inspection: official estimates with margins, calculated changes labeled. */
@@ -65,7 +66,9 @@ function marketHtml(market: MarketContext | null) {
   const permitText = permits ? `<p>Building permits, ${escape(geo.county?.name ?? "county")}: ${number(permits.latestUnits)} housing units in ${permits.latestYear}${permits.fiveYearAverage != null ? `; five-year average ${number(permits.fiveYearAverage)}` : ""}${permits.perThousandHomes != null ? `; ${number(permits.perThousandHomes, 1)} per 1,000 existing homes (calculated)` : ""}.</p>` : "";
   const rateText = rates.thirtyYear?.rate != null ? `<p>30-year fixed mortgage rate (national): ${number(rates.thirtyYear.rate, 2)}% on ${escape(rates.thirtyYear.date ?? "")}.</p>` : "";
   const fmrText = fmr.status === "ready" ? `<p>HUD Fair Market Rents FY${escape(fmr.data.year)}${fmr.data.zip ? ` (ZIP ${escape(fmr.data.zip)})` : ""}: ${fmr.data.rents.map((item) => `${item.bedrooms === 0 ? "studio" : `${item.bedrooms} BR`} $${number(item.rent)}`).join("; ")}.</p>` : `<p>HUD Fair Market Rents: ${escape(fmr.reason)}</p>`;
-  return `<p>${escape([geo.tract?.name, geo.county?.name, geo.metro?.name, geo.state.name].filter(Boolean).join(", "))}. Area statistics describe residents and homes across each area, not this parcel. ${escape(acs.vintage)}; margins are 90%.</p><ul>${acsRows}</ul>${hpiRows ? `<ul>${hpiRows}</ul>` : ""}${permitText}${rateText}${fmrText}<p>${market.sources.map((source) => `${link(source.url, source.label)} (${escape(source.vintage)})`).join(" · ")}</p>`;
+  const h = market.hmda, hmdaLine = (label: string, stats: { n: number; median?: number } | null) => stats?.median ? `${escape(label)} $${number(stats.median)} (${number(stats.n)} purchases)` : "";
+  const hmdaText = h ? `<p>HMDA ${h.year} median home purchase price (financed, owner-occupied, one site-built home; values rounded to $10,000 bands): ${[hmdaLine(geo.tract?.name ?? "tract", h.tract), hmdaLine(geo.county?.name ?? "county", h.county), hmdaLine("Colorado", h.state)].filter(Boolean).join("; ")}.</p>` : "";
+  return `${hmdaText}<p>${escape([geo.tract?.name, geo.county?.name, geo.metro?.name, geo.state.name].filter(Boolean).join(", "))}. Area statistics describe residents and homes across each area, not this parcel. ${escape(acs.vintage)}; margins are 90%.</p><ul>${acsRows}</ul>${hpiRows ? `<ul>${hpiRows}</ul>` : ""}${permitText}${rateText}${fmrText}<p>${market.sources.map((source) => `${link(source.url, source.label)} (${escape(source.vintage)})`).join(" · ")}</p>`;
 }
 
 const coverageWord = { yes: "available", partial: "partial", no: "not published" } as const;
@@ -131,11 +134,26 @@ function feasibilityHtml(report: ParcelInspectionReport, scenario: Scenario | nu
   return `${constraints}<h3>Scenario calculator${edited ? " (inputs edited)" : " (record defaults)"}</h3>${inputs}${results}<p>Calculated scenario arithmetic on the inputs above. Not financial advice, a loan quote or an appraisal. Residual land value does not check zoning, density, utilities or site constraints.</p>`;
 }
 
+/** Section 4: county listing market (when Map Inspection loaded it) and the public search links. Never individual listings. */
+function listingsHtml(detail: ParcelDetail | null, market: MarketContext | null) {
+  const listings = market?.listings ?? null, r = listings?.realtor ?? null;
+  const change = (value: number | null) => value == null ? "" : ` (${yoy(value)} vs a year earlier)`;
+  const stats = r ? `<h3>${escape(listings!.name)} County listing market, ${escape(r.month)} (Realtor.com® Economic Research)</h3><ul>
+    <li>Active listings ${r.active == null ? "not published" : number(r.active)}${change(r.activeYoY)}; new listings ${r.newListings == null ? "—" : number(r.newListings)}; pending ${r.pending == null ? "—" : number(r.pending)}</li>
+    <li>Median list price ${r.medianList == null ? "not published" : `$${number(r.medianList)}`}${change(r.medianListYoY)}; median days on market ${r.dom ?? "—"}${change(r.domYoY)}</li>
+    <li>Listings with a price cut ${r.reducedShare == null ? "—" : `${(r.reducedShare * 100).toFixed(0)}%`}${r.flagged ? " (Realtor.com flags this month as volatile for this county)" : ""}</li></ul>` : "";
+  const zillow = listings?.zhvi || listings?.zori ? `<h3>Typical home value and rent (Zillow Research)</h3><ul>${listings.zhvi ? `<li>ZHVI $${number(listings.zhvi.value)} (${escape(listings.zhvi.month)})${listings.zhvi.oneYear != null ? `; 1 yr ${yoy(listings.zhvi.oneYear)}` : ""}${listings.zhvi.fiveYear != null ? `; 5 yr ${yoy(listings.zhvi.fiveYear)}` : ""}</li>` : ""}${listings.zori ? `<li>ZORI $${number(listings.zori.value)}/mo (${escape(listings.zori.month)})${listings.zori.oneYear != null ? `; 1 yr ${yoy(listings.zori.oneYear)}` : ""}</li>` : ""}</ul>` : "";
+  const missing = market ? (listings ? "" : "<p>County listing statistics are connected for Colorado counties only.</p>") : "<p>The county listing market had not been opened in Map Inspection when this report was downloaded.</p>";
+  const address = detail?.parcel.address ?? "";
+  const links = [...listingSearchLinks(address.split(",")[0] ?? "", address.split(",").slice(1).join(" "), market?.geography.zcta ?? ""), ...distressLinks(detail?.parcel.county ?? "")];
+  return `${stats}${zillow}${missing}<p>County figures describe homes listed for sale across the county, not this parcel. Individual sale and rental listings are MLS data licensed to brokers and are not included.</p><h3>Public searches</h3><ul>${links.map((link) => `<li><a href="${escape(link.url)}">${escape(link.label)}</a></li>`).join("")}</ul>`;
+}
+
 function rightsHtml(used: SectionId[], market: MarketContext | null, detail: ParcelDetail | null, report: ParcelInspectionReport) {
   // Live and token-gated sources are credited only when this report actually contains their data.
   const live = detail?.countyLive?.status === "ready" ? detail.countyLive.kind : null;
   const wells = report.groups.some((group) => group.id === "oil-gas-wells" && group.status !== "outside_coverage");
-  const shown: Partial<Record<string, boolean>> = { "hud-fmr": market?.fmr.status === "ready", "denver-sales": live === "sales", "adams-values": live === "values", "co-entities": false, "ecmc-wells": wells, "co-addresses": !!detail?.addressOrigin, "dola-districts": report.groups.some((group) => group.id === "colorado-districts" && group.findings.length > 0) };
+  const shown: Partial<Record<string, boolean>> = { "hud-fmr": market?.fmr.status === "ready", "denver-sales": live === "sales", "adams-values": live === "values", "adams-sales": detail?.countySales?.status === "ready" && detail.countySales.rightsId === "adams-sales", "douglas-sales": detail?.countySales?.status === "ready" && detail.countySales.rightsId === "douglas-sales", "co-entities": false, "local-permits": false, "blm-notices": false, "blm-sma": false, "realtor-inventory": !!market?.listings?.realtor, "zillow-research": !!(market?.listings?.zhvi || market?.listings?.zori), "ecmc-wells": wells, "co-addresses": !!detail?.addressOrigin, "dola-districts": report.groups.some((group) => group.id === "colorado-districts" && group.findings.length > 0) };
   const sources = Array.from(new Set(used.flatMap((id) => INSPECTION_SECTIONS.find((section) => section.id === id)!.sources))).filter((id) => shown[id] ?? true);
   return `<section><h2>Sources, rights and attribution</h2><ul>${sources.map((id) => SOURCE_RIGHTS[id]).map((rights) => `<li><b>${escape(rights.label)}</b>: ${escape(rights.basis)}.${rights.attribution ? ` ${escape(rights.attribution)}` : ""} <small>Rights reviewed ${escape(rights.reviewed)}.</small></li>`).join("")}</ul></section>`;
 }
@@ -147,7 +165,7 @@ export function parcelReportHtml(report: ParcelInspectionReport, geometry: Parce
     overview: () => overviewHtml(detail, geometry),
     ownership: () => ownershipHtml(detail),
     sales: () => (detail && historyHtml(detail)) || "<p>The connected sources publish no sale, deed or permit history for this parcel.</p>",
-    listings: () => "<p>No listing or lease source is connected. Listing data requires MLS or paid licenses, which this tool does not use.</p>",
+    listings: () => listingsHtml(detail, market),
     comparables: () => comparablesHtml(comparables) || notLoaded("Comparable sales"),
     market: () => marketHtml(market) || notLoaded("Market intelligence"),
     engineering: () => engineeringHtml(report, geometry),

@@ -1,6 +1,7 @@
 import { PARCEL_SOURCES, normalizeParcel, type ParcelRecord, type ParcelSource } from "./parcel-sources";
 import type { BoulderLookup } from "./boulder-property";
 import type { AddressPoints, CountyLive } from "./colorado-live";
+import type { CountySalesLive } from "./county-sales";
 import type { ElPasoLookup } from "./elpaso-property";
 import { validParcelGeometry, type ParcelGeometry } from "./parcel-inspection";
 import { floridaSaleClass, type SaleStatus } from "./property-history";
@@ -16,6 +17,8 @@ export type ParcelDetail = {
   boulder?: BoulderLookup;
   /** A county record queried live for this parcel (Denver sales, Adams values). */
   countyLive?: CountyLive;
+  /** Open-licensed county sales queried live (Adams, Douglas); see county-sales.ts. */
+  countySales?: CountySalesLive;
   /** Colorado address points inside the parcel (filled where the statewide record has no site address). */
   addressPoints?: AddressPoints;
   /** Where `parcel.address` came from when it is not the parcel record's own field. */
