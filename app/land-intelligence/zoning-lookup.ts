@@ -1,4 +1,5 @@
 import { PARCEL_SOURCES } from "./parcel-sources";
+import { restrictedPublisher, restrictedPublishersFor, restrictiveLicense } from "./source-rights-guard";
 import { catalogQueries, isMunicipalPlaceholder, isZoningName, jurisdictionFromCensus, rankCatalog, zoningFromAttributes, type CatalogItem, type Jurisdiction, type ZoningDistrict, type ZoningLookup } from "./zoning";
 
 const CENSUS = "https://geocoding.geo.census.gov/geocoder/geographies/coordinates";
@@ -42,6 +43,43 @@ async function zoningAt(layer: Layer, lng: number, lat: number, jurisdiction: Ju
   } catch { return null; }
 }
 
+// El Paso County: the County's consolidated layer covers every jurisdiction in the county (with each one's source date);
+// inside Colorado Springs the City's base-zone layer adds the UDC standards links. Both publishers reserve all rights,
+// so these are used only when source-rights-guard.ts allows them (local development flags).
+const EPC_ZONING = "https://gisservices.elpasoco.com/arcgis2/rest/services/Public/ZoningConsolidatedEPC/FeatureServer/0";
+const COS_BASE_ZONE = "https://gis.coloradosprings.gov/arcgis/rest/services/GeneralUse/PlanningZoning/MapServer/11";
+const COS_STANDARDS: [string, string][] = [["Allowed_Uses", "Allowed uses"], ["Dimensional_Standards", "Dimensional standards (setbacks, height, lot)"], ["Additional_Dimensional_Standards", "Additional dimensional standards"], ["ParkIng_Space_Requirements", "Parking"], ["Building_Design", "Building design"], ["Landscaping", "Landscaping"], ["Exterior_Lighting", "Exterior lighting"], ["Sign_Types_and_Criteria", "Signs"]];
+const JURISDICTION_NAMES: Record<string, string> = { COS: "City of Colorado Springs", EPC: "Unincorporated El Paso County" };
+
+export function elPasoDistrict(county: Record<string, unknown> | null, city: Record<string, unknown> | null): ZoningDistrict | null {
+  const text = (value: unknown) => value == null ? "" : String(value).trim();
+  const code = text(city?.LABEL) || text(county?.Zoning_Orig);
+  if (!code) return null;
+  const stamp = Number(county?.SourceDate);
+  const standards = city ? COS_STANDARDS.map(([field, label]) => ({ label, value: text(city[field]) })).filter((item) => item.value && !/^none$/i.test(item.value)) : [];
+  return {
+    code, description: text(city?.DESCRIPT) || text(county?.ZoningOrig_Desc) || text(county?.ZoneCategory), futureLandUse: "",
+    ...(standards.length ? { standards } : {}),
+    ...(Number.isFinite(stamp) && stamp > 0 ? { sourceDate: new Date(stamp).toISOString().slice(0, 10) } : {}),
+    ...(text(county?.Jurisdiction) ? { jurisdiction: JURISDICTION_NAMES[text(county?.Jurisdiction)] ?? text(county?.Jurisdiction) } : {}),
+  };
+}
+
+async function elPasoZoning(lng: number, lat: number, jurisdiction: Jurisdiction): Promise<Hit | null> {
+  if (!/^colorado$/i.test(jurisdiction.state) || !/^el paso( county)?$/i.test(jurisdiction.county)) return null;
+  const countyAllowed = !restrictedPublisher(EPC_ZONING), cityAllowed = !restrictedPublisher(COS_BASE_ZONE);
+  if (!countyAllowed && !cityAllowed) return null;
+  const at = async (url: string, fields: string) => { try { return await pointAttributes(url, lng, lat, fields) ?? await pointAttributes(url, lng, lat, fields, 12); } catch { return null; } };
+  const [county, city] = await Promise.all([
+    countyAllowed ? at(EPC_ZONING, "Zoning_Orig,ZoningOrig_Desc,ZoneCategory,Jurisdiction,SourceDate") : null,
+    cityAllowed ? at(COS_BASE_ZONE, ["LABEL", "DESCRIPT", "ORD_NO", ...COS_STANDARDS.map(([field]) => field)].join(",")) : null,
+  ]);
+  const district = elPasoDistrict(county, city);
+  if (!district) return null;
+  const name = city ? "City of Colorado Springs base zoning (with UDC standards)" : "El Paso County consolidated zoning";
+  return { district, source: { name: county && city ? `${name} · El Paso County consolidated zoning` : name, layerUrl: city ? COS_BASE_ZONE : EPC_ZONING, method: "catalog" } };
+}
+
 /** Statewide parcel feeds that carry a zoning attribute answer without any discovery. */
 async function parcelZoning(lng: number, lat: number): Promise<Hit | null> {
   for (const source of PARCEL_SOURCES) {
@@ -60,13 +98,14 @@ async function catalogLayers(jurisdiction: Jurisdiction): Promise<{ layers: Laye
   const searches = await Promise.all(catalogQueries(jurisdiction).map(async (q) => {
     try {
       const json = await getJson(`${CATALOG}?${new URLSearchParams({ f: "json", q, num: "15", sortField: "numViews", sortOrder: "desc" })}`, 8000);
-      return (json.results ?? []).map((item: Record<string, unknown>): CatalogItem => ({ title: String(item.title ?? ""), url: String(item.url ?? "").trim().replace(/\/+$/, ""), owner: String(item.owner ?? ""), numViews: Number(item.numViews) || 0 }));
+      return (json.results ?? []).map((item: Record<string, unknown>): CatalogItem => ({ title: String(item.title ?? ""), url: String(item.url ?? "").trim().replace(/\/+$/, ""), owner: String(item.owner ?? ""), numViews: Number(item.numViews) || 0, licenseInfo: String(item.licenseInfo ?? "") }));
     } catch { return null; }
   }));
   const seen = new Set<string>();
   const items: CatalogItem[] = [];
   // Searches are ordered city before county; keep that priority and rank within each.
-  for (const list of searches) for (const item of rankCatalog((list ?? []).filter((entry: CatalogItem) => SERVICE_URL.test(entry.url)), jurisdiction)) {
+  // Publishers that reserve all rights in their data are never queried (source-rights-guard.ts).
+  for (const list of searches) for (const item of rankCatalog((list ?? []).filter((entry: CatalogItem) => SERVICE_URL.test(entry.url) && !restrictedPublisher(entry.url) && !restrictiveLicense(entry.licenseInfo ?? "")), jurisdiction)) {
     if (!seen.has(item.url)) { seen.add(item.url); items.push(item); }
   }
   const expanded = await Promise.all(items.slice(0, 8).map(async (item): Promise<Layer[]> => {
@@ -109,8 +148,9 @@ export async function lookupZoning(lng: number, lat: number): Promise<ZoningLook
   else if (!jurisdiction) lookup = { ...base, status: "unavailable", district: null, source: null, note: "The Census jurisdiction lookup did not respond, so the zoning search could not start." };
   else {
     const jurisdictionKey = `${jurisdiction.state}|${jurisdiction.county}|${jurisdiction.city}`.toLowerCase();
-    const winner = winners.get(jurisdictionKey);
-    let hit = winner ? await zoningAt(winner, lng, lat, jurisdiction) : null;
+    const cachedWinner = winners.get(jurisdictionKey);
+    const winner = cachedWinner && !restrictedPublisher(cachedWinner.url) ? cachedWinner : undefined;
+    let hit = await elPasoZoning(lng, lat, jurisdiction) ?? (winner ? await zoningAt(winner, lng, lat, jurisdiction) : null);
     let reached = true;
     if (!hit) {
       const catalog = await catalogLayers(jurisdiction);
@@ -120,7 +160,10 @@ export async function lookupZoning(lng: number, lat: number): Promise<ZoningLook
       const index = hits.findIndex(Boolean);
       if (index >= 0) { hit = hits[index]; remember(winners, jurisdictionKey, layers[index]); }
     }
+    const withheld = hit ? [] : restrictedPublishersFor(jurisdiction.state, jurisdiction.county);
     lookup = hit ? found(hit)
+      : withheld.length ? { ...base, status: "withheld", district: null, source: null, officialLinks: withheld.flatMap((publisher) => publisher.officialLinks),
+        note: `${withheld.map((publisher) => publisher.label).join(" and ")} publish zoning for this area, but their terms do not allow it to be republished here without written permission (requested; not yet granted). Check the official zoning map from ${authority}.` }
       : reached ? { ...base, status: "none", district: null, source: null, note: `No published zoning layer answered at this point. Check ${authority}'s official zoning map or planning department.` }
       : { ...base, status: "unavailable", district: null, source: null, note: "The ArcGIS Online catalog did not respond, so no zoning layer could be checked." };
   }

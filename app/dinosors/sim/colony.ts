@@ -685,6 +685,23 @@ export class Colony {
       const enough = HELMETS.filter((candidate) => candidate.armor >= item.armor).reduce((n, candidate) => n + owned(candidate.id, (h) => h.gear.helmet === candidate.id), 0);
       if (enough < people.length) return queue(item.id);
     }
+
+    // then everyone else: every grown-up defends themselves now (humans.ts attackerNear), so once the
+    // fighters + the basics are covered, the best weapon, shield + heavy armour go to the whole tribe too
+    for (const item of weapons) {
+      const enough = WEAPONS.filter((candidate) => candidate.dmg >= item.dmg).reduce((n, candidate) => n + owned(candidate.id, (h) => h.gear.weapon === candidate.id), 0);
+      if (enough < people.length) return queue(item.id);
+    }
+    for (const item of [...SHIELDS].reverse()) {
+      if (!canMake(item.id, item.cost)) continue;
+      const enough = SHIELDS.filter((candidate) => candidate.tier >= item.tier).reduce((n, candidate) => n + owned(candidate.id, (h) => h.gear.shield === candidate.tier), 0);
+      if (enough < people.length) return queue(item.id);
+    }
+    for (const item of ARMORS.filter((a) => !a.mounted && a.look !== "hide").sort((a, b) => b.armor - a.armor)) {
+      if (!canMake(item.id, item.cost)) continue;
+      const enough = ARMORS.filter((candidate) => candidate.armor >= item.armor).reduce((n, candidate) => n + owned(candidate.id, (h) => h.gear.armor === candidate.id), 0);
+      if (enough < people.length) return queue(item.id);
+    }
   }
 
   /** Smith hammering. Returns true when an item is finished. */

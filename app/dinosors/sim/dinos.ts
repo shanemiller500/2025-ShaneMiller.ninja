@@ -14,9 +14,11 @@ import { goalKey, nodePos, tileOf, type NavClass } from "./nav";
 import type { World } from "./world";
 import { lavaWalkable } from "./lavaFolk";
 import { blockedForDino } from "./dinoBounds";
+import { woodsSpeed } from "./deepWoods";
 
 export const scaleOf = (d: Dino) => 0.42 + 0.58 * d.growth;
-export const sizeOf = (d: Dino) => sp(d.species).size * scaleOf(d) * (1 + d.tier * 0.14) * d.genes.size;
+/** (the Lava King stands KING_SIZE, 1.35×, over his subjects: lavaKingdom.ts) */
+export const sizeOf = (d: Dino) => sp(d.species).size * scaleOf(d) * (1 + d.tier * 0.14) * d.genes.size * (d.lavaKing ? 1.35 : 1);
 export const isBaby = (d: Dino) => d.growth < 0.5;
 /**
  * Damage a dino can take at full health. Bigger bodies soak up far more hits:
@@ -27,11 +29,17 @@ export const dinoMaxHp = (d: Dino) =>
 
 /** Wild dinosaurs only trust bridges when they are small. */
 const BRIDGE_MAX_SIZE = 34;
+/** Only the really small ones (a Compy, a baby) can squeeze through our gates + ladder openings. */
+export const WALL_SLIP_SIZE = 26;
 const routeVersion = new WeakMap<Dino, number>();
 export const navClassOf = (d: Dino): NavClass => {
+  // (water is death to a Lava Monster: it never crosses a stream or river, not even by a bridge)
+  if (d.species === "lavaFolk") return "lavaDino";
   const huge = ((d.species === "apato" || d.species === "brachio") && !isBaby(d)) || sizeOf(d) >= 110;
   if (d.owner) return huge ? "trainedHugeDino" : "dino";
-  return sizeOf(d) <= BRIDGE_MAX_SIZE ? "dino" : huge ? "hugeDino" : "bigDino";
+  const size = sizeOf(d);
+  if (size <= WALL_SLIP_SIZE) return "dino";
+  return size <= BRIDGE_MAX_SIZE ? "sealedDino" : huge ? "sealedHuge" : "sealedBig";
 };
 
 export function makeDino(w: World, species: SpeciesId, x: number, y: number, o: Partial<Dino> = {}): Dino {
@@ -264,6 +272,12 @@ function planRoute(w: World, d: Dino, dist: number) {
   }
 }
 
+/** Calm trips that ease to a stop at the end instead of halting dead (chases, flights + fights don't). */
+const ARRIVE = new Set<DinoState>(["wander", "seekFood", "seekWater", "shelter", "nest", "investigate"]);
+
+/** How heavily it moves: 1 up to a mid-size animal, ~2 for a grown giant (slower to get going, stop and turn). */
+export const massOf = (d: Dino) => Math.max(1, sizeOf(d) / 70);
+
 function swimmable(w: World, x: number, y: number) {
   return isSwimTile(w.terrain.tileAt(x, y)) && w.terrain.tileAt(x, y) === T.Deep;
 }
@@ -330,14 +344,20 @@ function steer(w: World, d: Dino, speed: number, dt: number) {
   }
   // dizzy from a Dinosaur Scorpion's sting, or frozen stiff by an Ice Dragon
   if (d.slowT) mul *= 0.45;
+  // pushing through the Deep Woods: barely, if it's big (deepWoods.ts)
+  if (def.move === "walk") mul *= woodsSpeed(w, d);
   if (def.move === "fly") {
     // wind pushes flyers around a little
     mul = 1;
   }
-  const s = Math.min(speed * mul, dist / dt);
+  const mass = massOf(d);
+  let s = Math.min(speed * mul, dist / dt);
+  // arriving somewhere on a calm errand: ease into the stop (the giants brake over a longer run-out)
+  if (ARRIVE.has(d.state)) s = Math.min(s, Math.sqrt(2 * (150 / mass) * Math.max(0, dist - 3)) + 8);
   const desVx = Math.cos(ang) * s;
   const desVy = Math.sin(ang) * s;
-  const k = Math.min(1, dt * 6);
+  // weight: a big body takes longer to get up to speed, to slow down and to swing round onto a new heading
+  const k = Math.min(1, (dt * 6) / Math.sqrt(mass));
   d.vx += (desVx - d.vx) * k;
   d.vy += (desVy - d.vy) * k;
   return dist;
@@ -407,7 +427,10 @@ export function moveDino(w: World, d: Dino, dt: number) {
   if (def.move === "walk") {
     // panicking animals run through fire + tar, but never through walls or into deep water
     const panicOk = d.state === "flee" && w.nav.ok(navClassOf(d), tileOf(nx, ny)) && w.lava.heat[tileOf(nx, ny)] < 0.5;
-    if (walkable(w, d, nx, ny) || panicOk || !w.nav.ok(navClassOf(d), tileOf(d.x, d.y))) {
+    // standing somewhere it shouldn't (a wall went up under it, knocked onto a gate): it may step off,
+    // but a big wild one never steps off it into the walled-in camp
+    const unstick = !w.nav.ok(navClassOf(d), tileOf(d.x, d.y)) && (d.owner || sizeOf(d) <= WALL_SLIP_SIZE || !w.tribe.walledIn(w, nx, ny) || w.tribe.walledIn(w, d.x, d.y));
+    if (walkable(w, d, nx, ny) || panicOk || unstick) {
       d.x = nx;
       d.y = ny;
     } else if (walkable(w, d, nx, d.y)) {
@@ -440,7 +463,8 @@ export function moveDino(w: World, d: Dino, dt: number) {
   }
 
   const v = Math.hypot(d.vx, d.vy);
-  if (Math.abs(d.vx) > 4) d.dir = d.vx > 0 ? 1 : -1;
+  // face the way it's really going: a little sideways drift while it walks up or down the screen doesn't spin it round
+  if (Math.abs(d.vx) > Math.max(4, v * 0.3)) d.dir = d.vx > 0 ? 1 : -1;
   d.anim += (v * dt) / Math.max(8, sizeOf(d) * 0.22);
 
   // stuck detection → the brain picks something else
@@ -473,10 +497,13 @@ export function moveDino(w: World, d: Dino, dt: number) {
         }
       }
     }
-    // footsteps for the big ones
-    if (def.size > 85 && v > 8) {
+    // footsteps: deep thuds for the giants (lower the bigger they are), light quick pads for a running mid-size hunter
+    if (v > 8 && (def.size > 85 || (def.size > 40 && v > def.speed * 1.1))) {
       const step = Math.floor(d.anim);
-      if (step !== Math.floor(d.anim - (v * dt) / Math.max(8, sizeOf(d) * 0.22))) w.sfx("step", d.x, d.y, (def.size / 150) * scaleOf(d));
+      if (step !== Math.floor(d.anim - (v * dt) / Math.max(8, sizeOf(d) * 0.22))) {
+        const big = def.size > 85;
+        if (big || w.inView(d.x, d.y, 100)) w.sfx("step", d.x, d.y, big ? (def.size / 150) * scaleOf(d) : 0.22, big ? Math.max(0.6, Math.min(1.1, 1.5 - sizeOf(d) / 220)) : 1.7);
+      }
     }
   }
 
@@ -485,12 +512,13 @@ export function moveDino(w: World, d: Dino, dt: number) {
   const ty = Math.floor(d.y / TILE);
   // Large dinosaurs can stomp out a small patch as they pass. Keep this after movement so
   // it follows their feet, and leave lava completely unaffected.
-  if (d.z < 4 && sizeOf(d) >= 42 && w.fire.at(tx, ty) > 0.05 && w.lava.heatAt(tx, ty) <= 0.15) {
+  if (d.species !== "stoneFolk" && d.z < 4 && sizeOf(d) >= 42 && w.fire.at(tx, ty) > 0.05 && w.lava.heatAt(tx, ty) <= 0.15) {
     const stomp = w.fire.extinguish(w, d.x, d.y, Math.max(TILE * 1.2, Math.min(TILE * 2.2, sizeOf(d) * 0.06)));
     if (stomp && w.rng() < dt * 5) w.particles.burst(P.Dust, d.x, d.y + 5, 5, 30, { vz: 22, size: 3, max: 0.5, color: "rgba(170,145,110,0.6)" });
   }
   // (lava + fire burn every animal… except the Lava Monsters, who swim in it: lavaFolk.ts)
-  if (d.z < 4 && d.species !== "lavaFolk" && (w.lava.heatAt(tx, ty) > 0.15 || w.fire.at(tx, ty) > 0.3)) {
+  // Stone People handle fire damage in stoneAct; lava still doesn't hurt them.
+  if (d.z < 4 && d.species !== "lavaFolk" && d.species !== "stoneFolk" && (w.lava.heatAt(tx, ty) > 0.15 || w.fire.at(tx, ty) > 0.3)) {
     d.health -= dt * 0.25;
     d.burn = 0;
     d.fear = 1;

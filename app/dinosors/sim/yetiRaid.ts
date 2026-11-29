@@ -13,6 +13,7 @@
 /*  Raids are moment-to-moment (not saved): a reload ends them.        */
 /* ------------------------------------------------------------------ */
 import { emote, setState } from "./dinos";
+import { CLAN_PACK } from "./yetiClan";
 import { P } from "./particles";
 import type { SnowTribe } from "./snowFolk";
 import type { Brute, Dino } from "./types";
@@ -56,7 +57,7 @@ const winter = (w: World) => Math.floor((w.day - 1) / 3) % 4 === 3;
 function bands(w: World) {
   const out = new Map<number, Dino[]>();
   for (const d of w.dinos) {
-    if (d.species !== "yeti" || d.owner || !d.yetiPack || d.state === "faint") continue;
+    if (d.species !== "yeti" || d.owner || !d.yetiPack || d.yetiPack === CLAN_PACK || d.state === "faint") continue;
     const list = out.get(d.yetiPack);
     if (list) list.push(d);
     else out.set(d.yetiPack, [d]);

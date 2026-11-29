@@ -164,5 +164,77 @@ test('nobody has to do a thing: auto workers dig the statues, and the walls upgr
     if (Math.round(t * 30) % 180 === 0) plan(w);
   }
   assert.ok(w.flags.has('lavaWalls'), 'lava stone came home, by itself');
-  assert.ok(out.filter((x) => x.kind === 'lava' && x.built >= 1).length >= 4, 'and walls were rebuilt in it');
+  assert.ok(w.tribe.walls.filter((x) => x.kind === 'lava' && x.built >= 1).length >= 4, 'and walls were rebuilt in it');
+});
+
+test('the black basalt is lava stone too: workers quarry it and haul it home by cart, five times a normal load', () => {
+  const { hasCart, cartLoad } = require(path.join(root, 'sim', 'carts.ts'));
+  assert.equal(cartLoad('lavaStone'), 5);
+  assert.equal(cartLoad('stone'), 2, 'other bulky loads are unchanged');
+  const { w, cx, cy } = world(6107);
+  for (const t of ['axe', 'basket']) w.camp.learned.add(t);
+  for (let x = cx + 14; x <= cx + 34; x++) for (let y = cy - 4; y <= cy + 4; y++) if (w.terrain.inBounds(x, y)) w.terrain.setTile(x, y, x >= cx + 26 && Math.abs(y - cy) <= 2 ? T.Basalt : T.Grass);
+  w.nav.sync(w);
+  const { out } = walls(w, cx, cy);
+  for (let i = 0; i < 8; i++) addHuman(w, w.camp.x + (i % 4) * 14, w.camp.y + 30 + Math.floor(i / 4) * 14, false, {});
+  w.tribe.planT = 1e9;
+  let biggest = 0, carted = 0;
+  for (let t = 0; t < 300; t += 1 / 30) {
+    w.update(1 / 30);
+    w.events.length = 0;
+    if (Math.round(t * 30) % 180 === 0) plan(w);
+    for (const h of w.humans) if (h.carry === 'lavaStone' && h.state === 'carry') { biggest = Math.max(biggest, h.carryN); if (hasCart(w, h)) carted++; }
+  }
+  assert.ok(w.flags.has('lavaWalls'), 'lava stone came home from the basalt');
+  assert.ok(carted > 0, 'hauled by cart');
+  assert.equal(biggest, 10, 'a cartload: 5x (with baskets: 2 x 5)');
+  assert.ok(w.tribe.walls.filter((x) => x.kind === 'lava' && x.built >= 1).length >= 6, 'walls rebuilt in it');
+});
+
+test('polygon walls can be sent on to lava stone before the tribe has any (the button is never stuck)', () => {
+  const { w, cx, cy } = world(6110);
+  const { out } = walls(w, cx, cy);
+  for (const wl of out) { wl.kind = 'polygon'; wl.hp = build.wallMaxHp(wl); }
+  assert.ok(!build.lavaWallsReady(w), 'no lava stone yet');
+  const before = build.upgradeStatus(w, 'walls');
+  assert.ok(before.available >= out.length, `every polygon piece is offered the lava upgrade (${before.available})`);
+  const n = build.queueUpgrades(w, 'walls').walls;
+  assert.ok(n >= out.length);
+  assert.ok(out.every((wl) => wl.upgrade && wl.upTo === 'lava'), 'queued for lava stone');
+  assert.equal(build.wallNeed(out[1]).r, 'lavaStone', 'builders go and get lava stone for it');
+  assert.equal(build.upgradeStatus(w, 'walls').available, 0, 'nothing left to queue once they are all on the way');
+});
+
+test('towers go wood → stone → big lava-stone tower: upgrade-all walks every tower up, builders do it, and it saves', () => {
+  const { w, cx, cy } = world(6111);
+  const tws = [0, 1, 2].map((k) => {
+    assert.ok(w.tribe.addTower(w, (cx - 6 + k * 5) * TILE, (cy - 6) * TILE), 'tower placed');
+    const t = w.tribe.towers[w.tribe.towers.length - 1];
+    // (built before stonework: wooden)
+    t.stone = undefined;
+    t.stage = 3; t.have = 0; t.hp = build.towerMaxHp(t);
+    return t;
+  });
+  tws[2].stone = true; tws[2].hp = build.towerMaxHp(tws[2]);
+  assert.equal(build.nextTowerTier(w, tws[0]), 'stone');
+  assert.equal(build.nextTowerTier(w, tws[2]), 'lava', 'a stone tower goes on to lava stone');
+  assert.equal(build.upgradeStatus(w, 'towers').available, 3, 'all three can be upgraded');
+  build.queueUpgrades(w, 'towers');
+  assert.ok(tws.every((t) => t.up), 'upgrade all queued every tower');
+  w.camp.stock.stone = 300;
+  w.camp.stock.lavaStone = 300;
+  for (let i = 0; i < 6; i++) addHuman(w, w.camp.x + i * 12, w.camp.y + 40, false, { role: 'builder' });
+  w.tribe.planT = Infinity;
+  const run = (s) => { for (let t = 0; t < s; t += 1 / 30) { w.update(1 / 30); w.events.length = 0; } };
+  run(150);
+  assert.ok(tws[0].stone && !tws[0].up, 'wood → stone');
+  assert.ok(tws[2].lava && !tws[2].up, 'stone → lava stone');
+  assert.equal(build.towerMaxHp(tws[2]), 1600);
+  // the next round: the stone ones go on to lava stone too
+  build.queueUpgrades(w, 'towers');
+  run(150);
+  assert.ok(tws.every((t) => t.lava), 'every tower is lava stone now');
+  assert.equal(build.upgradeStatus(w, 'towers').available, 0, 'nothing left to upgrade');
+  const back = World.deserialize(JSON.parse(JSON.stringify(w.serialize())));
+  assert.ok(back.tribe.towers.length === 3 && back.tribe.towers.every((t) => t.lava && t.stone), 'lava towers survive a save');
 });

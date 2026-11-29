@@ -457,8 +457,11 @@ test('hungry predators eat people; big dinos take far more hits to bring down', 
   victim.x = 110 * TILE; victim.y = 56 * TILE;
   const rex = addDino(w, 'trex', victim.x + 200, victim.y, { hunger: 0.95, thirst: 0 });
   const n0 = w.humans.length;
-  const t = run(w, 60, () => !w.humans.includes(victim));
+  // (knocked out first: it only eats them once they've lain there unguarded a while, the friends' window: tribe.GOBBLE_AFTER)
+  let downAt = -1;
+  const t = run(w, 150, (_, s) => { if (downAt < 0 && victim.state === 'down') downAt = s; return !w.humans.includes(victim); });
   assert.ok(t >= 0, `the T. rex ate ${victim.name} (hp ${victim.hp.toFixed(2)}, rex ${rex.state})`);
+  assert.ok(downAt >= 0 && t - downAt >= 40, `not on the spot: ${(t - downAt).toFixed(0)} s after they went down`);
   assert.equal(w.humans.length, n0 - 1);
   assert.ok(rex.hunger < 0.2, 'and is full now');
   // the same spear hits: a raptor goes down long before a T. rex
@@ -937,7 +940,9 @@ test('energy: towers charge up to their store, storms charge faster, condensers 
   finish(w, 'energyTower', w.camp.x - 160, w.camp.y + 140);
   finish(w, 'energyTower', w.camp.x - 120, w.camp.y + 200);
   w.civ.energy = 0;
-  // (no random grid failures while we time the charging)
+  // (no random grid failures while we time the charging: they're their own test, "an overloaded grid can fail";
+  // here a power loss rolled late in the long fill would only make the numbers luck)
+  w.civ['failT'] = Infinity;
   const steady = () => { w.civ.strain = 0; };
   run(w, 20, steady);
   const calm = w.civ.energy;
@@ -2373,17 +2378,18 @@ test('Neanderthal clans settle far from camp with only basic weapons, and save +
   assert.ok(w2.rivals.started);
 });
 
-test('raiding Neanderthals finish off the men and carry women off; killing the carrier frees her', () => {
+test('raiding Neanderthals leave a knocked-out man lying (time to rescue him) and carry women off; killing the carrier frees her', () => {
   const { w, clan, man, woman, brutes } = bruteWorld(61);
   const [b1, b2] = brutes;
   bruteRaid(w, [b1.id, b2.id]);
   b1.raid = b2.raid = true;
-  // a man already knocked out: the brute finishes him
+  // a man already knocked out: the brute leaves him lying and moves on (no execution)
   knockOut(w, man);
   Object.assign(b1, { x: man.x + 12, y: man.y, state: 'fight', targetId: man.id, cd: 0, think: 5 });
-  run(w, 3, () => !w.humans.includes(man));
-  assert.ok(!w.humans.includes(man), 'the man was killed');
-  assert.ok(w.tribe.raid.took >= 1);
+  run(w, 3);
+  assert.ok(w.humans.includes(man), 'the man is still alive, waiting for rescue');
+  assert.equal(man.state, 'down');
+  assert.ok(w.tribe.raid.took >= 1, 'it still counts as one of ours put down');
   // a woman: grabbed and carried, not hurt
   woman.think = 99;
   Object.assign(b2, { x: woman.x + 12, y: woman.y, state: 'fight', targetId: woman.id, cd: 0, think: 5 });

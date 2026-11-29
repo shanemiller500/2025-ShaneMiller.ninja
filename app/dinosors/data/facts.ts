@@ -180,7 +180,11 @@ export const TECH: Record<
   },
 };
 
-export const TECH_ORDER: TechId[] = ["tools", "fire", "axe", "spear", "basket", "firefighting", "fishing", "shelter", "farming", "medicine", "taming", "palisade", "bow", "tower", "crossbow", "stonewall", "scorpion", "smelting", "sonicFire", "dragonHunting"];
+/**
+ * What Auto researches next (the first one available). Survival first: a weapon, then medicine so the hurt
+ * heal, food + shelter, then walls + ranged weapons, and metal (the blacksmith's forge) before the big extras.
+ */
+export const TECH_ORDER: TechId[] = ["tools", "fire", "axe", "spear", "medicine", "basket", "shelter", "farming", "palisade", "bow", "fishing", "firefighting", "tower", "crossbow", "stonewall", "taming", "smelting", "scorpion", "sonicFire", "dragonHunting"];
 
 /** Each shelter stage: what has to be carried in, and what it looks like. */
 export const SHELTER_STAGES: { label: string; need: "wood" | "stick" | "leaves" | "stone"; n: number }[] = [
@@ -348,11 +352,15 @@ export const DISCOVERIES: Discovery[] = [
   { id: "sandDragon", icon: "🏜️", name: "Hot Sand", hint: "Some dragons breathe something other than fire." },
   { id: "dinoScorpion", icon: "🦂", name: "Dinosaur Scorpion", hint: "Something huge guards a den in the rocky desert." },
   { id: "lavaFolk", icon: "🌋", name: "Lava Monsters", hint: "Something walks on the volcano. It isn't a person." },
+  { id: "stoneFolk", icon: "🗿", name: "Stone People", hint: "A statue that doesn't stay still for long." },
   { id: "croc", icon: "🐊", name: "Eyes in the River", hint: "Something lies very still in the water." },
   { id: "hippo", icon: "🦛", name: "Grumpy Hippo", hint: "Not everything in the river is sleepy." },
   { id: "snake", icon: "🐍", name: "In the Long Grass", hint: "Watch where you step in the jungle." },
   { id: "beaver", icon: "🦫", name: "Giant Beaver", hint: "Someone is gnawing the trees by the little streams." },
   { id: "beaverDam", icon: "🪵", name: "Beaver Pond", hint: "Watch a stream long enough and someone may block it up." },
+  { id: "wolfPack", icon: "🐺", name: "Wolf Pack", hint: "Something howls up by the far mountain passes." },
+  { id: "buffaloHerd", icon: "🦬", name: "Buffalo Migration", hint: "Great shaggy herds roam the open grassland, never staying long." },
+  { id: "deerHerd", icon: "🦌", name: "Deer on the Move", hint: "Shy herds slip between the meadows and the woods." },
   { id: "iceDragon", icon: "❄️", name: "Ice Dragon", hint: "Dragons nest high in the snow too." },
   { id: "monks", icon: "🛕", name: "Mountain Monks", hint: "A peaceful people live high in the peaks." },
   { id: "monkOffering", icon: "🔔", name: "The Offering", hint: "Once a year, the monks climb to meet the dragons." },

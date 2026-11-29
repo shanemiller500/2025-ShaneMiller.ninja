@@ -4,9 +4,9 @@
 /*                                                                     */
 /*  • Protected: they are their own kind (never Humans, Brutes or      */
 /*    Dinos), so no fighter, predator, dragon, Scorpion, raid or wild  */
-/*    beast ever picks them as a target, and they never fight anyone.  */
-/*    `isProtected` is the rule anything new should check.             */
-/*  • Up to about ten of them. They live together in a stone           */
+/*    beast picks them as a target. Orcs are the exception: they hunt */
+/*    monks, who defend with kung fu and can be overwhelmed and eaten.*/
+/*  • Up to sixteen of them. They live in the chapel and hermitages, */
 /*    chapel, a shrine with a bell, and prayer flags; they walk        */
 /*    the mountain paths in a procession (one leader with a lantern,   */
 /*    the rest following in a line along the trail they leave),       */
@@ -18,7 +18,7 @@
 /*    by one and are gone with it, and the two eldest walk home to     */
 /*    start again. Fantasy, and shown that way: no harm is ever drawn. */
 /*                                                                     */
-/*  Cheap: at most ~10 of them, one shared trail for the procession,   */
+/*  Cheap: at most ~16 of them, one shared trail for the procession,   */
 /*  and when nobody is looking they tick four times a second.          */
 /* ------------------------------------------------------------------ */
 import { BREEDS, DRAGON_NAMES } from "../data/dragons";
@@ -27,10 +27,11 @@ import { P } from "./particles";
 import { makeRng, pick, type Rng } from "./rng";
 import { YEAR_DAYS } from "./seasons";
 import { LM } from "./terrain";
+import { HERMITAGES } from "./easternRegions";
 import { TILE, type Dragon } from "./types";
 import type { World } from "./world";
 
-export const MAX_MONKS = 10;
+export const MAX_MONKS = 16;
 /** the eldest stay home from the offering and start the order again */
 const ELDERS = 2;
 const WALK = 22;
@@ -41,6 +42,11 @@ const MONK_NAMES = ["Tenzin", "Norbu", "Kalsang", "Pema", "Dawa", "Jigme", "Lham
 export type MonkState = "walk" | "sit" | "tea" | "meditate" | "gaze" | "sleep" | "kneel" | "ascend" | "chant";
 
 export interface Monk {
+  hp?: number;
+  fightCd?: number;
+  strike?: number;
+  /** A resident of a remote mountain hermitage. Orcs can attack; monks answer with kung fu. */
+  hermitage?: number;
   id: number;
   kind: "monk";
   name: string;
@@ -98,9 +104,9 @@ const PILGRIM_FROM: [number, number][] = [[208, 50], [239, 86], [284, 57]];
 
 const T2P = (p: [number, number]) => ({ x: p[0] * TILE + TILE / 2, y: p[1] * TILE + TILE / 2 });
 
-/** Nobody may target these (the global neutrality rule): Mountain Monks, and dragons answering their rite. */
-export function isProtected(e: { kind: string; monkRite?: boolean }) {
-  return e.kind === "monk" || !!e.monkRite;
+/** Other peoples respect the monks; orcs hunt them. Dragons answering the rite remain protected. */
+export function isProtected(e: { kind: string; monkRite?: boolean }, attacker?: { orc?: string }) {
+  return (e.kind === "monk" && !attacker?.orc) || !!e.monkRite;
 }
 
 export class Monks {
@@ -142,6 +148,24 @@ export class Monks {
     return this.list.find((m) => m.id === id) ?? null;
   }
 
+  /** Monks remain peaceful toward other peoples. An orc gets a quick defensive kick. */
+  hitByOrc(w: World, m: Monk, orc: import("./types").Brute, damage: number) {
+    if (!this.list.includes(m) || !orc.orc || m.glow > 0) return false;
+    if ((m.fightCd ?? 0) <= 0 && Math.hypot(m.x - orc.x, m.y - orc.y) < 85 && !w.nav.wallBetween(m.x, m.y, orc.x, orc.y)) {
+      m.fightCd = 1.1; m.strike = 1; m.dir = orc.x > m.x ? 1 : -1;
+      m.bubble = { text: "Hya!", t: 1 };
+      w.rivals.hit(w, orc, 0.11, m.x, m.y, true, "melee");
+      w.sfx("whoosh", m.x, m.y, 0.6, 1.5);
+    }
+    if (orc.hp <= 0) return false;
+    m.hp = Math.max(0, (m.hp ?? 1) - damage);
+    if (m.hp > 0) return false;
+    this.list.splice(this.list.indexOf(m), 1);
+    w.particles.burst(P.Poof, m.x, m.y, 10, 35, { size: 10, max: 0.8, color: "#c9b292" });
+    this.restack();
+    return true;
+  }
+
   /* ------------------------------ setting up ------------------------------ */
 
   /** The chapel, shrine, prayer flags, altar ledge, and first monks. */
@@ -168,6 +192,17 @@ export class Monks {
     if (cairn) this.places.push({ ...cairn, kind: "cairn" });
     const a = this.groundNear(w, this.altar.x, this.altar.y) ?? this.altar;
     this.places.push({ ...a, kind: "altar" });
+  }
+
+  /** Two peaceful residents at each remote shrine; existing monks keep their names and routines. */
+  spreadAcrossPeaks(w: World) {
+    if (!this.seeded) this.seed(w);
+    HERMITAGES.forEach(([tx, ty], i) => {
+      const at = this.groundNear(w, (tx + 0.5) * TILE, (ty + 0.5) * TILE);
+      if (!at || this.list.some((m) => m.hermitage === i + 1)) return;
+      this.places.push({ ...at, kind: "hut" }, { x: at.x + 55, y: at.y + 15, kind: "shrine" }, { x: at.x - 55, y: at.y + 15, kind: "flags" });
+      for (let k = 0; k < 2; k++) this.add(at.x + k * 24 - 12, at.y + 30, 35 + k * 12, { hermitage: i + 1 });
+    });
   }
 
   /** Open ground near a spot (the snowfields + meadows of the valley), or null. */
@@ -212,7 +247,7 @@ export class Monks {
 
   /** Eldest first: the eldest leads the procession. */
   private restack() {
-    const settled = this.list.filter((m) => !m.pilgrim).sort((a, b) => b.age - a.age);
+    const settled = this.list.filter((m) => !m.pilgrim && !m.hermitage).sort((a, b) => b.age - a.age);
     settled.forEach((m, i) => (m.slot = i));
   }
 
@@ -229,6 +264,9 @@ export class Monks {
     const step = this.acc;
     this.acc = 0;
     for (const m of this.list) {
+      m.fightCd = Math.max(0, (m.fightCd ?? 0) - step);
+      m.strike = Math.max(0, (m.strike ?? 0) - step * 2);
+      if (!w.rivals.brutes.some((b) => b.orc && b.hp > 0 && Math.hypot(b.x - m.x, b.y - m.y) < 180)) m.hp = Math.min(1, (m.hp ?? 1) + step * 0.015);
       m.age += step / 60;
       m.stateT += step;
       if (m.bubble) {
@@ -259,7 +297,7 @@ export class Monks {
     const close = w.humans.some((p) => !p.captive && !p.under && Math.hypot(p.x - h.x, p.y - h.y) < 900) || w.dragons.owned.some((d) => d.rider && Math.hypot(d.x - h.x, d.y - h.y) < 1100);
     if (!close) return;
     this.found = true;
-    w.toast("🛕", `Mountain Monks! ${this.list.length} peaceful monks live in a chapel high in the Great Peaks. Listen for their morning bell, join their tea in the courtyard, or follow their mountain procession. Nobody harms them, and they harm no one.`, h.x, h.y);
+    w.toast("🛕", `Mountain Monks! ${this.list.length} monks live in the Great Peaks. Follow their bells, tea and processions. They defend with kung fu when orcs hunt them, but a pack can overwhelm them.`, h.x, h.y);
     w.discover("monks", h.x, h.y);
   }
 
@@ -294,13 +332,22 @@ export class Monks {
   }
 
   private leader() {
-    return this.list.filter((m) => !m.pilgrim && m.glow === 0).sort((a, b) => a.slot - b.slot)[0] ?? null;
+    return this.list.filter((m) => !m.pilgrim && !m.hermitage && m.glow === 0).sort((a, b) => a.slot - b.slot)[0] ?? null;
   }
 
   /** Everyday life: the procession, or each to their place. */
   private live(w: World, dt: number) {
     const lead = this.leader();
-    const settled = this.list.filter((m) => !m.pilgrim);
+    const settled = this.list.filter((m) => !m.pilgrim && !m.hermitage);
+    for (const m of this.list) {
+      if (!m.hermitage) continue;
+      const [tx, ty] = HERMITAGES[m.hermitage - 1];
+      const a = w.elapsed / 60 + m.id;
+      const radius = this.activity === "walk" ? 80 : 25;
+      const at = this.groundNear(w, (tx + 0.5) * TILE + Math.cos(a) * radius, (ty + 0.5) * TILE + 28 + Math.sin(a) * radius * 0.5);
+      if (at && Math.hypot(m.x - at.x, m.y - at.y) > 10) this.walkTo(w, m, at.x, at.y, dt, WALK);
+      else { m.state = this.activity === "sleep" ? "sleep" : this.activity === "tea" ? "tea" : "meditate"; m.anim += dt * 0.5; }
+    }
     if (this.activity === "walk" && lead) {
       this.procession(w, lead, settled, dt);
       return;
@@ -460,13 +507,13 @@ export class Monks {
   riteDue(w: World) {
     const year = Math.floor((w.day - 1) / YEAR_DAYS);
     const lastDay = (w.day - 1) % YEAR_DAYS === YEAR_DAYS - 1;
-    return lastDay && w.time >= 10 && w.time < 15 && year > this.lastRite && this.list.filter((m) => !m.pilgrim).length >= 3;
+    return lastDay && w.time >= 10 && w.time < 15 && year > this.lastRite && this.list.filter((m) => !m.pilgrim && !m.hermitage).length >= 3;
   }
 
   /** Start the offering now (from the schedule, or the 🔔 button in the info card). */
   startRite(w: World) {
     if (this.rite) return "The offering is already under way.";
-    if (this.list.filter((m) => !m.pilgrim).length < 3) return "There are too few monks for the offering.";
+    if (this.list.filter((m) => !m.pilgrim && !m.hermitage).length < 3) return "There are too few monks for the offering.";
     this.lastRite = Math.floor((w.day - 1) / YEAR_DAYS);
     this.rite = { phase: "gather", t: 0, dragon: 0, visitor: false, offered: 0 };
     this.activity = "rite";
@@ -477,7 +524,7 @@ export class Monks {
   private riteTick(w: World, dt: number) {
     const r = this.rite!;
     r.t += dt;
-    const settled = this.list.filter((m) => !m.pilgrim);
+    const settled = this.list.filter((m) => !m.pilgrim && !m.hermitage);
     const ledge = this.places.find((p) => p.kind === "altar") ?? this.altar;
     switch (r.phase) {
       case "gather": {
@@ -671,7 +718,7 @@ export class Monks {
       lastRite: this.lastRite,
       ids: this.ids,
       places: this.places.map((p) => ({ ...p })),
-      monks: this.list.filter((m) => m.glow === 0).map((m) => ({ name: m.name, x: r(m.x), y: r(m.y), age: Math.round(m.age * 10) / 10, robe: m.robe, pilgrim: m.pilgrim || undefined })),
+      monks: this.list.filter((m) => m.glow === 0).map((m) => ({ id: m.id, hp: m.hp ?? 1, name: m.name, x: r(m.x), y: r(m.y), age: Math.round(m.age * 10) / 10, robe: m.robe, pilgrim: m.pilgrim || undefined, hermitage: m.hermitage })),
     };
   }
 
@@ -690,7 +737,10 @@ export class Monks {
     this.lastRite = d.lastRite ?? -1;
     this.ids = Math.max(7e8, d.ids ?? 7e8);
     this.places = (d.places ?? []).map((p) => ({ ...p }));
-    for (const m of d.monks ?? []) this.add(m.x, m.y, m.age, { name: m.name, robe: m.robe, pilgrim: !!m.pilgrim });
+    for (const m of d.monks ?? []) {
+      const monk = this.add(m.x, m.y, m.age, { name: m.name, robe: m.robe, pilgrim: !!m.pilgrim, hermitage: m.hermitage, hp: m.hp ?? 1 });
+      if (m.id) { monk.id = m.id; this.ids = Math.max(this.ids, m.id + 1); }
+    }
     // Older worlds saved the order around stone huts in the lower valley.
     // Move those residents to the new summit chapel without resetting their names or age.
     if (this.seeded && !this.places.some((p) => p.kind === "chapel")) {

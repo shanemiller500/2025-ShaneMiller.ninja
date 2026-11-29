@@ -20,7 +20,7 @@ import { canReach, consumePlant, shakeFruit, TALL } from "./plants";
 import { passedSeed, swallowSeed } from "./plantCycle";
 import { pick } from "./rng";
 import { LM } from "./terrain";
-import { T, TILE, WORLD_H, WORLD_W, type Brute, type Dino, type DinoState, type Human, type Item, type SpeciesDef } from "./types";
+import { T, TILE, WORLD_H, WORLD_W, type Brute, type Dino, type DinoState, type Human, type Item, type SpeciesDef, type SpeciesId } from "./types";
 import type { World } from "./world";
 import { season } from "./seasons";
 import { thinkWorkDino } from "./workDinos";
@@ -29,12 +29,15 @@ import { meetRider, partnerThink } from "./riders";
 import { leaveWalls, outsideSpot } from "./dinoBounds";
 import { isDinoScorpion, scorpionAct, scorpionThink } from "./dinoScorpions";
 import { isSnowBeast, snowAct, snowThink } from "./snowBeasts";
-import { homeRange, isMountainBeast, mountainThink, rangeWander } from "./mountainLife";
+import { homeRange, isMountainBeast, mountainThink, packBonus, rangeWander } from "./mountainLife";
+import { isPlainsHerd, plainsThink, plainsWander } from "./plainsHerds";
 import { zooAct, zooThink } from "./zoo";
 import { coolDown, isLavaFolk, lavaAct, lavaThink } from "./lavaFolk";
 import { isRiverBeast, riverAct, riverThink } from "./riverBeasts";
 import { beaverAct, beaverThink, isBeaver } from "./beavers";
 import { browse, cropGrass, grazeable, guardKill, hasBerries } from "./grazing";
+import { crumble, isStoneFolk, stoneAct, stoneThink } from "./stoneFolk";
+import { rememberAttack } from "./combatResponse";
 
 /** States that run to completion; `think` leaves them alone. */
 const LOCKED = new Set<DinoState>([
@@ -61,6 +64,8 @@ const dd = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hy
 /*  Queries                                                            */
 /* ------------------------------------------------------------------ */
 
+const MOUNTAIN_HUNTERS = new Set<SpeciesId>(["wolf", "mountainLion"]);
+
 function canEat(pred: Dino, prey: Dino) {
   const pd = sp(pred.species);
   const qd = sp(prey.species);
@@ -69,8 +74,21 @@ function canEat(pred: Dino, prey: Dino) {
   if (isLavaFolk(prey) || isLavaFolk(pred)) return false;
   if (qd.move === "swim" || (qd.move === "fly" && prey.z > 6)) return false;
   if (prey.state === "carried" || prey.state === "faint") return false;
+  // the ranges' two hunters (wolves + mountain lions) give each other a wide berth: neither is the other's dinner
+  if (MOUNTAIN_HUNTERS.has(pred.species) && MOUNTAIN_HUNTERS.has(prey.species)) return false;
   const max = (pd.preyMax ?? 0) * scaleOf(pred);
   return sizeOf(prey) <= max;
+}
+
+/**
+ * A grown fighter close to the hunter's own size (a Yeti, an Allosaurus to a T. rex, a horned or clubbed
+ * plant-eater) is a fight, not a meal: a hunter leaves it alone unless it's starving or the other is badly hurt.
+ */
+function tooTough(pred: Dino, prey: Dino) {
+  if (isBaby(prey) || pred.hunger >= 0.85 || prey.health <= 0.5 || sizeOf(prey) <= sizeOf(pred) * 0.7) return false;
+  const q = sp(prey.species);
+  if (q.defender) return sizeOf(prey) > sizeOf(pred) * 0.75;
+  return q.attack >= 0.9 || (q.diet !== "herbivore" && q.attack >= 0.75);
 }
 
 /** The scariest awake predator that could eat me. */
@@ -111,6 +129,16 @@ function findPrey(w: World, d: Dino, def: SpeciesDef): Dino | Human | null {
     if (e.kind === "dino") {
       if (!canEat(d, e)) return;
       if (e.owner && guarded(w, d, e.x, e.y)) return;
+      // a grown fighter close to my own size is a fight, not a meal
+      if (tooTough(d, e)) return;
+      // the straggler away from its herd is the easy one; one in the thick of the herd is not
+      const herd = e.herd ? w.herdCenters.get(e.herd) : undefined;
+      if (isPlainsHerd(e)) {
+        // the plains' buffalo + deer: safety in numbers. Deep in a bunched herd it's hardly worth trying; the one
+        // that's lagged behind or wandered off (or is on its own) is the one that gets picked off
+        const out = !herd || herd.n < 3 || Math.hypot(e.x - herd.x, e.y - herd.y) > 170;
+        score += out ? -110 : 90;
+      } else if (herd && herd.n > 2) score += Math.hypot(e.x - herd.x, e.y - herd.y) > 150 ? -60 : 25;
       if (isBaby(e)) score -= 120;
       if (e.health < 0.5) score -= 80;
       // stuck in tar = an easy meal
@@ -172,6 +200,11 @@ function wanderTarget(w: World, d: Dino, def: SpeciesDef) {
     const spot = rangeWander(w, d);
     if (spot) return spot;
   }
+  // the plains' herds: along the way on a migration, else round their grazing ground (plainsHerds.ts)
+  if (isPlainsHerd(d) && !d.owner) {
+    const spot = plainsWander(w, d);
+    if (spot) return spot;
+  }
   // befriended dinos potter about near home (the pen, or just outside camp)
   if (d.owner) {
     const home = battleHome(w, d);
@@ -179,14 +212,32 @@ function wanderTarget(w: World, d: Dino, def: SpeciesDef) {
     return { x: home.x + (w.rng() - 0.5) * span, y: home.y + (w.rng() - 0.5) * (span * 0.65) };
   }
   const herd = d.herd ? w.herdCenters.get(d.herd) : undefined;
-  if (herd && herd.n > 1 && dd(d, herd) > 160) return { x: herd.x + (w.rng() - 0.5) * 140, y: herd.y + (w.rng() - 0.5) * 100 };
+  // after dark a herd draws in close (safety in numbers)
+  const night = w.daylight < 0.3;
+  if (herd && herd.n > 1 && dd(d, herd) > (night ? 90 : 160)) return { x: herd.x + (w.rng() - 0.5) * (night ? 70 : 140), y: herd.y + (w.rng() - 0.5) * (night ? 50 : 100) };
+  // a hunter with an appetite patrols toward the nearest wild herd (that's where dinner is), never one grazing
+  // by the settlement: it isn't drawn in on top of the people
+  let prey: { x: number; y: number } | null = null;
+  if (def.diet !== "herbivore" && !d.herd && d.hunger > 0.35 && !isBaby(d)) {
+    let best = 900 * 900;
+    const keepOff = CAMP_LEVELS[w.tribe.level].radius + 500;
+    w.herdCenters.forEach((hc) => {
+      if (hc.n < 2 || Math.hypot(hc.x - w.camp.x, hc.y - w.camp.y) < keepOff) return;
+      const g = (hc.x - d.x) ** 2 + (hc.y - d.y) ** 2;
+      if (g < best && g > 200 * 200) {
+        best = g;
+        prey = hc;
+      }
+    });
+  }
   if (!d.migrant && Math.hypot(d.x - d.homeX, d.y - d.homeY) > 1300) return { x: d.homeX + (w.rng() - 0.5) * 300, y: d.homeY + (w.rng() - 0.5) * 300 };
   let fallback: { x: number; y: number } | null = null;
   for (let k = 0; k < 6; k++) {
     const a = w.rng() * Math.PI * 2;
     const r = 120 + w.rng() * 300;
-    const x = (herd && herd.n > 1 ? herd.x : d.x) + Math.cos(a) * r;
-    const y = (herd && herd.n > 1 ? herd.y : d.y) + Math.sin(a) * r;
+    const base: { x: number; y: number } = prey ? { x: d.x + ((prey as { x: number }).x - d.x) * 0.6, y: d.y + ((prey as { y: number }).y - d.y) * 0.6 } : herd && herd.n > 1 ? herd : d;
+    const x = base.x + Math.cos(a) * r;
+    const y = base.y + Math.sin(a) * r;
     if (!walkable(w, d, x, y)) continue;
     // predators keep clear of well-defended camps
     if (def.diet !== "herbivore" && guarded(w, d, x, y)) continue;
@@ -278,7 +329,10 @@ function thinkWalker(w: World, d: Dino, def: SpeciesDef) {
         emote(d, "😱", 1.4);
         if (w.rng() < 0.5) w.sfx(def.sound.kind, d.x, d.y, 0.6, def.sound.pitch * 1.2);
         // alarm call spreads through the herd
-        if (d.herd) for (const m of w.dinos) if (m.herd === d.herd && m !== d && dd(m, d) < 300) m.fear = Math.max(m.fear, 0.7);
+        if (d.herd) for (const m of w.dinos) if (m.herd === d.herd && m !== d && dd(m, d) < 300) {
+          m.fear = Math.max(m.fear, 0.7);
+          m.think = Math.min(m.think, 0.15);
+        }
       }
       d.threat = threat.id;
       d.fear = 1;
@@ -325,6 +379,14 @@ function thinkWalker(w: World, d: Dino, def: SpeciesDef) {
       } else setState(d, "seekWater", spot.x, spot.y);
       return;
     }
+  }
+
+  // a badly hurt hunter stops hunting (and picking fights) until it heals, unless it's starving: it scavenges, rests
+  const weak = def.diet !== "herbivore" && !d.owner && d.health < 0.3 && d.hunger < 0.9;
+  if (weak && (d.state === "chase" || d.state === "stalk")) {
+    d.targetId = 0;
+    emote(d, "🤕", 1.6);
+    setState(d, "idle", d.x, d.y);
   }
 
   // 5. hunger
@@ -400,7 +462,7 @@ function thinkWalker(w: World, d: Dino, def: SpeciesDef) {
       }
       // already on the hunt: keep going (act() decides when to give up)
       if ((d.state === "chase" || d.state === "stalk") && w.creatureById(d.targetId)) return;
-      if (d.hunger > (def.diet === "piscivore" ? 0.8 : 0)) {
+      if (!weak && d.hunger > (def.diet === "piscivore" ? 0.8 : 0)) {
         const prey = findPrey(w, d, def);
         if (prey) {
           d.targetId = prey.id;
@@ -434,7 +496,8 @@ function thinkWalker(w: World, d: Dino, def: SpeciesDef) {
   if (d.state === "sleep") return;
 
   // 7. storms + blizzards → huddle under trees (not the mountain goats + bighorns: they're made for it)
-  if ((w.weather.storm > 0.5 || w.weather.snow > 0.7) && def.diet === "herbivore" && d.state !== "shelter" && !d.owner && !isMountainBeast(d)) {
+  // (nor the plains' herds: they ride a storm out bunched together, plainsHerds.ts)
+  if ((w.weather.storm > 0.5 || w.weather.snow > 0.7) && def.diet === "herbivore" && d.state !== "shelter" && !d.owner && !isMountainBeast(d) && !(isPlainsHerd(d) && w.plains.herdOf(d))) {
     const t = w.terrain.tileAt(d.x, d.y);
     if (t !== T.Forest && t !== T.Jungle) {
       const spot = w.terrain.findTile(d.x, d.y, 700, (t) => t === T.Forest || t === T.Jungle, w.rng, 30);
@@ -459,10 +522,13 @@ function thinkWalker(w: World, d: Dino, def: SpeciesDef) {
   }
 
   // 8. eggs
-  if (!baby && d.layT <= 0 && d.hunger < 0.5 && d.thirst < 0.5 && d.health > 0.7 && w.canLayEgg(d.species) && !d.migrant) {
+  // (a plains herd only raises young while it's settled at a grazing ground, never mid-migration: plainsHerds.ts)
+  const herdOnMove = isPlainsHerd(d) && !!w.plains.herdOf(d) && w.plains.herdOf(d)!.stay <= 0;
+  if (!baby && d.layT <= 0 && d.hunger < 0.5 && d.thirst < 0.5 && d.health > 0.7 && w.canLayEgg(d.species) && !d.migrant && !herdOnMove) {
     const a = w.rng() * Math.PI * 2;
     // the mountain animals raise their young up on their own range, at home (mountainLife.ts)
-    const mtn = isMountainBeast(d) && homeRange(w, d) >= 0;
+    // (and the plains' herds where they're grazing: plainsHerds.ts)
+    const mtn = (isMountainBeast(d) && homeRange(w, d) >= 0) || (isPlainsHerd(d) && !!w.plains.herdOf(d));
     const r = w.rng() * (mtn ? 1 : 3) * TILE;
     const nx = mtn ? d.homeX : LM.nest.x * TILE;
     const ny = mtn ? d.homeY : LM.nest.y * TILE;
@@ -471,7 +537,7 @@ function thinkWalker(w: World, d: Dino, def: SpeciesDef) {
   }
 
   // 9. territory: roar at rivals, sometimes fight
-  if (def.territory > 0.5 && !baby) {
+  if (def.territory > 0.5 && !baby && !weak) {
     const rival = w.creatureHash.nearest(d.x, d.y, 260, (e) => e.kind === "dino" && e !== d && sp((e as Dino).species).diet !== "herbivore" && sp((e as Dino).species).size > 80 && !isBaby(e as Dino) && (e as Dino).state !== "sleep") as Dino | null;
     if (rival && d.roarT <= 0) {
       startRoar(w, d);
@@ -615,6 +681,7 @@ function actWarDino(w: World, d: Dino, dt: number) {
   const barding = d.rider && w.colony.kits.has("steelSaddles") ? 0.8 : 1;
   const force = (0.12 + training * 0.12 + sp(d.species).attack * 0.08) * Math.max(0.7, Math.min(1.6, sizeOf(d) / 80));
   if (foe.kind === "dino") {
+    rememberAttack(w, foe, d.x, d.y, d);
     foe.health -= force * (1 - sp(foe.species).defense * 0.4);
     foe.fear = Math.max(foe.fear, 0.6);
     if (foe.health <= 0) setState(foe, "faint", foe.x, foe.y);
@@ -660,8 +727,10 @@ function resolveTussle(w: World, d: Dino) {
   }
   if (other.state !== "tussle") return;
   const odef = sp(other.species);
-  if (canEat(d, other) && d.hunger > 0.3) {
-    let p = 0.35 + def.attack * 0.45 * d.genes.size - odef.defense * scaleOf(other) * 0.45 * other.genes.tough + d.hunger * 0.1;
+  // a wolf with its pack round it is far stronger than one alone (mountainLife.ts): together they bring down a buffalo
+  const pack = packBonus(w, d);
+  if (canEat(d, other) && d.hunger > 0.3 && (!tooTough(d, other) || pack >= 2.1)) {
+    let p = 0.35 + def.attack * 0.45 * d.genes.size - odef.defense * scaleOf(other) * 0.45 * other.genes.tough + d.hunger * 0.1 + (pack - 1) * 0.12;
     if (isBaby(other)) p += 0.25;
     if (other.health < 0.5) p += 0.2;
     p = Math.max(0.12, Math.min(0.9, p));
@@ -689,11 +758,13 @@ function resolveTussle(w: World, d: Dino) {
     return;
   }
   // predator vs predator (or squabble): bigger + luckier wins
-  const mine = def.attack * sizeOf(d) * (0.6 + w.rng());
-  const theirs = odef.attack * sizeOf(other) * (0.6 + w.rng());
+  const mine = def.attack * sizeOf(d) * (0.6 + w.rng()) * pack;
+  const theirs = odef.attack * sizeOf(other) * (0.6 + w.rng()) * packBonus(w, other);
   const loser = mine >= theirs ? other : d;
   const winner = loser === d ? other : d;
   loser.fear = 1;
+  // seen off by the hunters of the ranges: it limps away bitten (mountainLife.ts)
+  if ((winner.species === "wolf" || winner.species === "mountainLion") && !isMountainBeast(loser)) loser.health = Math.max(0.15, loser.health - 0.08 * packBonus(w, winner));
   const a = awayFrom(w, loser, winner.x, winner.y, 450);
   setState(loser, "flee", a.x, a.y);
   emote(loser, "😵", 1.5);
@@ -877,6 +948,18 @@ function actWalker(w: World, d: Dino, def: SpeciesDef, dt: number) {
       else if (!d.lead && d.stateT > 2.6) setState(d, "idle");
       break;
     case "flee":
+      // cornered (it can't get away) with the hunter right on it: a grown plant-eater turns and fights
+      if (d.stuckT > 1 && d.threat && def.diet === "herbivore" && !isBaby(d)) {
+        const foe = w.dinoById(d.threat);
+        if (foe && dd(d, foe) < (sizeOf(d) + sizeOf(foe)) * 0.6 && sizeOf(d) > sizeOf(foe) * 0.5) {
+          d.targetId = foe.id;
+          d.stuckT = 0;
+          emote(d, "💢", 1.4);
+          w.sfx(def.sound.kind, d.x, d.y, 0.8, def.sound.pitch);
+          setState(d, "defend", foe.x, foe.y);
+          break;
+        }
+      }
       if (target && target.kind === "dino" && d.stateT > 1 && dd(d, { x: d.tx, y: d.ty }) < 40) {
         const a = awayFrom(w, d, target.x, target.y);
         d.tx = a.x;
@@ -1350,6 +1433,7 @@ function actSwimmer(w: World, d: Dino, dt: number) {
 /* ------------------------------------------------------------------ */
 
 export function thinkDino(w: World, d: Dino) {
+  if (d.combatMemory && d.health > 0) return;
   const def = sp(d.species);
   const onScreen = w.inView(d.x, d.y, 300);
   // brains far from the camera tick slower (bodies still move every frame)
@@ -1373,6 +1457,8 @@ export function thinkDino(w: World, d: Dino) {
   if (d.caged && zooThink(w, d)) return;
   // the Lava Monsters hate everything and fear nothing: nobody shoos them anywhere (lavaFolk.ts)
   if (isLavaFolk(d) && lavaThink(w, d)) return;
+  // a Stone Person: wanders, and attacks anything that moves (stoneFolk.ts)
+  if (isStoneFolk(d) && stoneThink(w, d)) return;
   // crocodiles, hippos + giant snakes eat anything that comes near (riverBeasts.ts)
   if (isRiverBeast(d) && riverThink(w, d)) return;
   // giant beavers build their dam, then fish their pond (beavers.ts)
@@ -1385,6 +1471,8 @@ export function thinkDino(w: World, d: Dino) {
   if (isSnowBeast(d) && snowThink(w, d)) return;
   // the mountain ranges' goats, bighorns + lions keep to their own range (mountainLife.ts)
   if (isMountainBeast(d) && mountainThink(w, d)) return;
+  // the plains' buffalo + deer keep moving round their migration route (plainsHerds.ts)
+  if (isPlainsHerd(d) && plainsThink(w, d)) return;
   // a Neanderthal clan's tamed beast lives in their pen (clanLife.ts)
   if (d.clan && !d.raider && clanDinoThink(w, d)) return;
   if (d.raider) {
@@ -1421,6 +1509,11 @@ export function thinkDino(w: World, d: Dino) {
 }
 
 function actFaint(w: World, d: Dino) {
+  // a Stone Person has no body either: it falls apart into a pile of rocks (stoneFolk.ts)
+  if (isStoneFolk(d)) {
+    crumble(w, d);
+    return;
+  }
   // a Lava Monster has no bones: it turns to stone (lavaFolk.ts)
   if (isLavaFolk(d)) {
     coolDown(w, d);
@@ -1450,6 +1543,12 @@ export function actDino(w: World, d: Dino, dt: number) {
     d.z = Math.max(0, d.z - dt * 60);
     return actFaint(w, d);
   }
+  // a scuffle always ends: animals with their own brains (Yetis, scorpions, river beasts…) never reach the walker
+  // code that settles one, and would stay locked in it for good
+  if (d.state === "tussle" && d.stateT > 6) {
+    d.lead = false;
+    setState(d, "idle", d.x, d.y);
+  }
   actWarDino(w, d, dt);
   d.roarT -= dt;
   // nesting season: spring brings dinosaurs into laying condition fast, winter hardly at all
@@ -1466,6 +1565,7 @@ export function actDino(w: World, d: Dino, dt: number) {
   }
   if (d.caged && zooAct(w, d, dt)) return;
   if (isLavaFolk(d) && lavaAct(w, d, dt)) return;
+  if (isStoneFolk(d) && stoneAct(w, d, dt)) return;
   if (isRiverBeast(d) && riverAct(w, d, dt)) return;
   if (isBeaver(d) && beaverAct(w, d, dt)) return;
   if (d.raider && actRaider(w, d, dt)) return;

@@ -2,13 +2,14 @@
 // assessor values, Colorado business-entity filings and ECMC oil and gas wells. Licenses are in inspection-sections.ts.
 // Server-side fetchers plus pure parsers (the parsers are unit tested).
 import type { ParcelDetail, ParcelSale } from "./parcel-detail";
+import { esriParcelGeometry, type ParcelGeometry } from "./parcel-inspection";
 
 export const DENVER_SALES = "https://services1.arcgis.com/zdB7qR0BtYrg0Xpl/arcgis/rest/services/ODC_real_property_sales_and_transfers/FeatureServer/51";
 export const ADAMS_VALUES = "https://services3.arcgis.com/4PNQOtAivErR7nbT/ArcGIS/rest/services/Property_Values/FeatureServer/0";
 export const CO_ENTITIES = "https://data.colorado.gov/resource/4ykn-tg5h.json";
-export const ECMC_WELLS = "https://gisdnr.state.co.us/arcgis/rest/services/ECMC_Public/Wells_Public_ECMC/MapServer";
+export const CO_ADDRESSES = "https://gis.colorado.gov/public/rest/services/Address_and_Parcel/Colorado_Public_Addresses/FeatureServer/0";
 
-/** ECMC well status codes, labeled as in ECMC's own map legend (Well Status layer, checked 2026-11-02). */
+/** ECMC well status codes (Facil_Stat), labeled as in ECMC's map legend (checked 2026-11-02). */
 export const WELL_STATUS: Record<string, string> = {
   AC: "Active well", AL: "Abandoned location", AP: "Active permit", DG: "Drilling", EP: "Expired permit", IJ: "Injecting",
   PA: "Plugged and abandoned", PR: "Producing", SI: "Shut-in", SO: "Suspended operations", TA: "Temporarily abandoned", WO: "Waiting on completion",
@@ -177,4 +178,40 @@ export async function coloradoEntities(owner: string, signal?: AbortSignal): Pro
   const rows = await response.json();
   if (!Array.isArray(rows)) throw new Error("Unexpected response");
   return entityMatches(owner, rows);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Colorado Public Addresses (OIT, public): site addresses for parcels whose statewide record has none (El Paso and
+// others). Address points inside the parcel polygon; several for apartments and multi-unit buildings.
+
+export type AddressPoints = { status: "ready" | "no_record" | "unavailable"; addresses: string[]; total: number; modified: string; source: string; sourceUrl: string; checkedAt: string };
+
+/** Distinct full addresses, units after their building, with the newest point edit date. */
+export function addressList(rows: Record<string, unknown>[], limit = 12) {
+  const full = (row: Record<string, unknown>) => [text(row.AddrFull), [text(row.PlaceName), text(row.Zipcode)].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const distinct = Array.from(new Set(rows.map(full).filter(Boolean))).sort((a, b) => Number(/\bUNIT\b|#/i.test(a)) - Number(/\bUNIT\b|#/i.test(b)) || a.localeCompare(b, "en", { numeric: true }));
+  const stamps = rows.map((row) => Number(row.MOD_DATE)).filter((n) => Number.isFinite(n) && n > 0);
+  return { addresses: distinct.slice(0, limit), total: distinct.length, modified: stamps.length ? new Date(Math.max(...stamps)).toISOString().slice(0, 10) : "" };
+}
+
+export async function coloradoAddressPoints(geometry: ParcelGeometry, signal?: AbortSignal): Promise<AddressPoints> {
+  const base = { source: "Colorado Public Addresses (Governor's Office of Information Technology)", sourceUrl: CO_ADDRESSES, checkedAt: new Date().toISOString() };
+  try {
+    const body = new URLSearchParams({ where: "1=1", geometry: JSON.stringify(esriParcelGeometry(geometry)), geometryType: "esriGeometryPolygon", inSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: "AddrFull,PlaceName,Zipcode,MOD_DATE", returnGeometry: "false", resultRecordCount: "500", f: "json" });
+    const response = await fetch(`${CO_ADDRESSES}/query`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, signal: signal ?? AbortSignal.timeout(8000), cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const json = JSON.parse(await response.text());
+    if (json.error || !Array.isArray(json.features)) throw new Error("Unexpected response");
+    const list = addressList(json.features.map((feature: { attributes: Record<string, unknown> }) => feature.attributes));
+    return { ...base, status: list.total ? "ready" : "no_record", ...list };
+  } catch { return { ...base, status: "unavailable", addresses: [], total: 0, modified: "" }; }
+}
+
+/** Fill an empty statewide site address from the first address point, keeping its origin visible. */
+export function applyAddressPoints(detail: ParcelDetail, points: AddressPoints) {
+  detail.addressPoints = points;
+  if (!detail.parcel.address && points.addresses.length) {
+    detail.parcel.address = points.addresses[0];
+    detail.addressOrigin = `State address point inside the parcel${points.total > 1 ? ` (1 of ${points.total})` : ""}; the statewide parcel record has no site address`;
+  }
 }

@@ -23,8 +23,8 @@ import { TAMEABLE } from "../data/colony";
 import { WEAPON_BY_ID } from "../data/colony";
 import { warTarget } from "./behavior";
 import { sp } from "../data/species";
-import { isBaby, setState, sizeOf } from "./dinos";
-import { go, say, sourceFor } from "./humans";
+import { addDino, isBaby, setState, sizeOf } from "./dinos";
+import { addHuman, go, say, sourceFor } from "./humans";
 import { pick } from "./rng";
 import { dismount, issue, mount } from "./tasks";
 import { sites } from "./build";
@@ -610,6 +610,40 @@ export function riderTeams(w: World) {
   for (const d of w.dinos) {
     const h = d.work?.partner ? riderOf(w, d) : null;
     if (h) out.push({ dino: d, rider: h, type: riderType(d) });
+  }
+  return out;
+}
+
+/**
+ * A ready-made squad: `n` grown Triceratops, fully tamed + fully trained (every lesson on their plan, war
+ * training done, hide-and-bone armour on), each bonded to a new grown-up rider of the tribe. Returns the pairs.
+ */
+export function giftRiderSquad(w: World, n = 6, species: Dino["species"] = "trike") {
+  const out: { dino: Dino; rider: Human }[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const x = w.camp.x + Math.cos(a) * 140;
+    const y = w.camp.y + 90 + Math.sin(a) * 70;
+    const d = addDino(w, species, x, y, { owner: true, tame: 1, age: 9999, growth: 1, hunger: 0, thirst: 0, health: 1 });
+    const work = workOf(d);
+    for (const l of lessonPlan(d)) if (l !== "war") work.skills[l] = 1;
+    if (eligible(d, "riding")) work.skills.riding = 1;
+    work.focus = null;
+    work.trainer = 0;
+    work.practice = 0;
+    work.harness = 1;
+    d.warTraining = 1;
+    d.warArmor = Math.max(d.warArmor ?? 0, 1);
+    const h = addHuman(w, x + 22, y + 6, false);
+    h.partner = d.id;
+    work.partner = h.id;
+    work.auto = false;
+    work.missionAt = 0;
+    out.push({ dino: d, rider: h });
+  }
+  if (out.length) {
+    w.discover("riderBond", w.camp.x, w.camp.y);
+    w.toast("🦏", `${out.length} fully trained ${sp(species).nick} arrive with their riders: ${out.map((p) => `${p.rider.name} + ${p.dino.name}`).join(", ")}.`, w.camp.x, w.camp.y);
   }
   return out;
 }

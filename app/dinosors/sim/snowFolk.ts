@@ -52,6 +52,8 @@ const REACH = 22;
 export const SNOW_GROWN = 120;
 export const MAX_SNOW_TRIBES = 2;
 const MAX_FOLK = 34;
+const snowCampLimit = (w: World) => w.flags.has("easternRealms:1") ? 4 : MAX_SNOW_TRIBES;
+const snowFolkLimit = (w: World) => w.flags.has("easternRealms:1") ? 68 : MAX_FOLK;
 /** They show up a little after the Sand People. */
 const START_AT = 330;
 /** A Snow camp never pitches nearer our town than this (px)… */
@@ -224,7 +226,7 @@ export class SnowFolk {
     let bs = -Infinity;
     for (let k = 0; k < 260; k++) {
       const x = (216 + this.rng() * 64) * TILE;
-      const y = (8 + this.rng() * 40) * TILE;
+      const y = (8 + this.rng() * (w.flags.has("easternRealms:1") ? 84 : 40)) * TILE;
       const s = this.siteScore(w, x, y, minFromUs);
       if (s > bs) {
         bs = s;
@@ -327,7 +329,7 @@ export class SnowFolk {
 
   /** The People tool: a Snow camp where you tap (snapped to the nearest good spot up in the peaks). */
   placeCamp(w: World, x: number, y: number, minFromUs: number): SnowTribe | string {
-    if (this.tribes.length >= MAX_SNOW_TRIBES) return `There are already ${MAX_SNOW_TRIBES} Snow People camps: the peaks can't feed more.`;
+    if (this.tribes.length >= snowCampLimit(w)) return `There are already ${snowCampLimit(w)} Snow People camps: the peaks can't feed more.`;
     let spot: { x: number; y: number } | null = null;
     for (let r = 0; r <= 360 && !spot; r += 40) {
       const n = r ? Math.round((r / 40) * 6) : 1;
@@ -493,7 +495,7 @@ export class SnowFolk {
       t.growT -= 1;
       if (t.growT <= 0) {
         t.growT = 100 + this.rng() * 70;
-        if (t.food > 3 && fs.length < Math.min(10 + t.tier * 5, MAX_FOLK) && this.folk(w).length < MAX_FOLK) {
+        if (t.food > 3 && fs.length < Math.min(10 + t.tier * 5, MAX_FOLK) && this.folk(w).length < snowFolkLimit(w)) {
           t.food -= 3;
           const role: Role = pick(this.rng, ["hunter", "archer", "warrior", "hunter", "rider"] as Role[]);
           const b = this.add(w, t, t.x + (this.rng() - 0.5) * 60, t.y + 24, role, { age: 0 });
@@ -557,7 +559,7 @@ export class SnowFolk {
         if ((!calm || coldSeason) && w.elapsed > 900) this.startRaid(w, t, free);
       }
     }
-    if (this.tribes.length < MAX_SNOW_TRIBES) {
+    if (this.tribes.length < snowCampLimit(w)) {
       this.settleT -= 1;
       if (this.settleT <= 0) {
         this.settleT = 1400 + this.rng() * 900;
@@ -1142,7 +1144,7 @@ export class SnowFolk {
       next: this.nextTribe,
       settleT: r(this.settleT),
       tribes: this.tribes.map((t) => ({ ...t, food: Math.round(t.food * 10) / 10, growT: r(t.growT), huntT: r(t.huntT), patrolT: r(t.patrolT), raidT: r(t.raidT), grudge: r(t.grudge), lodges: t.lodges.map((x) => ({ ...x })) })),
-      folk: this.folk(w).filter((b) => this.tribe(b.snow)).map((b) => ({ snow: b.snow!, role: b.snowRole ?? "hunter", name: b.name, x: r(b.x), y: r(b.y), hp: Math.round(b.hp * 100) / 100, age: r(b.age ?? SNOW_GROWN), tint: b.tint, grp: b.grp, mount: b.mount })),
+      folk: this.folk(w).filter((b) => this.tribe(b.snow)).map((b) => ({ id: b.id, snow: b.snow!, role: b.snowRole ?? "hunter", name: b.name, x: r(b.x), y: r(b.y), hp: Math.round(b.hp * 100) / 100, age: r(b.age ?? SNOW_GROWN), tint: b.tint, grp: b.grp, mount: b.mount, orcCaptor: b.orcCaptor, orcPrison: b.orcPrison })),
     };
   }
 
@@ -1160,6 +1162,8 @@ export class SnowFolk {
       const t = this.tribe(f.snow);
       if (!t) continue;
       const b = this.add(w, t, f.x, f.y, f.role as Role, { name: f.name, hp: f.hp, age: f.age, tint: f.tint ?? t.color, grp: f.grp });
+      if (f.id) { b.id = f.id; this.ids = Math.max(this.ids, f.id + 1); }
+      b.orcCaptor = f.orcCaptor; b.orcPrison = f.orcPrison;
       const mount = this.dinoOf(w, f.mount);
       if (mount && mount.species === "frosthorn" && mount.snowTribe === t.id) this.mountUp(b, mount);
     }

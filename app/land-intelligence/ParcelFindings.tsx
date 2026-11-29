@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Cable, ChevronDown, Factory, FileCheck2, House, Leaf, Map, MapPinned, Mountain, RotateCcw, Route, Ruler, Scale, ShieldAlert, Waves, type LucideIcon } from "lucide-react";
+import { Cable, ChevronDown, Factory, FileCheck2, House, Leaf, Map, MapPinned, Mountain, RotateCcw, Route, Ruler, Scale, School, ShieldAlert, Waves, type LucideIcon } from "lucide-react";
 import { crossSourceObservations, lineInsideParcelMeters, parcelDisciplineSummary, parcelMetrics } from "./parcel-analysis";
 import { PARCEL_INSPECTION_GROUPS, type InspectionGroup, type ParcelFinding, type ParcelGeometry, type ParcelInspectionReport } from "./parcel-inspection";
 import { RoadSegmentDetails } from "./RoadSegmentDetails";
@@ -24,7 +24,7 @@ type Props = {
 };
 
 const colorFor = (id: string) => PARCEL_INSPECTION_GROUPS.find((item) => item.id === id)?.color ?? "#94a3b8";
-const disciplineIcons: Record<string, LucideIcon> = { house: House, map: Map, cable: Cable, ruler: Ruler, scale: Scale, file: FileCheck2, leaf: Leaf, waves: Waves, route: Route, mountain: Mountain, shield: ShieldAlert, factory: Factory };
+const disciplineIcons: Record<string, LucideIcon> = { house: House, map: Map, cable: Cable, ruler: Ruler, scale: Scale, file: FileCheck2, leaf: Leaf, waves: Waves, route: Route, mountain: Mountain, shield: ShieldAlert, factory: Factory, school: School };
 const statusLabel = (status: InspectionGroup["status"]) => ({
   found: "Mapped features found",
   no_features: "No mapped features returned",

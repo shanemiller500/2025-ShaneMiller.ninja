@@ -21,7 +21,7 @@ import { sizeOf } from "./dinos";
 import { P } from "./particles";
 import { clamp, pick } from "./rng";
 import { LM, groundSpeed } from "./terrain";
-import { T, TILE, WORLD_H, WORLD_W, type Campfire, type Dino, type Dragon, type Human, type HumanState, type Plant, type Resource } from "./types";
+import { MAP_W, T, TILE, WORLD_H, WORLD_W, type Campfire, type Dino, type Dragon, type Human, type HumanState, type Plant, type Resource } from "./types";
 import type { World } from "./world";
 import { season } from "./seasons";
 import { goRelax, relaxTick, sitIfAtShade } from "./shade";
@@ -37,20 +37,28 @@ import { partnerOf, riderCanFight, riderDefend, riderThink, riderType, trainBoos
 import { consumePlant, TALL } from "./plants";
 import { humanSeedTick, swallowSeed } from "./plantCycle";
 import { roleAct, roleThink } from "./tribe";
-import { goalKey, LAVA_WALK_LIFT, nodePos, tileOf, TOWER_Z, WALK_Z, type NavClass } from "./nav";
+import { goalKey, LAVA_WALK_LIFT, NEST_Z, nodePos, tileOf, TOWER_Z, WALK_Z, type NavClass } from "./nav";
+import { isLookout, lookoutAlert } from "./lookout";
+import { thrallThink } from "./yetiTribute";
+import { combatStep } from "./combatResponse";
 import { shelterDone, stagesOf } from "./build";
 import { buildAct, buildThink, deliverToSite, dismount, douseThink, joinTask, leaveScorpion, taskCarrying, taskThink, yieldToUrgent } from "./tasks";
 import { healTick, hurtHuman, recover } from "./injury";
 import { bedFor, discharge, wardInReach } from "./hospital";
 import { dreadThink } from "./beasts";
 import { autoButcher, type Task } from "./tasks";
-import { COURAGE, bandNear, canFight, courageScore, foesNear, onMission } from "./courage";
+import { snakeToKill } from "./riverBeasts";
+import { COURAGE, bandNear, canFight, courageScore, foesNear, onMission, type Foe } from "./courage";
 import { repelThink } from "./territory";
 import { cutCarcass, cutTime, hasYield } from "./carcass";
-import { hasCart, pickNeed } from "./carts";
+import { cartLoad, hasCart, pickNeed } from "./carts";
 import { keeperThink } from "./ourCatapults";
 import { researchShortages } from "./researchNeeds";
 import { OUTFIT_BY_ID } from "../data/colony";
+import { inDeepWoods, SMALL_SLOW } from "./deepWoods";
+
+/** How far someone will run to patch up a friend who's knocked out. */
+const RESCUE_R = 900;
 
 /**
  * Go and patch up someone who's knocked out. `comrade`: only a teammate on the same job (or in the same raid
@@ -60,7 +68,8 @@ function rescueThink(w: World, h: Human, comrade: boolean): boolean {
   if (h.child || h.riding || h.aloft || h.chariot || h.wagon || h.captive || h.under || h.state === "down" || h.state === "heal") return false;
   const unit = (o: Human) => !!w.colony.hunt?.crew.some((m) => m.id === o.id) && !!w.colony.hunt?.crew.some((m) => m.id === h.id);
   let best: Human | null = null;
-  let bd = comrade ? 450 : 500;
+  // (a friend down out at the edge of the gathering grounds is still worth the run: 90 s is long enough to get there)
+  let bd = comrade ? 450 : RESCUE_R;
   for (const o of w.humans) {
     if (o === h || o.state !== "down") continue;
     if (comrade && !((h.taskId && o.taskId === h.taskId) || unit(o))) continue;
@@ -70,6 +79,8 @@ function rescueThink(w: World, h: Human, comrade: boolean): boolean {
     if (w.dragons.list.some((d) => !d.young && d.hp > 0 && Math.hypot(d.x - o.x, d.y - o.y) < 260 && d.z < 160 && !(d.state === "perch" && d.hp < d.maxHp * 0.6))) continue;
     if (w.dinos.some((d) => !d.owner && d.health > 0 && sp(d.species).diet !== "herbivore" && sizeOf(d) > 30 && Math.hypot(d.x - o.x, d.y - o.y) < 180)) continue;
     if (w.humans.some((q) => q !== h && q.state === "heal" && q.targetId === o.id)) continue;
+    // two already running to them is plenty: the rest keep working
+    if (w.humans.filter((q) => q !== h && q.state === "walk" && Math.hypot(q.tx - o.x - 14, q.ty - o.y) < 6).length >= 2) continue;
     const d = Math.hypot(o.x - h.x, o.y - h.y);
     if (d < bd) {
       bd = d;
@@ -291,7 +302,9 @@ export function moveHuman(w: World, h: Human, dt: number) {
   // a sprinting person can't outrun a hungry predator for long, and hurt people limp
   // rain + snow slow people down, unless their hide clothes keep them dry + warm
   const wet = w.weather.rain * 0.28 * (1 - rainGuard(h));
-  let speed = (fast ? (h.child ? 30 : 36) * (h.state === "flee" ? 1.9 : 1.6) : base) * (h.level ? 0.9 : groundSpeed(w.terrain.tileAt(h.x, h.y))) * (1 - snow * 0.3 * (1 - coatWarmth(h) * 0.6)) * (1 - wet) * (0.55 + 0.45 * Math.min(1, h.hp * 1.4)) * eggSpeed(w, h) * (h.slowT ? 0.45 : 1);
+  let speed = (fast ? (h.child ? 30 : 36) * (h.state === "flee" ? 1.9 : 1.6) : base) * (h.level ? 0.9 : groundSpeed(w.terrain.tileAt(h.x, h.y))) * (1 - snow * 0.3 * (1 - coatWarmth(h) * 0.6)) * (1 - wet) * (0.55 + 0.45 * Math.min(1, h.hp * 1.4)) * eggSpeed(w, h) * (h.slowT ? 0.45 : 1)
+    // (slipping between the trunks of the Deep Woods: slow going, deepWoods.ts)
+    * (!h.level && !h.riding && inDeepWoods(w, h.x, h.y) ? SMALL_SLOW : 1);
   if (mount) {
     // mounted: an easy walk about camp, a flat-out run into battle, a rally or anywhere the player sends them
     const k = rideTask?.kind;
@@ -445,6 +458,9 @@ function localDanger(w: World, h: Human): LocalDanger | null {
     else if (w.fire.at(x, y) > 0.24) offer((x + 0.5) * TILE, (y + 0.5) * TILE, firefighter ? 40 : sensitive ? 210 : 165, "fire");
   }
   for (const v of w.volcanoes) if (v.phase !== "idle" && v.phase !== "rumble") offer(v.x, v.y, v.megaOn ? 1800 : 850, "volcano");
+  // a lookout has sounded the horn: everyone in its reach heads for cover early, before the danger is on them
+  const warn = lookoutAlert(w);
+  if (warn) offer(warn.x, warn.y, warn.r, warn.kind);
   return best;
 }
 
@@ -561,9 +577,15 @@ export function sourceFor(w: World, h: Human, r: Resource, cx = homeArea(w, h).x
     case "magnetite":
     case "crystal":
     case "meteorite":
-    // (a Lava Monster that set solid: its statue is a lava-stone deposit to dig: lavaFolk.ts)
-    case "lavaStone":
       return nearestNode(w, cx, cy, r, maxDistance);
+    case "lavaStone": {
+      // a Lava Monster that set solid (its statue is a lava-stone deposit: lavaFolk.ts), else the black basalt
+      // their lava balls + the volcano's old flows cooled into: quarried in blocks, once it's stone-cold
+      const n = nearestNode(w, cx, cy, r, maxDistance);
+      if (n) return n;
+      const b = nearestBasalt(w, cx, cy, maxDistance);
+      return b ? { ...b, id: 0 } : null;
+    }
     case "grass": {
       const t = w.terrain.findTile(cx, cy, maxDistance, (t) => t === T.Grass, w.rng, 60);
       return t ? { ...t, id: 0 } : null;
@@ -576,6 +598,36 @@ export function sourceFor(w: World, h: Human, r: Resource, cx = homeArea(w, h).x
       // meat comes from hunting, crops from farms, cooked food from cooks
       return null;
   }
+}
+
+/** The black basalt on the map (cooled lava): tile indexes, refreshed whenever the ground changes. */
+const basaltOf = new WeakMap<World, { v: number; list: number[] }>();
+export function basaltTiles(w: World) {
+  let c = basaltOf.get(w);
+  if (!c || c.v !== w.terrain.version) {
+    const list: number[] = [];
+    const t = w.terrain.tiles;
+    for (let i = 0; i < t.length; i++) if (t[i] === T.Basalt) list.push(i);
+    c = { v: w.terrain.version, list };
+    basaltOf.set(w, c);
+  }
+  return c.list;
+}
+
+/** Nearest stone-cold basalt to quarry for lava stone (not still glowing, not on fire), or null. */
+function nearestBasalt(w: World, x: number, y: number, max: number): { x: number; y: number } | null {
+  let best = -1;
+  let bd = max * max;
+  for (const i of basaltTiles(w)) {
+    const px = (i % MAP_W) * TILE + TILE / 2;
+    const py = Math.floor(i / MAP_W) * TILE + TILE / 2;
+    const d = (px - x) ** 2 + (py - y) ** 2;
+    if (d >= bd || w.lava.heat[i] > 0.05 || w.fire.heat[i] > 0.1) continue;
+    bd = d;
+    best = i;
+  }
+  if (best < 0) return null;
+  return { x: (best % MAP_W) * TILE + TILE / 2, y: Math.floor(best / MAP_W) * TILE + TILE / 2 + 6 };
 }
 
 /** Nearest discovered deposit that gives this resource (and that we have the tools for). */
@@ -610,6 +662,11 @@ export function stockGoals(w: World): [Resource, number][] {
   ];
   if (w.camp.learned.has("axe")) goals.push(["wood", target]);
   if (w.colony.finished("waterStore")) goals.push(["water", target * 2]);
+  // lava stone, for the toughest walls: quarried from the black basalt once stone walls are known (or dug
+  // from a Lava Monster's statue): plenty once the walls are being rebuilt in it
+  if (w.camp.learned.has("stonewall") && (basaltTiles(w).length || w.colony.nodes.some((n) => n.kind === "lavaStone" && n.found && n.amount > 0))) {
+    goals.push(["lavaStone", w.flags.has("lavaWalls") ? target * 3 : Math.max(3, Math.ceil(target / 2))]);
+  }
   for (const node of w.colony.nodes) {
     const def = NODES[node.kind];
     if (!node.found || node.amount <= 0 || !def.gives || (def.needs && !w.camp.learned.has(def.needs))) continue;
@@ -766,6 +823,39 @@ function rally(w: World, h: Human, task: Task | null | undefined, fightTask: boo
   return "fight";
 }
 
+/** How close a predator has to be to count as "on me": past this, running still works. */
+const CORNERED_R = 95;
+/** Cornered, it's worth fighting at this courage score (well under "we can win": anything with a chance). */
+const CORNERED_MIN = 0.35;
+/** Armed grown-ups this close to a friend under attack come to help. */
+const DEFEND_R = 260;
+
+/**
+ * Self-defence (any armed grown-up, not just fighters on duty): the predator, raider or brute attacking me,
+ * or attacking one of ours right by me. Cornered, I fight whatever it is (I can't outrun it); helping a
+ * friend, only when the armed people around could actually bring it down.
+ */
+function attackerNear(w: World, h: Human): Foe | null {
+  const foes = foesNear(w, h, DEFEND_R);
+  if (!foes.length) return null;
+  const ours = (id: number) => {
+    const o = w.humans.find((p) => p.id === id);
+    return o && !o.stranger && Math.hypot(o.x - h.x, o.y - h.y) < DEFEND_R ? o : null;
+  };
+  const band = w.humans.filter((o) => Math.hypot(o.x - h.x, o.y - h.y) < COURAGE.allyR && canFight(w, o) && o.hp >= 0.4);
+  if (!band.includes(h)) band.push(h);
+  for (const f of foes) {
+    const attacking = f.kind === "dino" ? (f.d.state === "chase" || f.d.state === "raid" || f.d.state === "stalk") && f.d.targetId : f.b.state === "fight" && f.b.targetId;
+    const victim = attacking ? ours(attacking) : null;
+    if (f.kind === "dino" && w.nav.wallBetween(f.d.x, f.d.y, h.x, h.y)) continue;
+    // it's on me and I can't get away: fight, if there's any hope (a club against a T. rex alone still runs)
+    if (f.dist < CORNERED_R && (victim === h || f.dist < CORNERED_R * 0.6) && courageScore(w, h, band, [f]) >= CORNERED_MIN) return f;
+    // on a friend near me: help if together we stand a chance
+    if (victim && courageScore(w, h, band, [f]) >= COURAGE.hold) return f;
+  }
+  return null;
+}
+
 /** Personal recovery takes priority over work, orders, guard duty and helping others. */
 function selfCareThink(w: World, h: Human): boolean {
   if (h.stranger || h.captive || h.under || h.state === "down") return false;
@@ -809,6 +899,8 @@ function selfCareThink(w: World, h: Human): boolean {
 function think(w: World, h: Human) {
   const camp = w.camp;
   h.think = 0.4 + w.rng() * 0.5;
+  // given to the Yeti clan as tribute: their castle's work is their day now (yetiTribute.ts)
+  if (h.yetiThrall) return thrallThink(w, h);
   if (h.state !== "tossed" && h.state !== "lookUp" && selfCareThink(w, h)) return;
   if (h.state === "tossed" || h.state === "lookUp" || h.state === "celebrate" || h.state === "down") return;
   if (h.state === "craft" && camp.crafting?.by === h.id && (w.shifts.active(w, h) || h.stateT < 3)) return;
@@ -873,14 +965,14 @@ function think(w: World, h: Human) {
   if (nearby && !safe && !task && h.partner && riderCanFight(w, h) && riderDefend(w, h, nearby)) return;
   // a catapult's keeper mans it when enemies come in range (and keeps it repaired)
   if (h.catapult && !h.child && h.hp > 0.35 && !task && keeperThink(w, h)) return;
-  // A Yeti attacking one of ours brings nearby adults to their defense, even off duty.
+  // A Yeti or Stone Person attacking one of ours brings nearby adults to their defense, even off duty.
   // Its winter throws reach almost 500px: answer those attacks before it reaches us.
   if (!dragon && (!nearby || nearby.kind === "predator" || nearby.kind === "raid") && h.hp >= 0.45 && canFight(w, h) && weapon
     && !h.hung && !h.yetiHeld && !h.chariot && !w.colony.scorpions.some((s) => s.crew === h.id)) {
     let attacker: Dino | null = null;
     let nearest = Infinity;
     w.creatureHash.each(h.x, h.y, 520, (e, d2) => {
-      if (e.kind !== "dino" || e.species !== "yeti" || e.owner || e.health <= 0) return;
+      if (e.kind !== "dino" || (e.species !== "yeti" && e.species !== "stoneFolk") || e.owner || e.health <= 0) return;
       const attacking = e.state === "roar" || e.state === "chase" || e.state === "defend";
       const victim = w.humans.find((o) => !o.stranger && (o.id === e.holding || (attacking && o.id === e.targetId)));
       if (!victim || d2 >= nearest || w.nav.wallBetween(e.x, e.y, h.x, h.y)) return;
@@ -895,7 +987,28 @@ function think(w: World, h: Human) {
         h.targetId = yeti.id;
         const reach = weapon.melee ? weapon.range + sizeOf(yeti) * 0.35 : weapon.range * 0.8;
         go(h, Math.sqrt(nearest) < reach ? "aim" : "hunt", yeti.x, yeti.y);
-        say(h, "Stand together! Yeti!");
+        say(h, yeti.species === "stoneFolk" ? "Stand together! Stone Person!" : "Stand together! Yeti!");
+      }
+      return;
+    }
+  }
+  // giant snakes are killers: any armed grown-up who comes near one kills it (a few to a snake), before it strikes
+  if (!dragon && weapon && canFight(w, h) && h.hp >= 0.45 && !h.hung && !h.yetiHeld && !h.chariot && !h.wagon
+    && h.state !== "operate" && !(task && task.kind === "douse")) {
+    const snake = snakeToKill(w, h);
+    if (snake) {
+      h.dangerUntil = 0;
+      h.refuge = undefined;
+      h.rally = undefined;
+      if (!((h.state === "hunt" || h.state === "aim") && h.targetId === snake.id)) {
+        h.targetId = snake.id;
+        const reach = weapon.melee ? weapon.range + sizeOf(snake) * 0.35 : weapon.range * 0.8;
+        go(h, Math.hypot(snake.x - h.x, snake.y - h.y) < reach ? "aim" : "hunt", snake.x, snake.y);
+        say(h, ["Snake! Kill it!", "Snake! Get it before it strikes!", "Killer snake: kill it!"][h.id % 3]);
+        if (!w.flags.has("snakeKill")) {
+          w.flags.add("snakeKill");
+          w.toast("🐍", `${h.name} went for a giant snake! Snakes are killers, so every armed grown-up who comes near one now kills it (a few to a snake) before it can strike. Unarmed people and children still run.`, snake.x, snake.y);
+        }
       }
       return;
     }
@@ -910,6 +1023,27 @@ function think(w: World, h: Human) {
         h.targetId = id;
         go(h, "hunt", foe.kind === "dino" ? foe.d.x : foe.b.x, foe.kind === "dino" ? foe.d.y : foe.b.y);
         if (w.rng() < 0.4) say(h, foe.kind === "dino" ? pick(w.rng, ["Get back!", "Zap!", "Off our land!"]) : pick(w.rng, ["Not today!", "Fight!", "Stand together!"]));
+      }
+      return;
+    }
+  }
+  // self-defence: something is coming at me (or at a friend right by me). Running from a predator that's
+  // faster than us only gets us bitten in the back, so every armed grown-up close by turns and fights it together
+  // (people on a job you gave them size the fight up as a band instead: rally() just below)
+  if (fightable && !safe && !dutyFighter && !sidearmed && !onMission(h, task) && h.hp >= 0.4 && canFight(w, h) && !h.chariot && !h.wagon) {
+    const foe = attackerNear(w, h);
+    if (foe) {
+      const id = foe.kind === "dino" ? foe.d.id : foe.b.id;
+      if (!((h.state === "hunt" || h.state === "aim") && h.targetId === id)) {
+        h.dangerUntil = 0;
+        h.refuge = undefined;
+        h.targetId = id;
+        go(h, "hunt", foe.kind === "dino" ? foe.d.x : foe.b.x, foe.kind === "dino" ? foe.d.y : foe.b.y);
+        if (w.rng() < 0.5) say(h, pick(w.rng, ["Fight it off!", "Stand together!", "Back, beast!", "Help me!", "Get it!"]));
+        if (!w.flags.has("selfDefence")) {
+          w.flags.add("selfDefence");
+          w.toast("⚔️", `${h.name} turned and fought instead of running! Armed people close by now stand together against anything that attacks one of them. Better weapons + armour from the forge make them tougher.`, h.x, h.y);
+        }
       }
       return;
     }
@@ -1131,6 +1265,10 @@ function think(w: World, h: Human) {
 
   // an Urgent building site is waiting: lower-priority site work stops for it right now (tasks.ts)
   yieldToUrgent(w, h);
+  // a friend knocked out is the most urgent thing there is (90 s on the clock): drop the errand and go,
+  // unless they're mid-fight themselves (step 7 below still catches anyone this skips)
+  if (!h.child && !h.taskId && !nearby && h.state !== "hunt" && h.state !== "aim" && h.state !== "operate" && h.state !== "heal"
+    && w.humans.some((o) => o.state === "down" && !o.stranger) && rescueThink(w, h, false)) return;
   // busy with something that finishes on its own
   if (h.state === "gather" || h.state === "fish" || h.state === "build" || h.state === "eat" || h.state === "heal" || h.state === "tame" || h.state === "train" || h.state === "smith" || h.state === "douse" || h.state === "research" || h.state === "resonate" || h.state === "stargaze" || h.state === "relax" || h.state === "dragonCare" || h.state === "sonic" || h.state === "drill" || h.state === "lift" || h.state === "dragonPlay" || h.state === "show" || h.state === "watch" || h.state === "press" || h.state === "clear") return;
   if (h.state === "hunt" || h.state === "aim" || h.state === "haul" || h.state === "cook" || h.state === "farm" || h.state === "repair") return;
@@ -1276,7 +1414,8 @@ function think(w: World, h: Human) {
   // nothing short: keep topping up whatever's lowest (now and then they take a break or go exploring instead)
   if (!needs.length && w.rng() < 0.7) needs = stockPriorities(w, true);
   // the lowest supplies first, two people each, then the next lowest… (carts for the bulky loads)
-  const job = pickNeed(w, h, needs, (r) => sourceFor(w, h, r, undefined, undefined, research.includes(r) ? Math.hypot(WORLD_W, WORLD_H) : 900));
+  // (lava stone is worth the trek out to the lava fields with a cart)
+  const job = pickNeed(w, h, needs, (r) => sourceFor(w, h, r, undefined, undefined, research.includes(r) || r === "lavaStone" ? Math.hypot(WORLD_W, WORLD_H) : 900));
   if (job) {
     h.task = job.r;
     h.targetId = job.src.id;
@@ -1378,7 +1517,7 @@ function finishGather(w: World, h: Human) {
   const r = h.task as Resource;
   const basket = w.camp.learned.has("basket");
   // a cart (or a dino to carry it) takes a much bigger load
-  const ride = h.riding ? (heavyRider(w, h) ? 4 : 3) : hasCart(w, h) ? 2 : 1;
+  const ride = h.riding ? (heavyRider(w, h) ? 4 : 3) : hasCart(w, h) ? cartLoad(r) : 1;
   // deposits: ore, clay, flint, artifacts…
   const node = h.targetId > 0 ? w.colony.nodeById(h.targetId) : null;
   if (node && Math.hypot(node.x - h.x, node.y - h.y) < 60) {
@@ -1669,6 +1808,7 @@ export function updateHuman(w: World, h: Human, dt: number) {
     return;
   }
 
+  if (h.combatMemory && combatStep(w, h, dt)) return;
   h.think -= dt;
   if (h.think <= 0) think(w, h);
   // stand on the walkway / tower platform, otherwise on the ground
@@ -1677,7 +1817,7 @@ export function updateHuman(w: World, h: Human, dt: number) {
     const mount = h.riding ? w.dinoById(h.riding) : null;
     // on its back (up in the air with it, on a flyer)
     const lavaTop = h.level === 1 && !onTower && w.tribe.wallAt(Math.floor(h.x / TILE), Math.floor(h.y / TILE))?.kind === "lava";
-    const z = mount ? saddleZ(mount) : h.level === 1 ? (onTower ? TOWER_Z : WALK_Z + (lavaTop ? LAVA_WALK_LIFT : 0)) : 0;
+    const z = mount ? saddleZ(mount) : h.level === 1 ? (onTower ? TOWER_Z + (isLookout(w, h) ? NEST_Z : 0) : WALK_Z + (lavaTop ? LAVA_WALK_LIFT : 0)) : 0;
     h.z += (z - h.z) * Math.min(1, dt * 10);
   }
   if (h.riding) {

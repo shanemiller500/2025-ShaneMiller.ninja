@@ -2,16 +2,26 @@ export type Jurisdiction = {
   state: string; stateCode: string; county: string; city: string;
   incorporated: boolean; authority: string;
 };
-export type ZoningDistrict = { code: string; description: string; futureLandUse: string };
+export type ZoningDistrict = {
+  code: string; description: string; futureLandUse: string;
+  /** Jurisdiction-published standards for the district (links into the official code), where the layer carries them. */
+  standards?: { label: string; value: string }[];
+  /** The source layer's own date for this jurisdiction's zoning, when it records one. */
+  sourceDate?: string;
+  jurisdiction?: string;
+};
 export type ZoningLookup = {
-  status: "found" | "none" | "unavailable" | "outside";
+  /** "withheld": the jurisdiction's own zoning data exists but its publisher has not permitted republication (source-rights-guard.ts). */
+  status: "found" | "none" | "unavailable" | "outside" | "withheld";
   checkedAt: string;
   jurisdiction: Jurisdiction | null;
   district: ZoningDistrict | null;
   source: { name: string; layerUrl: string; method: "parcel" | "catalog" } | null;
   note: string;
+  /** The publisher's own pages, linked (never read) when its data is withheld. */
+  officialLinks?: { label: string; url: string }[];
 };
-export type CatalogItem = { title: string; url: string; owner: string; numViews: number };
+export type CatalogItem = { title: string; url: string; owner: string; numViews: number; licenseInfo?: string };
 
 // Ordered by trust. Bare ZONE / DISTRICT are left out so FLOOD_ZONE or a
 // commission DISTRICT on the same layer can't be read as zoning.
@@ -19,7 +29,7 @@ const CODE_FIELDS = ["ZONING", "ZONING_CODE", "ZONINGCODE", "ZONE_CODE", "ZONECO
 const DESCRIPTION_FIELDS = ["ZONEDESC", "ZONE_DESC", "ZONINGDESC", "ZONING_DESC", "ZONEDESCRIPTION", "ZONE_NAME", "ZONENAME", "ZONING_NAME", "DISTRICT_NAME", "ZONE_LABEL"];
 const FLU_FIELDS = ["FLU", "FUTURE_LAND_USE", "FUTURELANDUSE", "FLUM", "FLU_CODE", "FLU_DESC", "FLUCODE"];
 const FIELD_REJECT = /flood|wind|fire|evac|hazard|storm|surge|school|time|noise|police|opportunit|enterprise|hardiness|climate|census|traffic|speed|petition|case|date|link|url|overlay|ord|prev|old|propos|pending|id$/i;
-const LAYER_REJECT = /rezon|histor|petition|case|buffer|propos|pending|application|flood|wind|fire|evac|hazard|storm|surge|school|time|noise|police|opportunit|enterprise|hardiness|climate|census|traffic|speed|overlay|parking|historic|annotation|label|text/i;
+const LAYER_REJECT = /rezon|roadway|histor|petition|case|buffer|propos|pending|application|flood|wind|fire|evac|hazard|storm|surge|school|time|noise|police|opportunit|enterprise|hardiness|climate|census|traffic|speed|overlay|parking|historic|annotation|label|text/i;
 // County layers often mark incorporated land with a placeholder instead of a district.
 const PLACEHOLDER = /^(city|incorporated|municipal(ity)?|town|village|see city|in city|n\/?a|none|null|unknown|other|0|\.|-+)$/i;
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ECMC_WELLS, WELL_STATUS } from "./colorado-live";
 import { FACILITY_STATUSES } from "./facility";
 import { PARCEL_CATEGORIES } from "./parcel-sources";
 import { SOIL_CATEGORIES } from "./soil";
@@ -10,9 +9,9 @@ import { PRICE_CLASSES, RECENT_MONTHS, type RecentMonths } from "./recent-sales"
 import { UNDERGROUND_KEY } from "./underground";
 
 // Legend and map filters share the same scrollable layers panel.
-export function MapKey({ soils, parcels, crashes, facilities, soilStatus, parcelStatus, crashStatus, facilityStatus, market = null, marketStatus = "", parcelValue = null, comps = false, wells = false, recentSales = null, underground = null }: { soils: boolean; parcels: boolean; crashes: boolean; facilities: boolean; soilStatus: string; parcelStatus: string; crashStatus: string; facilityStatus: string; market?: MarketLayerDef | null; marketStatus?: string; parcelValue?: MarketLayerDef | null; comps?: boolean; wells?: boolean; recentSales?: { months: RecentMonths; onMonths: (months: RecentMonths) => void; status: string } | null; underground?: string | null }) {
+export function MapKey({ soils, parcels, crashes, facilities, soilStatus, parcelStatus, crashStatus, facilityStatus, market = null, marketStatus = "", parcelValue = null, comps = false, wells = false, wildfire = false, recentSales = null, underground = null }: { soils: boolean; parcels: boolean; crashes: boolean; facilities: boolean; soilStatus: string; parcelStatus: string; crashStatus: string; facilityStatus: string; market?: MarketLayerDef | null; marketStatus?: string; parcelValue?: MarketLayerDef | null; comps?: boolean; wells?: boolean; wildfire?: boolean; recentSales?: { months: RecentMonths; onMonths: (months: RecentMonths) => void; status: string } | null; underground?: string | null }) {
   const [tab, setTab] = useState<"parcels" | "soils">("parcels");
-  if (!soils && !parcels && !crashes && !facilities && !market && !parcelValue && !comps && !wells && !recentSales && !underground) return null;
+  if (!soils && !parcels && !crashes && !facilities && !market && !parcelValue && !comps && !wells && !wildfire && !recentSales && !underground) return null;
   const hasLegend = soils || parcels;
   const active = tab === "parcels" && parcels || !soils ? "parcels" : "soils";
   const categories = active === "parcels" ? PARCEL_CATEGORIES : SOIL_CATEGORIES;
@@ -43,6 +42,7 @@ export function MapKey({ soils, parcels, crashes, facilities, soilStatus, parcel
       <p className="mt-1 leading-relaxed text-slate-500">Undermined areas are mostly Colorado&apos;s coal fields; mine symbols come from historical USGS topo maps nationwide. Many workings were never mapped, so a blank area is not proof of solid ground.</p>
     </div>}
     {wells && <WellsLegend />}
+    {wildfire && <WildfireLegend />}
     {crashes && <p className="mt-2 border-t border-white/10 pt-2 leading-relaxed text-rose-300">● {crashStatus}</p>}
     {market && <ClassLegend def={market} status={marketStatus} />}
     {parcelValue && <ClassLegend def={parcelValue} status={parcelStatus} />}
@@ -52,24 +52,38 @@ export function MapKey({ soils, parcels, crashes, facilities, soilStatus, parcel
 
 type LegendItem = { label: string; image: string | null };
 const visibleWellStatus = (label: string) => !/plugged|abandoned location/i.test(label);
-let wellsLegend: Promise<LegendItem[]> | null = null;
-/** ECMC's own symbols for its Well Status layer (the map draws ECMC's raster); falls back to the status names alone. */
-function loadWellsLegend(): Promise<LegendItem[]> {
-  const fallback = Object.entries(WELL_STATUS).filter(([, label]) => visibleWellStatus(label)).map(([code, label]) => ({ label: `${label} (${code})`, image: null }));
-  wellsLegend ??= fetch(`${ECMC_WELLS}/legend?f=json`).then((response) => response.json()).then((json) => {
-    const items = ((json.layers ?? []).find((layer: { layerId: number }) => layer.layerId === 2)?.legend ?? []).filter((item: { label: string }) => visibleWellStatus(item.label));
-    return items.length ? items.map((item: { label: string; imageData: string; contentType: string }) => ({ label: item.label, image: `data:${item.contentType};base64,${item.imageData}` })) : fallback;
-  }).catch(() => fallback);
-  return wellsLegend;
+const legends = new Map<string, Promise<LegendItem[]>>();
+/** A publisher's own symbols for one layer of a service the map draws (ECMC wells, CSFS wildfire); the fallback names otherwise. */
+function loadServiceLegend(service: string, layerId: number | null, fallback: LegendItem[], keep: (label: string) => boolean = () => true): Promise<LegendItem[]> {
+  const key = `${service}#${layerId}`;
+  if (!legends.has(key)) legends.set(key, fetch(`${service}/legend?f=json`).then((response) => response.json()).then((json) => {
+    const layers: { layerId: number; legend?: { label: string; imageData: string; contentType: string }[] }[] = json.layers ?? [];
+    const items = ((layerId == null ? layers[0] : layers.find((layer) => layer.layerId === layerId))?.legend ?? []).filter((item) => keep(item.label));
+    return items.length ? items.map((item) => ({ label: item.label, image: `data:${item.contentType};base64,${item.imageData}` })) : fallback;
+  }).catch(() => fallback));
+  return legends.get(key)!;
+}
+function useServiceLegend(service: string, layerId: number | null, fallback: LegendItem[], keep?: (label: string) => boolean) {
+  const [items, setItems] = useState<LegendItem[] | null>(null);
+  useEffect(() => { let live = true; loadServiceLegend(service, layerId, fallback, keep).then((result) => { if (live) setItems(result); }); return () => { live = false; }; }, [service, layerId, fallback, keep]);
+  return items;
+}
+
+const WILDFIRE_WUI = "https://tiles.arcgis.com/tiles/unh8qj8OkZd7wlfi/arcgis/rest/services/2022_Wildland_Urban_Interface_Risk_v2/MapServer";
+const WILDFIRE_FALLBACK = ["Lowest Risk", "Low Risk", "Moderate Risk", "High Risk", "Highest Risk"].map((label) => ({ label, image: null }));
+function WildfireLegend() {
+  const items = useServiceLegend(WILDFIRE_WUI, null, WILDFIRE_FALLBACK);
+  return <div className="mt-2 border-t border-white/10 pt-2">
+    <p className="font-semibold text-slate-100">Wildfire risk to homes · CSFS CO-WRA 2022</p>
+    {items ? <ul className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1" aria-label="Wildland-urban interface risk classes">{items.map((item) => <li key={item.label} className="flex items-center gap-1.5 text-slate-200">{item.image ? <img src={item.image} alt="" className="h-3.5 w-3.5 shrink-0 rounded-sm" /> : <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-slate-400" />}{item.label}</li>)}</ul> : <p role="status" className="mt-1 text-slate-400">Loading CSFS classes…</p>}
+    <p className="mt-1.5 leading-relaxed text-slate-500">Colorado only, drawn from the Colorado State Forest Service&apos;s own tiles. Relative risk to homes where they exist; not an insurance or code rating. Parcel inspections add the USFS national wildfire hazard class. <a href="https://csfs.colostate.edu/data/" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">CSFS data terms</a></p>
+  </div>;
 }
 
 function WellsLegend() {
-  const [items, setItems] = useState<LegendItem[] | null>(null);
-  useEffect(() => { let live = true; loadWellsLegend().then((result) => { if (live) setItems(result); }); return () => { live = false; }; }, []);
   return <div className="mt-2 border-t border-white/10 pt-2">
-    <p className="font-semibold text-slate-100">Oil and gas wells · ECMC status</p>
-    {items ? <ul className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1" aria-label="Well status symbols">{items.map((item) => <li key={item.label} className="flex items-center gap-1.5 text-slate-200">{item.image ? <img src={item.image} alt="" className="h-3.5 w-3.5 shrink-0 rounded-sm bg-white/80" /> : <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-slate-400" />}{item.label}</li>)}</ul> : <p role="status" className="mt-1 text-slate-400">Loading ECMC symbols…</p>}
-    <p className="mt-1.5 leading-relaxed text-slate-500">Colorado only, zoom 10+. Plugged wells and abandoned locations are hidden on the map. Select a parcel to list wells within 2,000 ft, including those records, each linked to its ECMC record.</p>
+    <p className="flex items-center gap-1.5 font-semibold text-slate-100"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full border border-white bg-red-600" />Oil and gas wells · ECMC locations</p>
+    <p className="mt-1.5 leading-relaxed text-slate-500">Colorado only, zoom 10+, drawn from Colorado DNR&apos;s well tiles (all statuses, including plugged wells). Select a parcel to list wells within 2,000 ft with status, operator and depth from ECMC&apos;s daily well file, each linked to its ECMC record.</p>
   </div>;
 }
 

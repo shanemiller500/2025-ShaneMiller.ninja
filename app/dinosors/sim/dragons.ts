@@ -38,6 +38,7 @@ import { broodStep } from "./dragonBrood";
 import { fightBack, giveUpAt, rageTick, retaliateStep, youngLost } from "./dragonRage";
 import { hitScorpionsAt, sideOfDragon } from "./factions";
 import { repelStep, shieldsTick } from "./dragonShield";
+import { dragonFireAt } from "./yetiClan";
 import { perilTick } from "./dragonPeril";
 import { duelStep, feudTick } from "./yetiFeud";
 
@@ -518,6 +519,8 @@ export class Dragons {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (w.rng() < 0.6) w.fire.ignite(w, tx + dx, ty + dy, 0.8);
     w.burnPlantsAt(fx, fy, 0.6);
     const r = 70;
+    // fire burns Yetis right through their armour, and melts their castle (yetiClan.ts)
+    dragonFireAt(w, fx, fy, r, 1 + (dr.rage ?? 0) * 0.35 + (dr.fury ? 1 : 0), !!dr.owner);
     for (const d of w.dinos) {
       // (fire can't hurt a Lava Monster: it basks in it)
       if (Math.hypot(d.x - fx, d.y - fy) > r + sizeOf(d) * 0.3 || sp(d.species).move === "swim" || d.species === "lavaFolk") continue;

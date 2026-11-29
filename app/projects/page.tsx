@@ -226,8 +226,8 @@ export default function ProjectsPage() {
     icon: AtlasIcon,
     slug: "/land-intelligence",
     title: "Land Intelligence",
-    excerpt: "Draw a site or route on a globe for sourced terrain, soil, flood, wetland and nearby facility screening, plus Colorado parcel and highway context.",
-    badge: "U.S. GIS + MapLibre",
+    excerpt: "Click any property to see owner, value, sales history, zoning, flood risk, schools and nearby wells, plus local market trends, all from public records.",
+    badge: "Real estate · Property data",
   },
   {
     id: 17,

@@ -9,20 +9,25 @@ import { BERRIES } from "../data/berries";
 import { planWing } from "../sim/estate";
 import { compoundOf, keepHeight, wingUnits } from "../sim/castleCompound";
 import { CONDITION_LABEL, OBSIDIAN_SHIELD, obsidianProblem, obsidianStatus, orderObsidian, orderObsidianAll, scorpionCondition, scorpionCost, scorpionMaxHp, scorpionWorks } from "../sim/scorpionArmor";
-import { connectWalls, joinMessage } from "../sim/wallLinks";
+import { closeGaps, connectWalls, joinMessage, sealMessage } from "../sim/wallLinks";
 import { startSweep } from "../sim/territory";
 import { raiseRanges } from "../sim/raiseRanges";
+import { widenWaters } from "../sim/widenWaters";
+import { prepareEasternRealms } from "../sim/easternRealms";
 import { chariotParked, chariotTier, chariotUpgradeProblem, nextChariotTier, orderChariotUpgrade } from "../sim/chariotTiers";
 import { HEALER_TIERS, upgradeHealer, wardView } from "../sim/hospital";
 import { zooView } from "../sim/zoo";
 import { isLavaFolk, lavaSpeak } from "../sim/lavaFolk";
+import { lore } from "../sim/armsRace";
+import { lookoutOf } from "../sim/lookout";
+import { answerDemand, yetiDemand } from "../sim/yetiClan";
 import { dreadLabel, dreadOf } from "../sim/beasts";
-import { recallWagon, sendWagon, wagonAt, WAGON_CREW, WAGON_MODE_LABEL } from "../sim/waterWagons";
-import { chariotAt, huntFoeName, huntTargetName, MUSTER_FOR, raidPool, raidTargets, retargetHunt, startHunt, startRaid, type RaidTarget } from "../sim/chariots";
+import { lavaInReach, recallWagon, sendWagon, wagonAt, WAGON_CREW, WAGON_MODE_LABEL } from "../sim/waterWagons";
+import { assaultNest, chariotAt, huntFoeName, huntTargetName, MUSTER_FOR, raidPool, raidTargets, retargetHunt, startHunt, startRaid, type RaidTarget } from "../sim/chariots";
 import type { HuntFormation } from "../sim/types";
 import { CLAN_TECH, techOf } from "../sim/clanTech";
 import { upgradeCatapult, upgradeCost } from "../sim/ourCatapults";
-import { claimNest, nestEggs, orphanNests } from "../sim/dragonNests";
+import { claimNest, nestEggs, orphanNests, parentOf } from "../sim/dragonNests";
 import { CLAN_BUILDS, nextProject } from "../sim/clanLife";
 import type { ClanBuild } from "../sim/types";
 import { FACTS, ROLES } from "../data/facts";
@@ -57,13 +62,13 @@ import { carcassAt, carcassSummary, inferCommand, issue, dismount, leaveScorpion
 import { carcassStage, makeCarcass, STAGE_LABEL } from "../sim/carcass";
 import { OUTFIT_BY_ID, type ForgeCat } from "../data/colony";
 import { condition, type Condition } from "../sim/injury";
-import { STONE_TOWER_UP, queueUpgrades, shelterDone, stagesOf, towerMaxHp, wallMaxHp, wallStretch, sites, siteKey, type Site, type UpgradeKind } from "../sim/build";
+import { nextTowerTier, towerUpCost, queueUpgrades, shelterDone, stagesOf, towerMaxHp, wallMaxHp, wallStretch, sites, siteKey, type Site, type UpgradeKind } from "../sim/build";
 import { PRIOS, mineKey, type Prio } from "../sim/priority";
 import { ATLAS_H, ATLAS_PLACES, ATLAS_W } from "../sim/atlas";
 import { SAND_ROLE_NAMES } from "../sim/sandFolk";
 import { YEAR_DAYS } from "../sim/seasons";
 import { commandCollect, commandDeliver, commandTravel, eligible, workOf, type WorkSkill } from "../sim/workDinos";
-import { bond, callRider, chooseRider, jobSpot, rideTeamTo, riderOf, riderReady, unbond } from "../sim/riders";
+import { bond, callRider, chooseRider, giftRiderSquad, jobSpot, rideTeamTo, riderOf, riderReady, unbond } from "../sim/riders";
 import { BREEDS, BREED_LIST, DRAGON_COMMANDS, DRAGON_NAMES, type DragonCmdKind } from "../data/dragons";
 import { bondDragon, commandDragon, dismountDragon, unbondDragon } from "../sim/dragonKeep";
 import { revealNest } from "../sim/dragonNests";
@@ -225,7 +230,7 @@ export type InspectInfo =
   | { kind: "gate"; id: number; open: boolean; auto: boolean; mega: boolean; hp: number; maxHp: number; material: string }
   | { kind: "wall"; id: number; material: string; part: string; built: number; hp: number; maxHp: number }
   | { kind: "farm"; id: number; crop: string; growth: number; planted: boolean }
-  | { kind: "tower"; id: number; stage: number; hp: number; maxHp: number; guards: number; stone: boolean; up: boolean; canUpgrade: boolean; upCost: number }
+  | { kind: "tower"; id: number; stage: number; hp: number; maxHp: number; guards: number; stone: boolean; lava: boolean; up: boolean; watch: boolean; lookout: string | null; canUpgrade: boolean; upCost: number; upTo: "stone" | "lava" | null; upNeed: string; locked: string | null }
   | { kind: "carcass"; id: number; name: string; stage: string; left: { r: string; n: number; max: number }[]; working: number; burnt: boolean; fresh: number }
   | { kind: "wagon"; id: number; hp: number; tank: number; tankMax: number; mode: string; auto: boolean; crew: string[]; crewNeed: number; stoned: number; lava: number; water: number; target: string | null }
   | { kind: "chariot"; id: number; hp: number; trike: boolean; crew: number; name: string; icon: string; parked: boolean; repairKey: string;
@@ -233,6 +238,8 @@ export type InspectInfo =
       why: string | null;
       next: { name: string; icon: string; tip: string; cost: Cost; hp: number } | null; up: boolean; have: Cost; upProblem: string | null;
       cars: number; seats: number; dragonRiders: number; dinoRiders: number; fillers: number; targets: { kind: RaidTarget["kind"]; id: number; icon: string; name: string; note: string; dist: number }[]; busy: boolean }
+  // a dragon nest we know of: what's in it, and "attack / clear it" with every war chariot
+  | { kind: "nest"; id: number; breed: string; eggs: number; young: number; parent: string | null; home: boolean; cars: number; seats: number; dragonRiders: number; dinoRiders: number; fillers: number; busy: boolean; here: boolean; why: string | null }
   // the Mountain Monks (tap one, or their huts / shrine)
   | { kind: "monks"; id: number; n: number; pilgrims: number; activity: string; rite: string | null; daysToRite: number; names: string[]; found: boolean }
   // a Sand People camp (tap its tents)
@@ -323,6 +330,8 @@ export interface Snapshot {
   };
   orderFor: number;
   rallied: boolean;
+  /** the Yeti warlord's envoy at our gates demanding tribute (yetiClan.ts), or null */
+  yetiDemand: ReturnType<typeof yetiDemand>;
   selection: SelRow[];
   command: CommandInfo | null;
   inspect: InspectInfo | null;
@@ -376,6 +385,8 @@ export interface CivInfo {
 }
 
 const HOME = { x: 66 * TILE, y: 46 * TILE, zoom: 0.75 };
+/** where the player was last looking (see saveCam) */
+const CAM_KEY = "dinosors:cam:v1";
 
 /** Same keys + same values (one level deep), for arrays and plain objects. */
 function shallowSame(a: readonly unknown[] | Record<string, unknown>, b: readonly unknown[] | Record<string, unknown>) {
@@ -492,6 +503,8 @@ export class Engine {
   renderer: Renderer;
   audio = new AudioManager();
   cam: Camera = { ...HOME };
+  /** the saved camera spot has been read back (saveCam waits for it) */
+  private camReady = false;
   tool: ToolState = { ...DEFAULT_TOOL };
   selectedId = 0;
   followId = 0;
@@ -511,7 +524,7 @@ export class Engine {
   /** last command + its alternatives (for the "instead…" chip) */
   private lastCmd: { cmd: Command; people: number[]; at: number; weapon: WeaponKind | null } | null = null;
   /** tapped building being looked at */
-  inspectRef: { kind: "shelter" | "building" | "scorpion" | "gate" | "wall" | "farm" | "tower" | "carcass" | "chariot" | "wagon" | "monks" | "sandCamp"; id: number } | null = null;
+  inspectRef: { kind: "shelter" | "building" | "scorpion" | "gate" | "wall" | "farm" | "tower" | "carcass" | "chariot" | "wagon" | "nest" | "monks" | "sandCamp"; id: number } | null = null;
   /** shift-drag selection box (screen px) */
   private box: { x0: number; y0: number; x1: number; y1: number } | null = null;
   private hoverHint: { x: number; y: number; icon: string; label: string } | null = null;
@@ -578,10 +591,30 @@ export class Engine {
     this.startedFresh = !saved;
     // (a brand new game gets the newest map: the old lands' streams too)
     this.world = saved ?? new World(opts.seed ?? Math.floor(Math.random() * 1e9), true, TERRAIN_GEN);
+    // wider rivers + streams (a new world now; a saved one did it as it loaded: widenWaters.ts)
+    widenWaters(this.world);
+    prepareEasternRealms(this.world);
     this.renderer = new Renderer(canvas, this.world);
     this.deep = new DeepView(canvas);
     this.deep.world = () => this.world;
     this.bind();
+    this.grantOnce();
+  }
+
+  /**
+   * One-off gifts for the player's own game, given once per browser on the next load and saved straight away:
+   * 6 fully tamed + trained Triceratops, each with its own grown-up rider bonded to it.
+   */
+  private grantOnce() {
+    const KEY = "dinosors:gift:trikeSquad6";
+    try {
+      if (typeof localStorage === "undefined" || localStorage.getItem(KEY)) return;
+      if (!giftRiderSquad(this.world, 6, "trike").length) return;
+      localStorage.setItem(KEY, String(Date.now()));
+      this.save();
+    } catch {
+      /* storage blocked: no gift */
+    }
   }
 
   /* ----------------------------- lifecycle ----------------------------- */
@@ -965,6 +998,31 @@ export class Engine {
 
   goHome() {
     this.flyTo(HOME.x, HOME.y, HOME.zoom);
+  }
+
+  /** Remember where the player is looking (this world only), so a page refresh comes back to the same spot. */
+  saveCam() {
+    // (not till the saved spot has been read back: the camera starts out at home)
+    if (!this.camReady) return;
+    try {
+      localStorage.setItem(CAM_KEY, JSON.stringify({ seed: this.world.seed, x: Math.round(this.cam.x), y: Math.round(this.cam.y), zoom: this.cam.zoom }));
+    } catch {
+      /* storage full or blocked: it just opens at home */
+    }
+  }
+
+  /** Back to where the player was last looking in this world (after a refresh). False = nothing saved for it. */
+  restoreCam() {
+    this.camReady = true;
+    try {
+      const c = JSON.parse(localStorage.getItem(CAM_KEY) ?? "null") as { seed?: number; x?: number; y?: number; zoom?: number } | null;
+      if (!c || c.seed !== this.world.seed || !Number.isFinite(c.x) || !Number.isFinite(c.y) || !Number.isFinite(c.zoom)) return false;
+      this.cam = { ...this.cam, x: c.x as number, y: c.y as number, zoom: c.zoom as number };
+      this.clampCam();
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   zoomBy(f: number, sx = this.w / 2, sy = this.h / 2, fromWheel = false) {
@@ -1788,6 +1846,14 @@ export class Engine {
     }
 
     const br = this.pickBrute(x, y);
+    if (br?.orc) {
+      w.toast("🪓", `${w.rivals.label(w, br)}. Fast hunting packs kill and eat people, animals and monks, and burn conquered homes and stores. They also join the Lava Monsters' wars. Defeat a carrier or clear prison guards to rescue captives.`, br.x, br.y);
+      return;
+    }
+    if (br?.snow) {
+      w.toast("❄️", `${w.snowFolk.label(br)}. ${br.orcCaptor ? "Held hostage by the Lava Kingdom's orcs. Defeat the carrier or clear the nearby prison guards to free them." : "A hunter of the snowy highlands, defending the lodges and mountain paths."}`, br.x, br.y);
+      return;
+    }
     if (br?.sea) {
       w.toast("🛶", `${w.seaFolk.label(br)}: a canoe raider from the coast. The sea beasts are their friends. Hit them with bows from the bank, or catch them on land. Select armed people and tap them to fight.`, br.x, br.y);
       return;
@@ -1811,6 +1877,13 @@ export class Engine {
     }
     if (dr) {
       const nest = dr.nest ? w.dragons.nests.find((n) => n.id === dr.nest) : null;
+      // a dragon at a nest we know: its nest's card (what's there + "Attack + clear the nest")
+      const tappedNest = this.pickNest(x, y);
+      const card = tappedNest?.found ? tappedNest : nest?.found ? nest : null;
+      if (card) {
+        this.inspect({ kind: "nest", id: card.id });
+        return;
+      }
       this.toastOnce(nest ? "dragonTapHome" : "dragonTap", "🐉", nest
         ? `${dr.name} the ${dr.breed ? dr.breed + " " : ""}dragon lives around here.${nest.found ? " Its nest is known." : " Select people and tap it to track it to its nest."} Fight it with bows + Scorpions.`
         : `${dr.name} the dragon! Select people with bows (or crew a Scorpion) and tap it to fight back.`);
@@ -1825,11 +1898,8 @@ export class Engine {
     const nest = this.pickNest(x, y);
     if (nest) {
       if (!nest.found) revealNest(w, nest, "You");
-      else {
-        const eggs = w.dragons.eggs.filter((e) => e.at === "nest" && e.nest === nest.id).length;
-        const home = w.dragons.list.find((d) => d.id === nest.parent);
-        w.toast("🪺", `A ${nest.breed} dragon's nest: ${eggs} egg${eggs === 1 ? "" : "s"}${home ? `, and ${home.name} is ${home.state === "perch" ? "at home!" : "out"}` : ", and nobody home"}. Select people (bring weapons) and tap it to steal an egg.`, nest.x, nest.y);
-      }
+      // its card: what's in it + "Attack / clear the nest" (every war chariot, filled up)
+      this.inspect({ kind: "nest", id: nest.id });
       return;
     }
     // a water wagon (its crew are part of it): its card
@@ -1968,7 +2038,7 @@ export class Engine {
       if (p.kind === "goldEgg" && !p.found) {
         p.found = true;
         // (Lava Monsters don't come from eggs: the volcano makes them)
-        const hatchable = (s: (typeof SPECIES)[number]) => s.move === "walk" && s.id !== "lavaFolk" && s.id !== "croc" && s.id !== "hippo" && s.id !== "snake" && s.id !== "beaver";
+        const hatchable = (s: (typeof SPECIES)[number]) => s.move === "walk" && s.id !== "lavaFolk" && s.id !== "stoneFolk" && s.id !== "croc" && s.id !== "hippo" && s.id !== "snake" && s.id !== "beaver";
         const locked = SPECIES.filter((s) => !w.unlocked.has(s.id) && hatchable(s));
         const pick = (locked.length ? locked : SPECIES.filter(hatchable))[Math.floor(w.rng() * (locked.length || 1))];
         const egg = w.placeEgg(pick.id, p.x, p.y);
@@ -2031,7 +2101,7 @@ export class Engine {
     // a Sand People camp
     const sand = w.sandFolk.tribes.find((t) => t.found && t.tents.some((s) => Math.abs(s.x - x) < 50 && y < s.y + 10 && y > s.y - 60));
     if (sand) return this.inspect({ kind: "sandCamp", id: sand.id });
-    const tower = w.tribe.towers.find((t) => x > t.tx * TILE - 6 && x < (t.tx + 2) * TILE + 6 && y > t.ty * TILE - 90 && y < (t.ty + 2) * TILE + 4);
+    const tower = w.tribe.towers.find((t) => x > t.tx * TILE - 6 && x < (t.tx + 2) * TILE + 6 && y > t.ty * TILE - (t.watch ? 190 : 140) && y < (t.ty + 2) * TILE + 4);
     if (tower) return this.inspect({ kind: "tower", id: tower.id });
     const wl = w.tribe.wallAt(tx, ty) ?? w.tribe.wallAt(tx, Math.floor((y + 14) / TILE));
     if (wl && wl.part === "gate" && wl.built >= 1) {
@@ -2367,6 +2437,21 @@ export class Engine {
     const why = w.colony.hunt ? "busy" : startHunt(w, this.huntFormation, { people: band, nest: nest.id });
     if (why && !launchRaid(w, band, nest)) w.toast("⚔️", "Nobody could set out.");
     this.emit({ type: "select" });
+  }
+
+  /** From a nest's card: every war chariot that can roll, every seat filled, all riders along: attack it, take the eggs, pull it down. */
+  attackNest(nestId: number) {
+    const w = this.world;
+    const why = assaultNest(w, nestId, this.huntFormation);
+    const nest = w.dragons.nests.find((n) => n.id === nestId);
+    if (why) w.toast("🛡️", why, nest?.x, nest?.y);
+    else {
+      if (nest) this.marker = { x: nest.x, y: nest.y, t: 0, icon: "⚔️" };
+      this.audio.play("pop", 0, 0, 0.5);
+      this.closeInspect();
+    }
+    this.emit({ type: "select" });
+    return !why;
   }
 
   /** From a chariot's card: form a unit (every seat filled + the chosen dragon + dino riders) and raid. */
@@ -2979,11 +3064,25 @@ export class Engine {
   }
 
   /** Rebuild a finished wooden watchtower in stone (it gets a Scorpion on top). */
+  /** Make a tower a lookout post (a guard keeps watch from a crow's nest and sounds the horn), or a plain tower again. */
+  toggleLookout(id: number) {
+    const w = this.world;
+    const t = w.tribe.towers.find((x) => x.id === id);
+    if (!t) return;
+    t.watch = !t.watch;
+    w.tribe.version++;
+    for (const h of w.humans) if (w.tribe.roleOf(h) === "guard") h.think = 0;
+    if (t.watch) w.toast("📯", "Lookout post! A guard climbs to the crow's nest on top, watches far out, and blows the horn when raiders, dragons or big beasts come: guards turn to face it and everyone in its path takes cover early. (Needs someone on the Guard job.)", t.x, t.y);
+    this.audio.play("click", 0, 0, 0.5);
+    this.emit({ type: "inspect" });
+  }
+
   upgradeTower(id: number) {
     const w = this.world;
     const t = w.tribe.towers.find((x) => x.id === id);
     if (!t || !w.tribe.upgradeTower(w, t)) return;
-    w.toast("🏰", `Builders will rebuild this tower in stone (🪨 ${STONE_TOWER_UP.n}).`, t.x, t.y);
+    const c = towerUpCost(t);
+    w.toast(t.stone ? "🌋" : "🏰", t.stone ? `Builders will rebuild this tower bigger, in lava stone (🌋 ${c.n}). Miners dig lava stone from Lava Monster statues and the black basalt.` : `Builders will rebuild this tower in stone (🪨 ${c.n}).`, t.x, t.y);
     this.emit({ type: "inspect" });
   }
 
@@ -3049,6 +3148,28 @@ export class Engine {
     }
   }
 
+  /** From a wall or gate card: fill every hole in the walls, link the runs, repair + rebuild what's broken. */
+  closeWallGaps() {
+    const w = this.world;
+    const r = closeGaps(w);
+    w.toast("🧱", sealMessage(r));
+    this.emit({ type: "inspect" });
+  }
+
+  /** Keep the walls whole by themselves (a gap-closing pass every 20 seconds). Saved with the world. */
+  get autoSealWalls() {
+    return this.world.flags.has("autoSealWalls");
+  }
+
+  setAutoSealWalls(on: boolean) {
+    const w = this.world;
+    if (on) {
+      w.flags.add("autoSealWalls");
+      this.closeWallGaps();
+    } else w.flags.delete("autoSealWalls");
+    this.emit({ type: "inspect" });
+  }
+
   toggleGate(id: number) {
     const g = this.world.tribe.walls.find((x) => x.id === id);
     if (g) {
@@ -3057,6 +3178,30 @@ export class Engine {
       for (const o of g.mega ? this.world.tribe.megaSpan(g) : [g]) this.world.tribe.setGate(o, open, true);
       this.emit({ type: "inspect" });
     }
+  }
+
+  /** From a wild animal's card: the nearest free grown-ups (armed ones first) go and attack it. */
+  attackSelectedWild() {
+    const w = this.world;
+    const d = w.dinoById(this.selectedId);
+    if (!d || d.owner) return;
+    const size = sp(d.species).size;
+    const want = Math.max(2, Math.min(8, Math.round(2 + size / 30)));
+    const free = w.humans
+      .filter((h) => !h.child && !h.stranger && !h.captive && !h.under && h.state !== "down" && h.state !== "operate" && h.hp > 0.35)
+      .sort((a, b) => Number(!!b.gear.weapon) - Number(!!a.gear.weapon) || Number(!a.taskId) - Number(!b.taskId) || Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y))
+      .slice(0, want);
+    if (!free.length) {
+      w.toast("🤷", "Nobody's free to fight right now.", d.x, d.y);
+      return;
+    }
+    const cmd = inferCommand(w, free, d.x, d.y - d.z, { dino: d, human: null, dragon: null });
+    if (!cmd) {
+      w.toast("🤷", "They can't attack that.", d.x, d.y);
+      return;
+    }
+    this.runCommand(cmd, free, null);
+    w.toast("⚔️", `${free.length} set out to attack the ${sp(d.species).nick}.`, d.x, d.y);
   }
 
   /** Send the nearest idle grown-ups to harvest a body. */
@@ -3318,6 +3463,14 @@ export class Engine {
   private rallyRiders = new Set<number>();
 
   /** Every grown-up grabs a weapon and defends the camp — tap again to stand down. */
+  /** Answer the Yeti warlord's demand: bow + pay gold, hand over workers, or refuse (war). Returns why not, or null. */
+  answerYetiDemand(choice: "gold" | "workers" | "refuse") {
+    const why = answerDemand(this.world, choice);
+    if (!why) this.audio.play(choice === "refuse" ? "drums" : "click", 0, 0, 0.6);
+    this.emit({ type: "inspect" });
+    return why;
+  }
+
   rally() {
     const w = this.world;
     if (this.rallyRoles) {
@@ -3500,6 +3653,7 @@ export class Engine {
       return false;
     }
     const ok = saveWorld(json);
+    this.saveCam();
     if (ok && !auto) this.emit({ type: "saved" });
     return ok;
   }
@@ -3582,6 +3736,8 @@ export class Engine {
       const w = World.deserialize(data);
       // an older world gets the mountain ranges raised into it, once (raiseRanges.ts)
       raiseRanges(w);
+      widenWaters(w);
+      prepareEasternRealms(w);
       this.world = w;
       this.renderer.setWorld(w);
       this.selectedId = 0;
@@ -3596,6 +3752,8 @@ export class Engine {
       w.flags.delete("rallyDinos");
       this.cam = { ...HOME };
       this.clampCam();
+      // (the same world reloaded: back to where they were looking)
+      this.restoreCam();
       this.save(true);
       this.emit({ type: "select" });
       return true;
@@ -4000,6 +4158,7 @@ export class Engine {
   newWorld(seed = Math.floor(Math.random() * 1e9)) {
     const keep = { discoveries: this.world.discoveries, unlocked: this.world.unlocked, seen: this.world.seen };
     this.world = new World(seed, true, TERRAIN_GEN);
+    widenWaters(this.world);
     // stickers + unlocked species are the player's, not the world's
     this.world.discoveries = keep.discoveries;
     this.world.unlocked = keep.unlocked;
@@ -4057,7 +4216,12 @@ export class Engine {
         mood: moodOf(c),
         speedKmh: Math.round((def.run / TILE) * 3.6 * 2 * c.genes.speed),
         gen: c.gen,
-        traits: traitsOf(c.genes),
+        traits: [
+          ...(c.lavaKing ? [{ icon: "👑", name: "Lava King" }] : []),
+          // Fire and Ice: how far their side has got in the arms race (armsRace.ts)
+          ...(isLavaFolk(c) ? [{ icon: "🔥", name: `Fire lore ${lore(w, "lava").toFixed(1)}` }] : c.species === "yeti" && !c.owner ? [{ icon: "🧊", name: `Ice lore ${lore(w, "yeti").toFixed(1)}` }] : []),
+          ...traitsOf(c.genes),
+        ],
         genes: { size: c.genes.size, speed: c.genes.speed, tough: c.genes.tough },
         owner: c.owner,
         tame: c.tame,
@@ -4247,6 +4411,7 @@ export class Engine {
       },
       orderFor: this.orderFor,
       rallied: this.rallyRoles !== null,
+      yetiDemand: yetiDemand(w),
       evolution: { leaps: w.evoLeaps, auto: w.evoAuto, species: speciesStats(w) },
       selection: this.selectionHumans().map((h) => {
         const task = w.tasks.get(h.taskId);
@@ -4621,7 +4786,22 @@ export class Engine {
         return {
           kind: "wagon", id: g.id, hp: Math.round((g.hp / g.maxHp) * 100), tank: Math.round(g.tank), tankMax: g.tankMax, mode: WAGON_MODE_LABEL[g.mode], auto: g.auto,
           crew: g.crew.map((id) => w.humans.find((h) => h.id === id)?.name).filter((n): n is string => !!n), crewNeed: WAGON_CREW, stoned: g.stoned,
-          lava: w.dinos.filter(isLavaFolk).length, water: Math.floor(w.camp.stock.water), target: foe ? foe.name : null,
+          lava: lavaInReach(w, g), water: Math.floor(w.camp.stock.water), target: foe ? foe.name : null,
+        };
+      }
+      case "nest": {
+        const n = w.dragons.nests.find((x) => x.id === r.id);
+        if (!n) return null;
+        const pool = raidPool(w);
+        const parent = parentOf(w, n);
+        const hunt = w.colony.hunt;
+        const here = !!hunt && hunt.nest === n.id;
+        return {
+          kind: "nest", id: n.id, breed: n.breed ?? "fire", eggs: nestEggs(w, n).length, young: w.dragons.list.filter((d) => d.young && d.nest === n.id).length,
+          parent: parent?.name ?? null, home: !!parent && parent.state === "perch",
+          cars: pool.cars.length, seats: pool.seats, dragonRiders: pool.dragonRiders.length, dinoRiders: pool.dinoRiders.length, fillers: Math.min(pool.fillers.length, pool.seats),
+          busy: !!hunt, here,
+          why: here ? "The unit is on its way to this nest." : hunt && hunt.phase !== "muster" && hunt.phase !== "march" ? "A unit is already fighting elsewhere." : !hunt && !pool.cars.length ? (w.colony.chariots.length ? "The war chariots need a tamed Triceratops to pull them (or repairs)." : "Build a war chariot first (Build → Defense).") : null,
         };
       }
       case "chariot": {
@@ -4645,7 +4825,13 @@ export class Engine {
         const t = w.tribe.towers.find((x) => x.id === r.id);
         if (!t) return null;
         const guards = w.humans.filter((h) => h.level === 1 && w.nav.isTower(Math.floor(h.y / TILE) * 160 + Math.floor(h.x / TILE)) && Math.abs(h.x - t.x) < 40).length;
-        return { kind: "tower", id: t.id, stage: t.stage, hp: t.hp, maxHp: towerMaxHp(t), guards, stone: !!t.stone, up: !!t.up, canUpgrade: !t.stone && !t.up && t.stage >= 3 && w.camp.learned.has("stonewall"), upCost: STONE_TOWER_UP.n };
+        const upTo = nextTowerTier(w, t);
+        const done = t.stage >= 3;
+        return {
+          kind: "tower", id: t.id, stage: t.stage, hp: t.hp, maxHp: towerMaxHp(t), guards, stone: !!t.stone, lava: !!t.lava, up: !!t.up, watch: !!t.watch, lookout: lookoutOf(w, t)?.name ?? null,
+          canUpgrade: !t.up && !!upTo, upCost: towerUpCost(t).n, upTo: t.up ? (t.stone ? "lava" : "stone") : upTo, upNeed: towerUpCost(t).need,
+          locked: !t.lava && done && !t.up && !w.camp.learned.has("stonewall") ? "Invent Stone walls to rebuild towers in stone (then lava stone)." : null,
+        };
       }
     }
   }

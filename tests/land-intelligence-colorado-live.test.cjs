@@ -90,15 +90,17 @@ test('business filings match the same name only and the route never looks up ind
 
 test('ECMC wells within 2,000 ft carry status, operator, distance and the ECMC record; outside Colorado is skipped', async () => {
   const polygon = { type: 'Polygon', coordinates: [[[-104.82, 40.3], [-104.819, 40.3], [-104.819, 40.301], [-104.82, 40.301], [-104.82, 40.3]]] };
-  const well = (id, lng, stat) => ({ type: 'Feature', id, geometry: { type: 'Point', coordinates: [lng, 40.3005] }, properties: { OBJECTID: id, API_Label: `123-${id}`, WellName: `EATON ${id}`, wellstat: stat, Operator: 'NOBLE ENERGY INC', field_name: 'WATTENBERG', spud_date: 1097971200000, max_m_depth: 7420, scout_card_public: `https://ecmc.state.co.us/cogisdb/Facility/FacilityDetail?api=${id}`, status_date: 1533772800000 } });
-  const mock = async () => ({ ok: true, text: async () => JSON.stringify({ type: 'FeatureCollection', features: [well(1, -104.8195, 'PA'), well(2, -104.8165, 'PR'), well(3, -104.79, 'SI')] }) });
-  const { coloradoWellsGroup } = load('app/api/land-intelligence/parcel-inspection/colorado-energy.ts', mock);
-  const group = plain(await coloradoWellsGroup(polygon, 'co:1'));
+  const well = (id, lng, status) => ({ lng, lat: 40.3005, api: `1231${String(id).padStart(4, '0')}`, apiLabel: `05-123-${id}`, name: `EATON ${id}`, status, wellClass: 'GW', operator: 'NOBLE ENERGY INC', field: 'WATTENBERG', spud: '2004-10-17', statusDate: '2018-08-09', maxMd: 7420, locQual: 'ACTUAL LatLong' });
+  const snapshot = async () => ({ sourceDate: '2026-11-27', source: 'x', rows: [well(1, -104.8195, 'PA'), well(2, -104.8165, 'PR'), well(3, -104.79, 'SI')].sort((a, b) => a.lng - b.lng) });
+  const { coloradoWellsGroup } = load('app/api/land-intelligence/parcel-inspection/colorado-energy.ts');
+  const group = plain(await coloradoWellsGroup(polygon, 'co:1', undefined, snapshot));
   assert.equal(group.status, 'found');
   assert.deepEqual(group.findings.map((f) => f.relationship), ['inside', 'nearby'], 'the well ~2.5 km away is dropped; nearest first');
   assert.match(group.findings[0].detail, /^Plugged and abandoned · NOBLE ENERGY INC · WATTENBERG field · spudded 2004 · 7,420 ft measured depth · 0 ft from the parcel$/);
   assert.match(group.findings[1].detail, /Producing/);
-  assert.match(group.findings[1].recordUrl, /FacilityDetail\?api=2$/);
+  assert.match(group.findings[1].recordUrl, /FacilityDetail\?api=12310002$/);
+  assert.match(group.note, /ECMC file of 2026-11-27/);
+  assert.equal((await coloradoWellsGroup(polygon, 'co:1', undefined, async () => null)).status, 'unavailable', 'no snapshot is reported, never read as no wells');
   assert.equal((await coloradoWellsGroup(polygon, 'fl:1')).status, 'outside_coverage');
   const { PARCEL_DISCIPLINES } = load('app/land-intelligence/parcel-analysis.ts');
   assert.ok(PARCEL_DISCIPLINES.find((d) => d.id === 'hazards').groups.includes('oil-gas-wells'), 'wells count toward hazards and the feasibility roll-up');

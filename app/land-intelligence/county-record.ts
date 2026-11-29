@@ -5,6 +5,7 @@ import { PARCEL_SOURCES } from "./parcel-sources";
 import { parseFillValue, type FillKey, type FilledValue } from "./property-fill";
 import { isOfficial } from "./zoning-code";
 import { getJson } from "./zoning-lookup";
+import { restrictedPublisher, restrictiveLicense } from "./source-rights-guard";
 
 const CATALOG = "https://www.arcgis.com/sharing/rest/search";
 const SERVICE_URL = /^https?:\/\/[^\s?#]+\/(Feature|Map)Server(\/\d+)?$/i;
@@ -47,8 +48,9 @@ async function discoverLayers(county: string, state: string): Promise<CountyLaye
     try { return (await getJson(`${CATALOG}?${new URLSearchParams({ f: "json", q, num: "15", sortField: "numViews", sortOrder: "desc" })}`, 8000)).results ?? []; } catch { return []; }
   }));
   const seen = new Set<string>();
-  const items = searches.flat().map((item: Record<string, unknown>) => ({ title: String(item.title ?? ""), owner: String(item.owner ?? ""), url: String(item.url ?? "").trim().replace(/\/+$/, "") }))
-    .filter((item) => SERVICE_URL.test(item.url) && !STATEWIDE.has(item.url.replace(/\/\d+$/, "").toLowerCase()) && !NOT_PARCEL.test(item.title)
+  const items = searches.flat().map((item: Record<string, unknown>) => ({ title: String(item.title ?? ""), owner: String(item.owner ?? ""), url: String(item.url ?? "").trim().replace(/\/+$/, ""), licenseInfo: String(item.licenseInfo ?? "") }))
+    // Publishers that reserve all rights in their data are never read (source-rights-guard.ts).
+    .filter((item) => SERVICE_URL.test(item.url) && !restrictedPublisher(item.url) && !restrictiveLicense(item.licenseInfo) && !STATEWIDE.has(item.url.replace(/\/\d+$/, "").toLowerCase()) && !NOT_PARCEL.test(item.title)
       && (isOfficial(item.url) || GOVERNMENT_OWNER.test(item.owner)) && !seen.has(item.url) && seen.add(item.url))
     // Titles that say parcel first; the county's own name next.
     .sort((a, b) => Number(PARCEL_NAME.test(b.title)) - Number(PARCEL_NAME.test(a.title)) || Number(b.title.toLowerCase().includes(countyName.toLowerCase())) - Number(a.title.toLowerCase().includes(countyName.toLowerCase())))
@@ -70,7 +72,7 @@ const compact = (value: unknown) => String(value ?? "").toLowerCase().replace(/[
 export async function findCountyRecord({ lng, lat, county, state, parcelId, address }: { lng: number; lat: number; county: string; state: string; parcelId: string; address: string }): Promise<CountyRecord | null> {
   const key = `${county}|${state}`.toLowerCase();
   const cached = layerCache.get(key);
-  const layers = cached && cached.expires > Date.now() ? cached.layers : await discoverLayers(county, state);
+  const layers = (cached && cached.expires > Date.now() ? cached.layers : await discoverLayers(county, state)).filter((layer) => !restrictedPublisher(layer.url));
   if (!cached || cached.expires <= Date.now()) remember(layerCache, key, { expires: Date.now() + 24 * 60 * 60 * 1000, layers });
   const winner = winners.get(key);
   const ordered = [...layers].sort((a, b) => Number(b.url === winner) - Number(a.url === winner));

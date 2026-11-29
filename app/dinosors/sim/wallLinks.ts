@@ -16,6 +16,7 @@
 /* ------------------------------------------------------------------ */
 import { MAP_W, T, TILE as TILE_PX, type Wall } from "./types";
 import type { World } from "./world";
+import { wallMaxHp } from "./build";
 
 /** Gaps up to this many tiles are closed when the player draws or moves walls. */
 export const JOIN_GAP = 2;
@@ -189,4 +190,135 @@ export function alignGuides(w: World, box: TileBox, movingWalls: Set<number> = n
     }
   }
   return out;
+}
+
+/* ------------------------------ closing every gap ------------------------------ */
+
+/** How far apart two loose wall ends can be and still be linked up by "Close the gaps" (tiles). */
+export const SEAL_REACH = 14;
+
+/** The run of wall each piece belongs to (connected pieces, stairs left out), by tile index. */
+function runsOf(w: World): Map<number, number> {
+  const run = new Map<number, number>();
+  let id = 0;
+  for (const wl of w.tribe.walls) {
+    const k0 = wl.ty * MAP_W + wl.tx;
+    if (wl.part === "stairs" || run.has(k0)) continue;
+    id++;
+    const q = [wl];
+    run.set(k0, id);
+    while (q.length) {
+      const c = q.pop()!;
+      for (const [dx, dy] of [...DIRS, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+        const o = w.tribe.wallAt(c.tx + dx, c.ty + dy);
+        if (!o || o.part === "stairs") continue;
+        const k = o.ty * MAP_W + o.tx;
+        if (run.has(k)) continue;
+        run.set(k, id);
+        q.push(o);
+      }
+    }
+  }
+  return run;
+}
+
+/** The tiles of a 4-connected line between two tiles (both ends left out). */
+function lineTiles(ax: number, ay: number, bx: number, by: number): [number, number][] {
+  const out: [number, number][] = [];
+  let x = ax;
+  let y = ay;
+  const sx = Math.sign(bx - ax);
+  const sy = Math.sign(by - ay);
+  const dx = Math.abs(bx - ax);
+  const dy = Math.abs(by - ay);
+  for (let guard = 0; guard < 200 && (x !== bx || y !== by); guard++) {
+    // one axis a step (never a diagonal hop: a raptor slips through those), along whichever is further behind
+    if (x !== bx && Math.abs(bx - x) * dy >= Math.abs(by - y) * dx) x += sx;
+    else y += sy;
+    if (x !== bx || y !== by) out.push([x, y]);
+  }
+  return out;
+}
+
+export interface SealResult {
+  /** pieces added at loose ends (joining a nearby wall, tower or the water's edge) */
+  joined: number;
+  /** pieces added to link one run's loose end to another's */
+  linked: number;
+  /** damaged pieces sent for repair */
+  repairs: number;
+  /** broken pieces (knocked down to their footings) that builders are putting back */
+  rebuilding: number;
+}
+
+/**
+ * "Close the gaps": make the protection walls whole. Loose ends are joined on to whatever they nearly meet
+ * (further than the usual 2 tiles), the loose ends of separate runs are linked to each other with new wall,
+ * every damaged piece is put on the repair list, and broken ones are rebuilt (builders do all of it).
+ */
+export function closeGaps(w: World): SealResult {
+  const res: SealResult = { joined: 0, linked: 0, repairs: 0, rebuilding: 0 };
+  if (!w.tribe.walls.length) return res;
+  const before = new Set(w.tribe.walls);
+  // 1) loose ends that nearly meet something: join them on (up to 6 tiles)
+  res.joined = connectWalls(w, w.tribe.walls, 6).length;
+  // 2) loose ends of different runs: link them up, nearest first
+  const run = runsOf(w);
+  const ends = w.tribe.walls.filter((wl) => wl.part !== "stairs" && DIRS.filter(([dx, dy]) => anchor(w, wl.tx + dx, wl.ty + dy)).length <= 1);
+  const size = new Map<number, number>();
+  run.forEach((r) => size.set(r, (size.get(r) ?? 0) + 1));
+  const pairs: { a: Wall; b: Wall; d: number; same: boolean }[] = [];
+  for (let i = 0; i < ends.length; i++) for (let j = i + 1; j < ends.length; j++) {
+    const a = ends[i];
+    const b = ends[j];
+    const d = Math.abs(a.tx - b.tx) + Math.abs(a.ty - b.ty);
+    if (d > SEAL_REACH) continue;
+    const ra = run.get(a.ty * MAP_W + a.tx)!;
+    const same = ra === run.get(b.ty * MAP_W + b.tx);
+    // the two ends of one run: only a ring with a hole in it (the long way round is far longer than the gap),
+    // never the two arms of a short bent wall
+    if (same && (size.get(ra) ?? 0) < d * 3) continue;
+    pairs.push({ a, b, d, same });
+  }
+  pairs.sort((p, q) => p.d - q.d);
+  const used = new Set<Wall>();
+  const merged = new Map<number, number>();
+  const root = (r: number): number => (merged.has(r) ? root(merged.get(r)!) : r);
+  for (const { a, b, same } of pairs) {
+    if (used.has(a) || used.has(b)) continue;
+    const ra = root(run.get(a.ty * MAP_W + a.tx)!);
+    const rb = root(run.get(b.ty * MAP_W + b.tx)!);
+    if (ra === rb && !same) continue;
+    const tiles = lineTiles(a.tx, a.ty, b.tx, b.ty).filter(([x, y]) => !w.tribe.wallAt(x, y) && !natural(w, x, y));
+    if (!tiles.every(([x, y]) => w.tribe.wallSpotOk(w, x, y))) continue;
+    const kind = a.upgrade ? a.upTo ?? a.kind : a.kind;
+    for (const [x, y] of tiles) if (w.tribe.addWall(w, x, y, kind, "wall")) res.linked++;
+    used.add(a);
+    used.add(b);
+    if (ra !== rb) merged.set(rb, ra);
+  }
+  if (res.linked) w.nav.sync(w);
+  // 3) every damaged piece on the repair list; broken ones are already blueprints the builders put back
+  for (const wl of w.tribe.walls) {
+    if (wl.built < 1) {
+      // (knocked down: it had been built, it's a blueprint again; new pieces from this pass don't count)
+      if (before.has(wl) && wl.hp <= 0) res.rebuilding++;
+      continue;
+    }
+    if (wl.hp < wallMaxHp(wl) && !w.repairs.has(`wall:${wl.id}`)) {
+      w.repairs.add(`wall:${wl.id}`);
+      res.repairs++;
+    }
+  }
+  return res;
+}
+
+/** "🧱 Closing the gaps: …" for a toast. */
+export function sealMessage(r: SealResult) {
+  const parts = [
+    r.joined + r.linked && `${r.joined + r.linked} new piece${r.joined + r.linked === 1 ? "" : "s"} to fill the holes`,
+    r.repairs && `${r.repairs} damaged piece${r.repairs === 1 ? "" : "s"} to repair`,
+    r.rebuilding && `${r.rebuilding} broken piece${r.rebuilding === 1 ? "" : "s"} being rebuilt`,
+  ].filter(Boolean);
+  return parts.length ? `Closing the gaps: ${parts.join(", ")}. Builders are on it.` : "The walls are whole: no gaps to close and nothing to repair.";
 }

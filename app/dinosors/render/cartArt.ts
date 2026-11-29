@@ -14,6 +14,8 @@ const LOAD: Partial<Record<Resource, [string, string]>> = {
   clay: ["#b8643c", "#8e4a2a"],
   wood: ["#ad7646", "#7a5530"],
   obsidian: ["#2b2633", "#5a4f6e"],
+  // lava stone: black basalt blocks, an ember still glowing in the cracks
+  lavaStone: ["#3a3240", "#6a3a2a"],
   flint: ["#6f6a62", "#4d4943"],
   salt: ["#f2efe8", "#cfcac0"],
   tar: ["#26201c", "#463a32"],

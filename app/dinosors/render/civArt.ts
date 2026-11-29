@@ -470,126 +470,214 @@ export function drawCivBuilding(c: CanvasRenderingContext2D, b: Building, wt: nu
   }
 }
 
-/** The pyramid, stage by stage (foundation → … → activated). */
+/** The pyramid, stage by stage (foundation → … → activated): a great Giza-style pyramid of sandy limestone. */
 function drawPyramid(c: CanvasRenderingContext2D, b: Building, W: number, L: CivLook) {
   const stage = b.stage ?? 0;
   const k = stage === 0 ? Math.max(0, Math.min(1, b.built)) : Math.max(0, Math.min(1, (b.built - 0.4) / 0.6));
   const done = pyramidAwake(b);
   const cased = pyramidCased(b);
-  const H = 150;
-  const half = W / 2 - 2;
+  // drawn well beyond its footprint: a great, steep monument towering over everything round it
+  const half = W * 0.98;
+  const H = half * 1.75;
+  // the apex sits a little to the left: we see the sunlit west face and the shaded south face
+  const ax = -half * 0.12;
+  const foundH = 6;
   // footprint marked out while it's still a building site
   if (!done) {
     c.strokeStyle = "rgba(200,240,255,0.6)";
     c.setLineDash([6, 5]);
     c.lineWidth = 1.2;
-    c.strokeRect(-half, -T * 4 + 4, half * 2, T * 4 - 4);
+    c.strokeRect(-W / 2 + 2, -T * 4 + 4, W - 4, T * 4 - 4);
     c.setLineDash([]);
   }
-  const levels = stage === 0 ? 0 : stage === 1 ? 1 + k * 2 : stage === 2 ? 3 + k * 4 : 7;
-  const foundH = 8;
+  // its shadow on the sand, and a sandy apron
+  c.fillStyle = "rgba(0,0,0,0.2)";
+  c.beginPath();
+  c.ellipse(half * 0.12, 2, half * 1.08, 14, 0, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#d9c08a";
+  c.beginPath();
+  c.ellipse(0, 0, half * 1.02, 10, 0, 0, Math.PI * 2);
+  c.fill();
+  // foundation platform
   const fk = stage === 0 ? k : 1;
-  polyBlocks(c, -half, -foundH * fk, -half + half * 2 * fk, 0, 501, STONE_D);
-  if (levels <= 0) return;
-  // the stepped body: each level a little narrower
-  const steps = 9;
-  const lh = (H - foundH) / steps;
-  // from the main structure on it's built of bright white limestone blocks
+  polyBlocks(c, -half, -foundH * fk, -half + half * 2 * fk, 0, 501, "#b89a64");
+  // how high the body has risen (0..1 of the full height, by build stage)
+  const levels = stage === 0 ? 0 : stage === 1 ? 1 + k * 2 : stage === 2 ? 3 + k * 4 : 7;
+  const rise = Math.min(1, levels / 7);
+  if (rise <= 0) return;
+  const top = -foundH - H;
+  const h = H * rise;
+  const yTop = -foundH - h;
+  // the face edge at a height: from the base corners in to the apex
+  const edgeX = (side: -1 | 1, y: number) => {
+    const f = (-foundH - y) / H; // 0 at the base, 1 at the apex
+    return side < 0 ? -half + (ax + half) * f : half + (ax - half) * f;
+  };
+  const faces = (lit: string | CanvasGradient, shade: string | CanvasGradient) => {
+    c.fillStyle = lit;
+    c.beginPath();
+    c.moveTo(-half, -foundH);
+    c.lineTo(edgeX(-1, yTop), yTop);
+    c.lineTo(ax, yTop);
+    c.lineTo(ax, -foundH);
+    c.closePath();
+    c.fill();
+    c.fillStyle = shade;
+    c.beginPath();
+    c.moveTo(ax, -foundH);
+    c.lineTo(ax, yTop);
+    c.lineTo(edgeX(1, yTop), yTop);
+    c.lineTo(half, -foundH);
+    c.closePath();
+    c.fill();
+  };
+  // the stepped core: golden limestone courses (paler from the main structure on)
   const white = stage >= 2;
-  for (let i = 0; i < Math.floor(levels); i++) {
-    const wHalf = half * (1 - (i + 1) / (steps + 1.5));
-    const y = -foundH - i * lh;
-    // left (lit) and right (shaded) faces
-    polyBlocks(c, -wHalf, y - lh, 0, y, 600 + i * 17, white ? (i % 2 ? LIME : LIME_L) : i % 2 ? STONE : STONE_L);
-    polyBlocks(c, 0, y - lh, wHalf, y, 700 + i * 17, white ? LIME_D : STONE_D);
+  faces(white ? "#e9d3a0" : "#cdb27a", white ? "#b8955c" : "#a5864f");
+  // the courses: a block line every few px, the joints staggered, a little step at each edge
+  c.save();
+  c.beginPath();
+  c.moveTo(-half, -foundH);
+  c.lineTo(edgeX(-1, yTop), yTop);
+  c.lineTo(edgeX(1, yTop), yTop);
+  c.lineTo(half, -foundH);
+  c.closePath();
+  c.clip();
+  const course = 6;
+  let row = 0;
+  for (let y = -foundH; y > yTop; y -= course, row++) {
+    c.strokeStyle = "rgba(110,80,40,0.32)";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(-half, y);
+    c.lineTo(half, y);
+    const l = edgeX(-1, y);
+    const r = edgeX(1, y);
+    for (let x = l + (row % 2 ? 5 : 0); x < r; x += 11) {
+      c.moveTo(x, y);
+      c.lineTo(x, y - course);
+    }
+    c.stroke();
+    // sun catching the top of each step on the lit side
+    c.strokeStyle = "rgba(255,245,215,0.35)";
+    c.beginPath();
+    c.moveTo(edgeX(-1, y - course + 1), y - course + 1);
+    c.lineTo(ax, y - course + 1);
+    c.stroke();
   }
-  // Smooth dressed limestone is fitted upward over the old stepped courses.
+  c.restore();
+  // Smooth dressed casing stones are fitted upward over the stepped core.
   if (stage >= 6) {
-    const rise = 7 * lh;
+    const cy = -foundH - H * k;
     c.save();
     c.beginPath();
-    c.rect(-half - 2, -foundH - rise * k, half * 2 + 4, rise * k + 1);
+    c.rect(-half - 2, cy, half * 2 + 4, H * k + foundH);
     c.clip();
-    c.fillStyle = "#eee7d2";
-    c.beginPath();
-    c.moveTo(-half * 0.94, -foundH);
-    c.lineTo(0, -foundH - rise);
-    c.lineTo(0, -foundH);
-    c.closePath();
-    c.fill();
-    c.fillStyle = "#c9bea5";
-    c.beginPath();
-    c.moveTo(0, -foundH - rise);
-    c.lineTo(half * 0.94, -foundH);
-    c.lineTo(0, -foundH);
-    c.closePath();
-    c.fill();
-    c.strokeStyle = "rgba(255,250,225,0.8)";
-    c.lineWidth = 1.8;
-    c.beginPath();
-    c.moveTo(-half * 0.94, -foundH);
-    c.lineTo(0, -foundH - rise);
-    c.stroke();
+    const lit = c.createLinearGradient(-half, 0, ax, 0);
+    lit.addColorStop(0, "#fbf1d8");
+    lit.addColorStop(1, "#f1e2bb");
+    const shade = c.createLinearGradient(ax, 0, half, 0);
+    shade.addColorStop(0, "#d1b885");
+    shade.addColorStop(1, "#b99d68");
+    faces(lit, shade);
     c.restore();
   }
-  // inner chamber: a doorway + glow
+  // crisp edges: the ridge catching the light, the outline
+  c.strokeStyle = "rgba(255,250,230,0.85)";
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.moveTo(ax, -foundH);
+  c.lineTo(ax, yTop);
+  c.stroke();
+  c.strokeStyle = "rgba(70,48,22,0.75)";
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.moveTo(-half, -foundH);
+  c.lineTo(edgeX(-1, yTop), yTop);
+  c.lineTo(edgeX(1, yTop), yTop);
+  c.lineTo(half, -foundH);
+  c.stroke();
+  // inner chamber: the entrance up on the north face + its glow
   if (stage >= 3) {
     const glow = done ? 0.7 + Math.sin(L.t * 2) * 0.25 : stage >= 4 ? 0.35 : 0.15 + (stage === 3 ? k * 0.2 : 0);
-    c.fillStyle = "#2a2a30";
-    c.fillRect(-7, -foundH - 20, 14, 20);
-    c.fillStyle = `rgba(150,235,255,${glow})`;
-    c.fillRect(-5, -foundH - 18, 10, 18);
-  }
-  // capstone
-  if (stage >= 4) {
-    const top = -foundH - 7 * lh;
-    const ck = stage === 4 ? k : 1;
-    c.fillStyle = "#e9c46a";
+    const dx = ax - half * 0.3;
+    const dy = -foundH - H * 0.16;
+    c.fillStyle = "#3a2a1c";
     c.beginPath();
-    c.moveTo(-half * 0.22, top);
-    c.lineTo(0, top - 26 * ck);
-    c.lineTo(half * 0.22, top);
+    c.moveTo(dx - 8, dy);
+    c.lineTo(dx - 8, dy - 14);
+    c.lineTo(dx, dy - 22);
+    c.lineTo(dx + 8, dy - 14);
+    c.lineTo(dx + 8, dy);
     c.closePath();
     c.fill();
-    c.fillStyle = "rgba(255,255,255,0.35)";
+    c.fillStyle = `rgba(150,235,255,${glow})`;
+    c.fillRect(dx - 5, dy - 13, 10, 13);
+  }
+  // capstone: a gilded pyramidion
+  if (stage >= 4) {
+    const ck = stage === 4 ? k : 1;
+    const capH = H * 0.13;
+    const capBase = top + capH;
+    const cl = edgeX(-1, capBase);
+    const cr = edgeX(1, capBase);
+    c.fillStyle = "#e9b949";
     c.beginPath();
-    c.moveTo(-half * 0.22, top);
-    c.lineTo(0, top - 26 * ck);
-    c.lineTo(-half * 0.05, top);
+    c.moveTo(cl, capBase);
+    c.lineTo(ax, capBase - capH * ck);
+    c.lineTo(cr, capBase);
+    c.closePath();
+    c.fill();
+    c.fillStyle = "rgba(255,250,210,0.55)";
+    c.beginPath();
+    c.moveTo(cl, capBase);
+    c.lineTo(ax, capBase - capH * ck);
+    c.lineTo(ax, capBase);
     c.closePath();
     c.fill();
     if (stage >= 5) {
       const on = done ? 1 : k * 0.6;
-      crystal(c, 0, top - 22, 18, on * (L.power ? 1 : 0.5));
+      crystal(c, ax, top + 4, 18, on * (L.power ? 1 : 0.5));
       if (done) {
         const r = (L.t * 0.5) % 1;
         c.strokeStyle = `rgba(150,235,255,${(1 - r) * (cased ? 0.85 : 0.6)})`;
         c.lineWidth = 2;
         c.beginPath();
-        c.ellipse(0, top - 30, 20 + r * 140, 6 + r * 40, 0, 0, Math.PI * 2);
+        c.ellipse(ax, top - 4, 20 + r * 160, 6 + r * 46, 0, 0, Math.PI * 2);
         c.stroke();
         // The dressed casing focuses a visible daylight beam and a stronger night beam.
         const strength = L.power ? (cased ? (L.night ? 0.9 : 0.6) : (L.night ? 0.45 : 0.2)) : 0.08;
-        const g = c.createLinearGradient(0, top - 40, 0, top - 340);
+        const g = c.createLinearGradient(0, top - 10, 0, top - 320);
         g.addColorStop(0, `rgba(190,245,255,${strength})`);
         g.addColorStop(1, "rgba(170,240,255,0)");
         c.fillStyle = g;
-        c.fillRect(cased ? -6 : -3, top - 340, cased ? 12 : 6, 300);
+        c.fillRect(ax + (cased ? -6 : -3), top - 320, cased ? 12 : 6, 310);
         if (cased && L.power) {
           c.fillStyle = `rgba(235,255,255,${L.night ? 0.8 : 0.55})`;
-          c.fillRect(-1.5, top - 285, 3, 240);
+          c.fillRect(ax - 1.5, top - 265, 3, 240);
         }
       }
     }
   }
-  // scaffolding + ramps while it's going up
+  // ramps + scaffolding while it's going up
   if (!done && stage < 5) {
     c.strokeStyle = "#8a6238";
-    c.lineWidth = 2;
+    c.lineWidth = 2.4;
     c.beginPath();
-    c.moveTo(half + 4, 0);
-    c.lineTo(half * 0.35, -foundH - Math.max(1, levels) * lh);
+    c.moveTo(half + 10, 0);
+    c.lineTo(edgeX(1, yTop) - 6, yTop);
     c.stroke();
+    c.lineWidth = 1.2;
+    for (let i = 1; i < 5; i++) {
+      const f = i / 5;
+      const x = half + 10 + (edgeX(1, yTop) - 6 - half - 10) * f;
+      const y = yTop * f;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x, 0);
+      c.stroke();
+    }
   }
 }
 

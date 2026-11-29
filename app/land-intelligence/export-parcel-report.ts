@@ -135,7 +135,7 @@ function rightsHtml(used: SectionId[], market: MarketContext | null, detail: Par
   // Live and token-gated sources are credited only when this report actually contains their data.
   const live = detail?.countyLive?.status === "ready" ? detail.countyLive.kind : null;
   const wells = report.groups.some((group) => group.id === "oil-gas-wells" && group.status !== "outside_coverage");
-  const shown: Partial<Record<string, boolean>> = { "hud-fmr": market?.fmr.status === "ready", "denver-sales": live === "sales", "adams-values": live === "values", "co-entities": false, "ecmc-wells": wells };
+  const shown: Partial<Record<string, boolean>> = { "hud-fmr": market?.fmr.status === "ready", "denver-sales": live === "sales", "adams-values": live === "values", "co-entities": false, "ecmc-wells": wells, "co-addresses": !!detail?.addressOrigin, "dola-districts": report.groups.some((group) => group.id === "colorado-districts" && group.findings.length > 0) };
   const sources = Array.from(new Set(used.flatMap((id) => INSPECTION_SECTIONS.find((section) => section.id === id)!.sources))).filter((id) => shown[id] ?? true);
   return `<section><h2>Sources, rights and attribution</h2><ul>${sources.map((id) => SOURCE_RIGHTS[id]).map((rights) => `<li><b>${escape(rights.label)}</b>: ${escape(rights.basis)}.${rights.attribution ? ` ${escape(rights.attribution)}` : ""} <small>Rights reviewed ${escape(rights.reviewed)}.</small></li>`).join("")}</ul></section>`;
 }

@@ -119,7 +119,8 @@ export class Hazards {
     }
     for (const d of w.dinos) {
       if (h.source && d.owner && !w.diplomacy.hostile(h.source, "us")) continue;
-      if (d.under || d.z > 10 || !inside(d)) continue;
+      // (a Stone Person: hot sand, frost and fire do nothing to rock, stoneFolk.ts)
+      if (d.under || d.z > 10 || !inside(d) || d.species === "stoneFolk") continue;
       // a Lava Monster: hot sand is nothing to it; frost on the ground cools it (lavaFolk.ts)
       if (d.species === "lavaFolk") {
         if (h.kind !== "hotSand" && w.rng() < 0.25) coolLava(w, d, 0.05 * s);
@@ -193,14 +194,15 @@ export function breathBlast(w: World, dr: Dragon, fx: number, fy: number, kind: 
     if (frost) b.slowT = Math.max(b.slowT ?? 0, 3.5);
   }
   for (const d of w.dinos) {
-    if (d.under || (ours && d.owner) || Math.hypot(d.x - fx, d.y - fy) > r + sizeOf(d) * 0.3) continue;
+    if (d.under || (ours && d.owner) || d.species === "stoneFolk" || Math.hypot(d.x - fx, d.y - fy) > r + sizeOf(d) * 0.3) continue;
     // a Lava Monster: an Ice Dragon's frost cools it hard; hot sand does nothing
     if (d.species === "lavaFolk") {
       if (frost) coolLava(w, d, 0.4 * mul);
       continue;
     }
-    hitDino(w, d, (frost ? 12 : 16) * mul, fx, fy);
-    if (frost) {
+    // (a Yeti shrugs off frost and hot sand: only fire kills one)
+    hitDino(w, d, (frost ? 12 : 16) * mul * (d.species === "yeti" ? 0.12 : 1), fx, fy);
+    if (frost && d.species !== "yeti") {
       d.slowT = Math.max(d.slowT ?? 0, 4);
       emote(d, "🥶", 1.4);
     }

@@ -461,7 +461,8 @@ test('a night raid: thieves empty the stores, snatchers carry someone off to the
   const bd = f.bands.find((x) => x.goal?.kind === 'night');
   let snatched = null;
   run(w, 400, () => {
-    if (sleeper.state !== 'captive' && sleeper.captive === 0 && w.humans.includes(sleeper)) sleeper.state = 'sleep';
+    // the whole camp is asleep (awake grown-ups close by now fight a snatcher off: humans.ts attackerNear)
+    for (const h of w.humans) if (h.state !== 'captive' && !h.captive && !h.stranger) h.state = 'sleep';
     snatched = w.humans.find((h) => h.captive === -t.id && !w.rivals.brutes.some((b) => b.captive === h.id) && Math.hypot(h.x - t.x, h.y - t.y) < 260) ?? null;
     return !!snatched && !f.bands.includes(bd);
   });

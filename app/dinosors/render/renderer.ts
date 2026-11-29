@@ -1,4 +1,9 @@
 import { drawCaravan } from "./diplomacyArt";
+import { realmMonuments } from "../sim/realmMonuments";
+import { ORC_CAMPS, orcCamp } from "../sim/lavaOrcs";
+import { EASTERN_REALMS_FLAG } from "../sim/easternRegions";
+import { drawRealmMonument, drawOrcCamp } from "./easternRealmArt";
+import { drawOrc } from "./orcArt";
 /* ------------------------------------------------------------------ */
 /*  Renderer: reads the World and paints a frame. No sim state lives   */
 /*  here except cosmetic stuff (rain streaks, cloud drift, fireflies). */
@@ -30,7 +35,8 @@ function toHex(rgb: string) {
   return "#" + m.slice(0, 3).map((v) => (+v).toString(16).padStart(2, "0")).join("");
 }
 import type { World } from "../sim/world";
-import { drawDino, restPose, setDinoView, shade, type DinoPose } from "./drawDino";
+import { drawDino, restPose, setDinoView, shade, type DinoFrame, type DinoPose } from "./drawDino";
+import { DinoMotion, type Motion } from "./dinoMotion";
 import { lookKey } from "../sim/genetics";
 import { drawCampfire, drawEgg, type GarbLevel, drawFarm, drawWinery, drawFish, drawFlame, drawHuman, drawItem, drawPlant, drawPlantFast, drawPlantLod, setPlantSeason, plantSpriteRes, atlasStamp, atlasBeginFrame, atlasClear, atlasStats, drawProp, drawShelter, drawStockpile, drawVolcano, type WeaponLook } from "./sprites";
 import { ROLES } from "../data/facts";
@@ -69,9 +75,36 @@ import { beastDens, type Den } from "../sim/beasts";
 import { inWater } from "../sim/riverBeasts";
 import { beaverDams, beaverDiving, beaverHolding, DAM_STICKS, lodgeOf, type DamSite } from "../sim/beavers";
 import { drawDam, drawLodge } from "./beaverArt";
+import { drawYetiCastle } from "./yetiCastleArt";
+import { carryingBlock, inClan, warlord, yetiCastle } from "../sim/yetiClan";
+import { clanArcher, clanMissiles } from "../sim/yetiArms";
+import { clanTier } from "../sim/yetiClan";
 import { grazedPatches } from "../sim/grazing";
 import { aflameNow, coneUnder, inTub, isRidingLava, lavaBalls, lavaSplashes, lavaStatues, lavaTub, THROW, type Statue } from "../sim/lavaFolk";
-import { drawLavaTub, paintLava } from "./lavaArt";
+import { drawLavaThrone, drawLavaTub, lavaSpear, paintLava } from "./lavaArt";
+import { lavaCastles, lavaKingdoms, pieceBuilt } from "../sim/lavaKingdom";
+import { kingPose, kingSeated, kneelOf, lavaArrows, throneDais } from "../sim/lavaKing";
+import { warArrows, warPose } from "../sim/lavaWar";
+/** The Lava King's throne is drawn this much bigger, and lifts him this high when he sits on it (px). */
+const THRONE_SCALE = 1.25;
+const THRONE_SEAT = 34 * THRONE_SCALE + 14 - 6;
+import { drawLavaTower, drawLavaWall } from "./lavaCastleArt";
+import { drawIcicle, drawIcicleLance, drawStuckIcicle } from "./iceSiegeArt";
+import { iceSiege, icicleAt, icicles, stuckIcicles } from "../sim/iceSiege";
+import { shieldPose } from "../sim/lavaShield";
+import { STONE_HITS } from "../sim/stoneFolk";
+import { armorPose } from "../sim/lavaArmor";
+import { lavaSpouts, spoutGrowth, spoutLurker } from "../sim/lavaHome";
+import { postLurker, yetiPosts } from "../sim/yetiAmbush";
+import { drawLavaSpout, drawPostFrost, drawTreeLurker } from "./hideoutArt";
+import { coversVolcano, drawEyeTower, EYE_Y } from "./lavaEyeArt";
+import { lavaEyes } from "../sim/lavaEye";
+import { drawRealmPiece } from "./lavaRealmArt";
+import { DECK_E, DECK_N, DECK_S, DECK_W, drawBeacon, drawCatapult as drawLavaCatapult, drawDeckTile, drawHearth, drawLavaBoulder, drawLavaLance } from "./lavaRoadsArt";
+import { drawYetiTower } from "./yetiTowerArt";
+import { hornOf, lookoutLift, yetiTowers } from "../sim/yetiTowers";
+import { engineShotAgo, lavaHearths, lavaShots, lavaWorks, shotAt, stepsDone, stuckSpears, type Hearth, type LavaWork } from "../sim/lavaRoads";
+import { lavaRealms, realmBuilt, realmLevel } from "../sim/lavaRealm";
 import { drawNet, drawScorpionDen, drawYetiCave } from "./denArt";
 import { PeaksFx, drawHangTree } from "./snowArt";
 import { shieldView } from "../sim/dragonShield";
@@ -197,6 +230,27 @@ const K_DEN = 71;
 /** a Lava Monster that set solid: a stone statue on its lump of obsidian (lavaFolk.ts) */
 const K_STATUE = 72;
 const K_DAM = 73;
+const K_YCASTLE = 175;
+/** the Lava King's throne (lavaKingdom.ts) */
+const K_THRONE = 176;
+/** a tower or wall block of a Lava Castle (lavaKingdom.ts) */
+const K_LCASTLE = 177;
+/** the buildings inside a Lava Kingdom (lavaRealm.ts) */
+const K_LREALM = 178;
+/** an icicle lance in a Yeti ice siege (iceSiege.ts) */
+const K_ICELANCE = 179;
+/** a Lava Kingdom lava spout (sim/lavaHome.ts) */
+const K_SPOUT = 196;
+/** the frost round a Yeti ambush tree (sim/yetiAmbush.ts) */
+const K_YPOST = 197;
+/** the fire road (lavaRoads.ts): a lava bridge's deck tile, a fire beacon, a fire march's hearth */
+const K_LDECK = 180;
+const K_LBEACON = 181;
+const K_LHEARTH = 182;
+/** a Yeti clan lookout tower (yetiTowers.ts) */
+const K_YTOWER = 183;
+const K_REALM_MONUMENT = 198;
+const K_ORC_CAMP = 199;
 const K_LODGE = 74;
 const K_CARAVAN = 60;
 const K_GALLERY = 61;
@@ -250,6 +304,8 @@ export class Renderer {
   private healerDoors: { v: number; n: number; doors: { x: number; y: number }[] } = { v: -1, n: -1, doors: [] };
   /** shelter id -> people resting inside, counted once per frame */
   private insideCount = new Map<number, number>();
+  /** the Eye of the Volcano's gaze as drawn (eased round to where it looks: lavaEye.ts), per volcano */
+  private eyeLook = new Map<number, { a: number; t: number }>();
   private insideFrame = -1;
   /** mountain peaks to draw: where, how big, how snowy (0..1), a shape seed */
   private peaks: { x: number; y: number; s: number; snow: number; v: number; tint: PeakTint; wide: number }[] = [];
@@ -297,6 +353,12 @@ export class Renderer {
     c.fillRect(0, 0, s, s);
   });
   private pose: DinoPose = restPose();
+  /** the dinosaurs' bodies in motion: eased poses, real turns, ground-locked gait, follow-through (dinoMotion.ts) */
+  private motion = new DinoMotion();
+  /** where each dino drawn this frame ended up (its back: riders sit on it, this frame) */
+  private dinoFrames = new Map<number, { t: number; x: number; y: number; saddleX: number; saddleY: number; sx: number; pitch: number; ok: boolean; charging: boolean }>();
+  /** the frame of the dino being drawn right now (its gear is strapped to it) */
+  private lastFrame: DinoFrame | null = null;
   /** cosmetic gate swing per wall id (eases open / shut) */
   private swing = new Map<number, number>();
   /** fraction of the view that is water (for ambient audio) */
@@ -370,8 +432,9 @@ export class Renderer {
         // crest gets its big peaks below, so only a few small ones fill in between
         if (hash2(x, y, t.seed + 31) > (t.range[i] ? 0.07 : e > 0.8 ? 0.22 : 0.16)) continue;
         if (Math.hypot(x - 128, y - 20) < 4) continue;
-        const s = (0.7 + hash2(x, y, t.seed + 32) * 0.7) * (e > 0.8 ? 1 + (e - 0.8) * 3 : 1) * (e > 0.8 && !t.range[i] ? 1.45 : 1);
-        const snow = e > 0.84 ? 1 : e > 0.6 ? 0.55 + (e - 0.6) * 1.8 : y < 8 ? 0.5 : 0.3;
+        const s = (0.7 + hash2(x, y, t.seed + 32) * 0.7) * (e > 0.8 ? 1 + (e - 0.8) * 3 : 1) * (e > 0.8 && !t.range[i] ? 1.45 : 1)
+          * (t.region[i] === REGION.peaks && this.world.flags.has(EASTERN_REALMS_FLAG) && e > 0.9 ? 1.25 : 1);
+        const snow = t.region[i] === REGION.ash ? 0 : e > 0.84 ? 1 : e > 0.6 ? 0.55 + (e - 0.6) * 1.8 : y < 8 ? 0.5 : 0.3;
         this.peaks.push({ x: x * TILE + TILE / 2, y: y * TILE + TILE, s, snow: Math.min(1, snow), v: hash2(y, x, t.seed + 33), tint: this.peakTint(i), wide: 1 });
       }
     }
@@ -421,7 +484,8 @@ export class Renderer {
         if (ty < 1) continue;
         if (nearVolcano(tx, ty) || t.tiles[ty * MAP_W + tx] !== T.Mountain) continue;
         const h = hash2(tx, ty, t.seed + 53);
-        this.peaks.push({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE, s: (2.1 + h * 1.2) * scale, snow: 0.65 + h * 0.35, v: hash2(ty, tx, t.seed + 55), tint: this.peakTint(ty * MAP_W + tx), wide: 0.8 });
+        const ash = t.region[ty * MAP_W + tx] === REGION.ash;
+        this.peaks.push({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE, s: (2.1 + h * 1.2) * scale, snow: ash ? 0 : 0.65 + h * 0.35, v: hash2(ty, tx, t.seed + 55), tint: this.peakTint(ty * MAP_W + tx), wide: 0.8 });
       }
     }
   }
@@ -429,6 +493,7 @@ export class Renderer {
   /** The stone a peak is made of: a rocky range's own (mossy brown-grey, or Redrock's red), else grey. */
   private peakTint(i: number): PeakTint {
     const t = this.world.terrain;
+    if (t.region[i] === REGION.ash) return "basalt";
     const r = t.range[i] ? RANGES[t.range[i] - 1] : null;
     return !r || r.snowy ? "grey" : r.dry ? "red" : "moss";
   }
@@ -513,6 +578,7 @@ export class Renderer {
   render(cam: Camera, ov: Overlay, dt: number) {
     const t0 = performance.now();
     this.t += dt;
+    this.dinoFrames.clear();
     const w = this.world;
     const c = this.ctx;
     const z = cam.zoom;
@@ -640,7 +706,8 @@ export class Renderer {
       const b = col.buildings[i];
       if (b.kind === "path" || b.kind === "bridge" || b.kind === "pen" || b.kind === "trap" || ((b.kind === "seatRing" || b.kind === "dragonPit" || b.kind === "riderHall") && b.built >= 1)) continue;
       const by = b.lift ? b.lift.y + 4 : b.y;
-      if ((b.lift?.x ?? b.x) > x0 - 80 && (b.lift?.x ?? b.x) < x1 + 80 && by > y0 && by < y1 + 80) add(by - 1, K_BUILDING, i);
+      const big = b.kind === "pyramid" ? 240 : 0;
+      if ((b.lift?.x ?? b.x) > x0 - 80 - big && (b.lift?.x ?? b.x) < x1 + 80 + big && by > y0 && by < y1 + 80 + big * 1.6) add(by - 1, K_BUILDING, i);
     }
     for (let i = 0; i < col.scorpions.length; i++) {
       const s = col.scorpions[i];
@@ -698,6 +765,88 @@ export class Renderer {
     for (let i = 0; i < this.denList.length; i++) add(this.denList[i].y - (this.denList[i].kind === "yeti" ? 8 : 30), K_DEN, i);
     this.statueList = lavaStatues(w).filter((s) => s.x > x0 - 80 && s.x < x1 + 80 && s.y > y0 && s.y < y1 + 150);
     for (let i = 0; i < this.statueList.length; i++) add(this.statueList[i].y + 1, K_STATUE, i);
+    // the Yeti clan's castle on the high snowfield (yetiClan.ts)
+    const ycastle = yetiCastle(w);
+    if (ycastle && ycastle.x > x0 - 300 && ycastle.x < x1 + 300 && ycastle.y > y0 - 60 && ycastle.y < y1 + 520) add(ycastle.y, K_YCASTLE, 0);
+    // the Lava Kings' thrones (just behind where the king stands, so he's drawn in front of it)
+    lavaKingdoms(w).forEach((r, i) => {
+      if (r.throne.x > x0 - 240 && r.throne.x < x1 + 240 && r.throne.y > y0 - 20 && r.throne.y < y1 + 520) add(r.throne.y, K_THRONE, i);
+    });
+    // the Lava Kingdom's lava spouts (lavaHome.ts), and the frost at the foot of the Yetis' ambush trees (yetiAmbush.ts)
+    lavaSpouts(w).forEach((sp, i) => {
+      // (a giant grows as big as a volcano: wider margins so it never pops in at the edge)
+      if (sp.x > x0 - 480 && sp.x < x1 + 480 && sp.y > y0 - 80 && sp.y < y1 + 1300) add(sp.y, K_SPOUT, i);
+    });
+    yetiPosts(w).forEach((po, i) => {
+      if (po.x > x0 - 60 && po.x < x1 + 60 && po.y > y0 - 20 && po.y < y1 + 40) add(po.y - 6, K_YPOST, i);
+    });
+    // the Yetis' icicle lances, in an ice siege on the Lava Kingdom (iceSiege.ts)
+    iceSiege(w)?.lances.forEach((l, i) => {
+      if (l.x > x0 - 90 && l.x < x1 + 90 && l.y > y0 - 10 && l.y < y1 + 120) add(l.y, K_ICELANCE, i);
+    });
+    // the Lava Castles' towers + walls round their volcanoes (lavaKingdom.ts): each piece once it's started
+    lavaCastles(w).forEach((lc, ci) => {
+      for (let pi = 0; pi < lc.pieces.length; pi++) {
+        if (!(lc.prog[pi] > 0)) continue;
+        const p = lc.pieces[pi];
+        if (p.x > x0 - 80 && p.x < x1 + 80 && p.y > y0 - 10 && p.y < y1 + 150) add(p.y, K_LCASTLE, ci * 10000 + pi);
+      }
+    });
+    // the Lava Kingdoms' fire roads: lava bridges deck tile by deck tile (each just behind whatever stands on it),
+    // fire beacons on the snow, a fire march's hearth just in front of its bearers (lavaRoads.ts)
+    this.deckList.length = 0;
+    this.beaconList.length = 0;
+    for (const wk of lavaWorks(w)) {
+      if (wk.kind !== "bridge") {
+        if (wk.built > 0 && wk.x > x0 - 90 && wk.x < x1 + 90 && wk.y > y0 - 10 && wk.y < y1 + 120) {
+          add(wk.y, K_LBEACON, this.beaconList.length);
+          this.beaconList.push(wk);
+        }
+        continue;
+      }
+      if (wk.built <= 0 || wk.hp <= 0) continue;
+      const n = stepsDone(wk);
+      // (the step being poured shows too, molten, as far as it's got)
+      const part = wk.built * wk.steps.length - n;
+      const shown = Math.min(wk.steps.length, n + (part > 0.05 && n < wk.steps.length ? 1 : 0));
+      const deck = new Set<number>();
+      for (let k = 0; k < shown; k++) for (const i of wk.steps[k]) deck.add(i);
+      for (let k = 0; k < shown; k++) {
+        const heat = k < n ? Math.max(0, 1 - (n - k) / 2.5) * (wk.built < 1 ? 1 : 0) : 1;
+        for (const i of wk.steps[k]) {
+          const px = (i % MAP_W) * TILE;
+          const py = Math.floor(i / MAP_W) * TILE;
+          if (px < x0 - TILE || px > x1 || py < y0 - TILE || py > y1 + TILE) continue;
+          // (a railing on each side that faces open water; onto more deck or the bank it's open)
+          const wet = (j: number) => !deck.has(j) && j >= 0 && j < w.terrain.tiles.length && isWaterTile(w.terrain.tiles[j] as T);
+          const mask = (wet(i - MAP_W) ? DECK_N : 0) | (wet(i + 1) ? DECK_E : 0) | (wet(i + MAP_W) ? DECK_S : 0) | (wet(i - 1) ? DECK_W : 0);
+          add(py - 2, K_LDECK, this.deckList.length);
+          this.deckList.push({ wk, i, heat, mask, post: k % 3 === 1 });
+        }
+      }
+    }
+    // the Yeti clan's lookout towers (yetiTowers.ts)
+    yetiTowers(w).forEach((tw, i) => {
+      if (tw.built > 0 && tw.x > x0 - 120 && tw.x < x1 + 120 && tw.y > y0 - 10 && tw.y < y1 + 340) add(tw.y, K_YTOWER, i);
+    });
+    this.hearthList = lavaHearths(w).filter((h) => h.x > x0 - 60 && h.x < x1 + 60 && h.y > y0 - 10 && h.y < y1 + 90);
+    this.hearthList.forEach((h, i) => add(h.y + 3, K_LHEARTH, i));
+    realmMonuments(w).forEach((m, i) => {
+      if (m.x > x0 - 120 && m.x < x1 + 120 && m.y > y0 - 20 && m.y < y1 + 280) add(m.y, K_REALM_MONUMENT, i);
+    });
+    if (w.flags.has(EASTERN_REALMS_FLAG)) ORC_CAMPS.forEach((_, i) => {
+      const p = orcCamp(w, i);
+      if (p.x > x0 - 170 && p.x < x1 + 170 && p.y > y0 - 60 && p.y < y1 + 160) add(p.y + 45, K_ORC_CAMP, i);
+    });
+    // inside the Lava Kingdoms: forge, fire fountain, fire pillars, ember garden, temple, statue (lavaRealm.ts)
+    lavaRealms(w).forEach((lr, ri) => {
+      lr.pieces.forEach((p, pi) => {
+        // (an upgrade isn't drawn on its own: it makes its building grander)
+        if (p.kind === "upgrade") return;
+        if (realmBuilt(lr, pi) <= 0 && !(lr.lit && pi === lr.pieces.findIndex((_, j) => realmBuilt(lr, j) < 1))) return;
+        if (p.x > x0 - 140 && p.x < x1 + 140 && p.y > y0 - 10 && p.y < y1 + 240) add(p.y, K_LREALM, ri * 10000 + pi);
+      });
+    });
     // beaver dams across the small streams, and the lodge in each finished pond (beavers.ts)
     this.damList = beaverDams(w).filter((s) => s.sticks > 0 || s.done).filter((s) => s.px > x0 - 200 && s.px < x1 + 200 && s.py > y0 - 200 && s.py < y1 + 300);
     for (let i = 0; i < this.damList.length; i++) {
@@ -864,7 +1013,9 @@ export class Renderer {
     // both volcanoes (the first, and the far east's)
     for (let vi = 0; vi < 2; vi++) {
       const vo = vi ? w.volcano2 : w.volcano;
-      if (vo.x + 450 > x0 && vo.x - 450 < x1 && vo.y - 400 < y1 && vo.y + 200 > y0) add(vo.y + 150, K_VOLCANO, vi);
+      // (the Eye of the Volcano towers far up over it: lavaEye.ts)
+      const tall = lavaEyes(w).some((e) => e.vi === vi && e.built > 0) ? 900 : 0;
+      if (vo.x + 450 > x0 && vo.x - 450 < x1 && vo.y - 400 - tall < y1 && vo.y + 200 > y0) add(vo.y + 150, K_VOLCANO, vi);
     }
     for (let i = 0; i < this.peaks.length; i++) {
       const p = this.peaks[i];
@@ -895,7 +1046,7 @@ export class Renderer {
     }
     for (let i = 0; i < tribe.towers.length; i++) {
       const tw = tribe.towers[i];
-      if (tw.x > x0 && tw.x < x1 && tw.y > y0 && tw.y < y1 + 160) add(tw.y, K_TOWER, i);
+      if (tw.x > x0 - 60 && tw.x < x1 + 60 && tw.y > y0 && tw.y < y1 + 260) add(tw.y, K_TOWER, i);
     }
 
     // shadows first: cast away from the sun, long at dawn and dusk, faint and blue under the moon
@@ -1211,7 +1362,8 @@ export class Renderer {
           c.translate(b.x, b.y - b.z);
           const bc = w.rivals.clan(b.clan);
           // after dark, a Tree Person nobody has spotted is only a shadow with glinting eyes
-          if (b.tree) drawTreeFolk(c, b, this.t, b.tint ?? "#d94f2a", w.daylight < 0.3 && !((b.spotT ?? 0) > 0));
+          if (b.orc) drawOrc(c, b, this.t);
+          else if (b.tree) drawTreeFolk(c, b, this.t, b.tint ?? "#d94f2a", w.daylight < 0.3 && !((b.spotT ?? 0) > 0));
           // a Sand Person: faint out on the dunes until someone spots them
           else if (b.sand) drawSandFolk(c, b, this.t, b.tint ?? "#c0392b", !w.sandFolk.seen(w, b) ? 2 : isSandTile(w.terrain.tileAt(b.x, b.y)) ? 1 : 0);
           // a Snow Person in their furs
@@ -1256,12 +1408,146 @@ export class Renderer {
           c.restore();
           break;
         }
+        case K_LDECK: {
+          const d = this.deckList[it.i];
+          if (!d) break;
+          c.save();
+          c.translate((d.i % MAP_W) * TILE, Math.floor(d.i / MAP_W) * TILE);
+          drawDeckTile(c, TILE, d.mask, d.heat, 1 - d.wk.hp, this.t, d.i, d.post);
+          c.restore();
+          break;
+        }
+        case K_LBEACON: {
+          const wk = this.beaconList[it.i];
+          if (!wk) break;
+          c.save();
+          c.translate(wk.x, wk.y);
+          if (wk.kind === "beacon") drawBeacon(c, wk.built, wk.hp, this.t, wk.key[0], w.elapsed - wk.hitT);
+          else {
+            // a siege engine, turned toward the Yeti castle
+            const yc = yetiCastle(w);
+            const dir = yc && yc.x < wk.x ? -1 : 1;
+            // (great big siege engines)
+            c.scale(1.35, 1.35);
+            if (wk.kind === "catapult") drawLavaCatapult(c, wk.built, wk.hp, this.t, engineShotAgo(w, wk), w.elapsed - wk.hitT, dir);
+            else drawLavaLance(c, wk.built, wk.hp, this.t, engineShotAgo(w, wk), w.elapsed - wk.hitT, dir);
+          }
+          c.restore();
+          break;
+        }
+        case K_YTOWER: {
+          const tw = yetiTowers(w)[it.i];
+          if (!tw) break;
+          c.save();
+          c.translate(tw.x, tw.y);
+          drawYetiTower(c, tw.built, tw.hp, this.t, hornOf(w, tw), w.elapsed - tw.hitT, it.i);
+          c.restore();
+          break;
+        }
+        case K_LHEARTH: {
+          const h = this.hearthList[it.i];
+          if (!h) break;
+          c.save();
+          c.translate(h.x, h.y);
+          const b = h.carried ? w.dinoById(h.bearers[0]) : null;
+          drawHearth(c, this.t, h.carried, h.hp, b && b.dir < 0 ? -1 : 1);
+          c.restore();
+          break;
+        }
+        case K_LREALM: {
+          const lr = lavaRealms(w)[Math.floor(it.i / 10000)];
+          const pi = it.i % 10000;
+          const p = lr?.pieces[pi];
+          if (!lr || !p) break;
+          c.save();
+          c.translate(p.x, p.y);
+          drawRealmPiece(c, p.kind, realmBuilt(lr, pi), lr.lit, this.t, pi, realmLevel(lr, pi));
+          c.restore();
+          break;
+        }
+        case K_REALM_MONUMENT: {
+          const m = realmMonuments(w)[it.i];
+          if (m) drawRealmMonument(c, m, this.t);
+          break;
+        }
+        case K_ORC_CAMP: {
+          const p = orcCamp(w, it.i);
+          const n = w.rivals.brutes.filter((b) => b.orcPrison && Math.hypot(b.x - p.x, b.y - p.y) < 180).length;
+          drawOrcCamp(c, p.x, p.y, this.t, n);
+          break;
+        }
+        case K_LCASTLE: {
+          const lc = lavaCastles(w)[Math.floor(it.i / 10000)];
+          const pi = it.i % 10000;
+          const p = lc?.pieces[pi];
+          if (!lc || !p) break;
+          c.save();
+          c.translate(p.x, p.y);
+          if (p.kind === "tower") drawLavaTower(c, pieceBuilt(lc, pi), lc.lit, this.t, pi, w.elapsed - (lc.shot.get(pi) ?? -99));
+          else drawLavaWall(c, pieceBuilt(lc, pi), lc.lit, this.t, pi);
+          c.restore();
+          break;
+        }
+        case K_SPOUT: {
+          const sp = lavaSpouts(w)[it.i];
+          if (!sp) break;
+          c.save();
+          // it grows bigger and bigger, shudders, blows, and is small again (sim/lavaHome.ts spoutGrowth)
+          const gr = spoutGrowth(w, sp);
+          c.translate(sp.x + (gr.swell ? Math.sin(this.t * 60) * 2.5 * gr.swell : 0), sp.y);
+          c.scale(gr.scale, gr.scale);
+          drawLavaSpout(c, this.t, sp.vi * 7 + sp.i * 1.7, spoutLurker(w, sp), gr.swell, gr.blown, gr.giant ? 5 : 1);
+          c.restore();
+          break;
+        }
+        case K_YPOST: {
+          const po = yetiPosts(w)[it.i];
+          if (!po) break;
+          c.save();
+          c.translate(po.x, po.y);
+          drawPostFrost(c, this.t, po.i * 1.3);
+          c.restore();
+          break;
+        }
+        case K_ICELANCE: {
+          const l = iceSiege(w)?.lances[it.i];
+          if (!l) break;
+          c.save();
+          c.translate(l.x, l.y);
+          drawIcicleLance(c, l.dir, w.elapsed - l.shot, l.hp, this.t);
+          c.restore();
+          break;
+        }
+        case K_THRONE: {
+          const r = lavaKingdoms(w)[it.i];
+          if (!r) break;
+          c.save();
+          // (up on the fortress's top ledge under the Eye, once it stands: lavaKing.throneDais)
+          const dais = throneDais(w, r);
+          c.translate(r.throne.x + (dais?.dx ?? 0), r.throne.y - (dais?.lift ?? 0));
+          // (a grander throne now he sits on it)
+          c.scale(THRONE_SCALE, THRONE_SCALE);
+          drawLavaThrone(c, this.t);
+          c.restore();
+          break;
+        }
+        case K_YCASTLE: {
+          const yc = yetiCastle(w);
+          if (!yc) break;
+          c.save();
+          c.translate(yc.x, yc.y);
+          drawYetiCastle(c, yc.built, this.t, yc.empty, yc.gold, yc.training);
+          c.restore();
+          break;
+        }
         case K_DAM: {
           const s = this.damList[it.i];
           if (!s) break;
           c.save();
           c.translate(((s.tx0 + s.tx1 + 1) / 2) * TILE, s.ty * TILE + TILE / 2);
-          drawDam(c, (s.tx1 - s.tx0 + 1) * TILE + 22, s.done ? 1 : s.sticks / DAM_STICKS, this.t, z > 0.6);
+          // a raised dam is longer + taller (it holds back a bigger pond)
+          const up = Math.max(0, s.level - 1);
+          drawDam(c, (s.tx1 - s.tx0 + 1) * TILE + 22 + up * 14, s.done ? 1 + up * 0.3 + (s.raise / DAM_STICKS) * 0.3 : s.sticks / DAM_STICKS, this.t, z > 0.6);
           c.restore();
           break;
         }
@@ -1628,8 +1914,22 @@ export class Renderer {
           const vo = it.i ? w.volcano2 : w.volcano;
           c.save();
           c.translate(vo.x, vo.y);
-          drawVolcano(c, vo.glow, vo.phase === "erupt" || vo.phase === "ash", this.t);
-          if (vo.crack > 0.01) this.volcanoCracks(c, vo.crack);
+          // the Lava Kingdom's Eye of the Volcano: a fortress raised right round the cone, a tower into the
+          // sky, a great eye at the top looking about (sim/lavaEye.ts). Once it's risen past the crater, the
+          // volcano is inside it (not drawn)
+          const eye = lavaEyes(w).find((e) => e.vi === it.i);
+          if (!eye || !coversVolcano(eye.built)) {
+            drawVolcano(c, vo.glow, vo.phase === "erupt" || vo.phase === "ash", this.t);
+            if (vo.crack > 0.01) this.volcanoCracks(c, vo.crack);
+          }
+          if (eye && eye.built > 0) {
+            // (its gaze eases round to where it's looking)
+            const was = this.eyeLook.get(it.i) ?? { a: eye.look, t: this.t };
+            const dl = Math.atan2(Math.sin(eye.look - was.a), Math.cos(eye.look - was.a));
+            const look = was.a + dl * Math.min(1, Math.max(0, this.t - was.t) * 2.5);
+            this.eyeLook.set(it.i, { a: look, t: this.t });
+            drawEyeTower(c, eye.built, eye.lit, look, this.t, eye.erupting);
+          }
           c.restore();
           break;
         }
@@ -1740,7 +2040,7 @@ export class Renderer {
         case K_TOWER: {
           const tw = tribe.towers[it.i];
           const stoneKnown = w.camp.learned.has("stonewall");
-          this.stamp(c, "t" + tw.id, tw.id, `tower|${tw.stage}|${tw.stone ? 1 : 0}|${stoneKnown ? 1 : 0}`, tw.x, tw.y, (c) => drawTower2(c, tw.stage, tw.hp / towerMaxHp(tw), this.t, stoneKnown, !!tw.stone));
+          this.stamp(c, "t" + tw.id, tw.id, `tower|${tw.stage}|${tw.stone ? 1 : 0}|${tw.lava ? 1 : 0}|${stoneKnown ? 1 : 0}|${tw.watch ? 1 : 0}`, tw.x, tw.y, (c) => drawTower2(c, tw.stage, tw.hp / towerMaxHp(tw), this.t, stoneKnown, !!tw.stone, !!tw.lava, !!tw.watch));
           if (ov.inspect?.kind === "tower" && ov.inspect.id === tw.id) this.inspectRing(c, tw.x, tw.y - 4, 40);
           break;
         }
@@ -1818,6 +2118,127 @@ export class Renderer {
         c.fill();
         c.restore();
       }
+    }
+    // the Yeti clan's arrows + ballista bolts (yetiArms.ts)
+    for (const m of clanMissiles(w)) {
+      if (m.x < x0 - 60 || m.x > x1 + 60 || m.y - m.z < y0 - 60 || m.y - m.z > y1 + 60) continue;
+      const len = m.kind === "bolt" ? 30 : 16;
+      c.save();
+      c.translate(m.x, m.y - m.z);
+      c.rotate(m.ang);
+      c.strokeStyle = m.kind === "bolt" ? "#3a3026" : "#7a5a36";
+      c.lineWidth = m.kind === "bolt" ? 3 : 1.6;
+      c.beginPath();
+      c.moveTo(-len, 0);
+      c.lineTo(0, 0);
+      c.stroke();
+      c.fillStyle = m.kind === "bolt" ? "#c9d4de" : "#9aa3ad";
+      c.beginPath();
+      c.moveTo(4 + (m.kind === "bolt" ? 4 : 0), 0);
+      c.lineTo(-3, -2.6 - (m.kind === "bolt" ? 1.5 : 0));
+      c.lineTo(-3, 2.6 + (m.kind === "bolt" ? 1.5 : 0));
+      c.closePath();
+      c.fill();
+      c.fillStyle = "#1f3f7a";
+      c.fillRect(-len, -2, 5, 4);
+      c.restore();
+    }
+    // the Lava King's lava arrows (sim/lavaKing.ts): a dark shaft, a burning head, a short trail of fire
+    // (and the Lava Monsters' own, shot at the Yetis: sim/lavaWar.ts)
+    // the Lava Kingdom's siege engines: burning boulders + giant lava spears in flight, spears stuck where they fell
+    for (const f of lavaShots(w)) {
+      const p = shotAt(w, f);
+      if (p.x < x0 - 80 || p.x > x1 + 80 || p.y - p.z < y0 - 80 || p.y > y1 + 80) continue;
+      c.fillStyle = "rgba(0,0,0,0.22)";
+      c.beginPath();
+      c.ellipse(p.x, p.y, f.kind === "boulder" ? 16 : 34, f.kind === "boulder" ? 6 : 5, 0, 0, Math.PI * 2);
+      c.fill();
+      if (f.kind === "boulder") {
+        c.save();
+        c.translate(p.x, p.y - p.z);
+        drawLavaBoulder(c, 13, this.t);
+        c.restore();
+      } else lavaSpear(c, p.x, p.y - p.z, p.ang, 150, this.t);
+    }
+    for (const k of stuckSpears(w)) {
+      if (k.x < x0 - 100 || k.x > x1 + 100 || k.y < y0 - 100 || k.y > y1 + 60) continue;
+      const right = Math.cos(k.ang) >= 0;
+      // (driven into the ground at a slant, its tail up; it cools as it sits)
+      c.save();
+      c.globalAlpha = Math.max(0.2, 1 - (w.elapsed - k.t) / 10);
+      lavaSpear(c, k.x - (right ? 52 : -52), k.y - 46, right ? 0.72 : Math.PI - 0.72, 150, this.t);
+      c.restore();
+    }
+    for (const a of [...lavaArrows(w), ...warArrows(w)]) {
+      if (a.x < x0 - 40 || a.x > x1 + 40 || a.y < y0 - 40 || a.y > y1 + 40) continue;
+      const ay = a.y - a.z;
+      const ang = Math.atan2(a.vy - a.vz, a.vx);
+      if ("big" in a && a.big) {
+        // the king's big lava spear: the full burning spear in flight, and its shadow on the ground
+        c.fillStyle = "rgba(0,0,0,0.22)";
+        c.beginPath();
+        c.ellipse(a.x, a.y, 26, 4, Math.atan2(a.vy, a.vx) * 0.25, 0, Math.PI * 2);
+        c.fill();
+        lavaSpear(c, a.x, ay, ang, 84, this.t);
+        continue;
+      }
+      c.save();
+      c.translate(a.x, ay);
+      c.rotate(ang);
+      c.strokeStyle = "#2a1a16";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-16, 0);
+      c.lineTo(4, 0);
+      c.stroke();
+      const prevOp = c.globalCompositeOperation;
+      c.globalCompositeOperation = "lighter";
+      const tg = c.createLinearGradient(-30, 0, 8, 0);
+      tg.addColorStop(0, "rgba(255,90,20,0)");
+      tg.addColorStop(1, "rgba(255,170,60,0.8)");
+      c.fillStyle = tg;
+      c.fillRect(-30, -2, 34, 4);
+      const hg = c.createRadialGradient(6, 0, 0, 6, 0, 8);
+      hg.addColorStop(0, "rgba(255,246,190,1)");
+      hg.addColorStop(0.5, "rgba(255,150,40,0.8)");
+      hg.addColorStop(1, "rgba(255,80,20,0)");
+      c.fillStyle = hg;
+      c.beginPath();
+      c.arc(6, 0, 8, 0, Math.PI * 2);
+      c.fill();
+      c.globalCompositeOperation = prevOp;
+      c.restore();
+    }
+    // the Yetis' giant icicles (iceSiege.ts): stuck in the ground where they came down, and flying (a shadow below)
+    // a Yeti hiding up an ambush tree: just its eyes among the branches (yetiAmbush.ts)
+    for (const po of yetiPosts(w)) {
+      if (po.x < x0 - 60 || po.x > x1 + 60 || po.y < y0 - 20 || po.y > y1 + 200 || !postLurker(w, po)) continue;
+      const H = PLANT_H[po.tree.kind] * (0.35 + po.tree.size * 0.65);
+      c.save();
+      c.translate(po.tree.x, po.tree.y - H * 0.62);
+      drawTreeLurker(c, this.t, po.i * 1.9);
+      c.restore();
+    }
+    for (const st of stuckIcicles(w)) {
+      if (st.x < x0 - 60 || st.x > x1 + 60 || st.y < y0 - 60 || st.y > y1 + 80) continue;
+      c.save();
+      c.translate(st.x, st.y);
+      drawStuckIcicle(c, st.ang, Math.max(0, (st.t - st.life * 0.6) / (st.life * 0.4)), this.t);
+      c.restore();
+    }
+    for (const f of icicles(w)) {
+      const p = icicleAt(f);
+      if (p.x < x0 - 120 || p.x > x1 + 120 || p.y - p.z < y0 - 120 || p.y > y1 + 120) continue;
+      c.fillStyle = "rgba(20,30,45,0.25)";
+      c.beginPath();
+      c.ellipse(p.x, p.y, 26, 5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.save();
+      c.translate(p.x, p.y - p.z);
+      c.rotate(p.ang);
+      c.translate(-60, 0);
+      drawIcicle(c, 96, this.t + f.x0 * 0.01);
+      c.restore();
     }
     // the Lava Monsters' lava balls (lavaFolk.ts): a shadow on the ground, a glowing ball in the air
     for (const b of lavaBalls(w)) {
@@ -1981,9 +2402,17 @@ export class Renderer {
       c.restore();
     }
       const picked = ov.selection.includes(h.id);
-      if (picked || h.id === ov.followId) selectRing(c, h.x, h.y - h.z + 1, 12, 5, this.t + h.id, picked ? "#ffd650" : "#ffffff", picked);
+      // riding: sit on the back the mount's painter drew this frame (it bobs, leans and turns with the animal)
+      const seat = this.seatOf(h);
+      const px = seat ? seat.x : h.x;
+      const py = seat ? seat.y : h.y - h.z;
+      if (picked || h.id === ov.followId) selectRing(c, px, py + 1, 12, 5, this.t + h.id, picked ? "#ffd650" : "#ffffff", picked);
       c.save();
-      c.translate(h.x, h.y - h.z);
+      c.translate(px, py);
+      if (seat) {
+        if (seat.rot) c.rotate(seat.rot);
+        c.scale((seat.flip ? -1 : 1) * seat.narrow, 1);
+      }
       // hung up by a Yeti: a rope from the bough to their feet, dangling head-down (snowBeasts.ts)
       if (h.hung) {
         const sw = Math.sin(this.t * 1.6 + h.id) * 0.1;
@@ -2146,6 +2575,24 @@ export class Renderer {
     c.restore();
   }
 
+  /**
+   * Where a rider sits right now: on top of the back their mount was drawn with this frame (so they ride every
+   * bob, lean and turn), passengers fore + aft of them, leaning into a charge or a fight. Null when the mount
+   * wasn't drawn in full this frame (then the sim's saddle height stands).
+   */
+  private seatOf(h: Human) {
+    if (!h.riding || h.aloft) return null;
+    const f = this.dinoFrames.get(h.riding);
+    if (!f || f.t !== this.t || !f.ok) return null;
+    const mount = this.world.dinoById(h.riding);
+    if (!mount) return null;
+    const vis = f.sx < 0 ? -1 : 1;
+    const narrow = Math.max(0.35, Math.abs(f.sx));
+    const off = (h.x - mount.x) * mount.dir * vis * narrow;
+    const fight = mount.state === "war" || mount.state === "chase";
+    return { x: f.x + f.saddleX + off, y: f.y + f.saddleY + 1, rot: vis * (f.pitch * 0.8 + (fight ? 0.1 : 0) + (f.charging ? 0.05 : 0)), flip: vis !== h.dir, narrow };
+  }
+
   hidden(h: Human) {
     if (h.state !== "hide" && h.state !== "sleep" && h.state !== "rest") return false;
     const w = this.world;
@@ -2179,6 +2626,240 @@ export class Renderer {
 
   /* ----------------------------- dinos ----------------------------- */
 
+  /** A clan Yeti's war gear (yetiClan.ts), drawn over the body in the same frame as its scarf. */
+  private yetiGear(c: CanvasRenderingContext2D, dn: Dino, L: number, lord: boolean, block: boolean, archer: boolean, tier = 0) {
+    c.save();
+    if (dn.dir < 0) c.scale(-1, 1);
+    const ink = "rgba(25,30,40,0.85)";
+    // summer drill steps their kit up (yetiClan.ts tier): a blue war cloak, then ice-steel mail, then gold trim
+    if (tier >= 1) {
+      c.fillStyle = "#1f3f7a";
+      c.strokeStyle = ink;
+      c.lineWidth = Math.max(1, L * 0.01);
+      const sway = Math.sin(this.t * 3 + dn.id) * L * 0.015;
+      c.beginPath();
+      c.moveTo(-L * 0.12, -L * 0.68);
+      c.quadraticCurveTo(-L * 0.24, -L * 0.42, -L * 0.2 + sway, -L * 0.2);
+      c.lineTo(-L * 0.05 + sway, -L * 0.22);
+      c.quadraticCurveTo(-L * 0.06, -L * 0.45, L * 0.02, -L * 0.66);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      if (tier >= 3) {
+        c.strokeStyle = "#e2b234";
+        c.lineWidth = Math.max(1, L * 0.012);
+        c.beginPath();
+        c.moveTo(-L * 0.2 + sway, -L * 0.2);
+        c.lineTo(-L * 0.05 + sway, -L * 0.22);
+        c.stroke();
+      }
+    }
+    if (tier >= 2) {
+      // a tabard of ice-steel mail over the chest
+      c.fillStyle = "rgba(150,170,190,0.85)";
+      c.beginPath();
+      c.moveTo(-L * 0.06, -L * 0.64);
+      c.lineTo(L * 0.13, -L * 0.62);
+      c.lineTo(L * 0.12, -L * 0.36);
+      c.lineTo(-L * 0.05, -L * 0.36);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(60,75,95,0.6)";
+      c.lineWidth = Math.max(0.6, L * 0.006);
+      c.beginPath();
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+        const x = -L * 0.04 + k * L * 0.045 + (r % 2) * L * 0.02;
+        const y = -L * 0.6 + r * L * 0.06;
+        c.moveTo(x + L * 0.018, y);
+        c.arc(x, y, L * 0.018, 0, Math.PI);
+      }
+      c.stroke();
+      if (tier >= 3) {
+        c.strokeStyle = "#e2b234";
+        c.lineWidth = Math.max(1, L * 0.014);
+        c.strokeRect(-L * 0.06, -L * 0.64, L * 0.19, L * 0.28);
+      }
+    }
+    if (!block) {
+      if (archer) {
+        // a quiver of long arrows on its back, and a great bow in hand (drawn, when it shoots)
+        c.fillStyle = "#5a3d24";
+        c.strokeStyle = ink;
+        c.lineWidth = Math.max(1, L * 0.012);
+        c.save();
+        c.translate(-L * 0.13, -L * 0.62);
+        c.rotate(-0.35);
+        c.fillRect(-L * 0.035, -L * 0.2, L * 0.07, L * 0.24);
+        c.strokeRect(-L * 0.035, -L * 0.2, L * 0.07, L * 0.24);
+        c.strokeStyle = "#e9e2cc";
+        c.beginPath();
+        for (const ax of [-0.02, 0, 0.02]) {
+          c.moveTo(L * ax, -L * 0.2);
+          c.lineTo(L * ax, -L * 0.29);
+        }
+        c.stroke();
+        c.restore();
+        const pull = Math.min(1, (dn.strike ?? 0) * 1.4);
+        const bx = L * 0.24 + pull * L * 0.04;
+        const by = -L * 0.52 - pull * L * 0.08;
+        c.strokeStyle = "#6b4423";
+        c.lineWidth = Math.max(1.6, L * 0.022);
+        c.beginPath();
+        c.moveTo(bx - L * 0.02, by - L * 0.26);
+        c.quadraticCurveTo(bx + L * 0.13, by, bx - L * 0.02, by + L * 0.26);
+        c.stroke();
+        c.strokeStyle = "rgba(240,240,230,0.9)";
+        c.lineWidth = Math.max(0.7, L * 0.006);
+        c.beginPath();
+        c.moveTo(bx - L * 0.02, by - L * 0.26);
+        c.lineTo(bx - L * 0.02 - pull * L * 0.12, by);
+        c.lineTo(bx - L * 0.02, by + L * 0.26);
+        c.stroke();
+        if (pull > 0.2) {
+          c.strokeStyle = "#d9cfb4";
+          c.lineWidth = Math.max(1, L * 0.01);
+          c.beginPath();
+          c.moveTo(bx - L * 0.02 - pull * L * 0.12, by);
+          c.lineTo(bx + L * 0.2, by - L * 0.02);
+          c.stroke();
+        }
+      } else {
+        // a great spear: a long shaft, a leaf-shaped head of flaked stone edged with ice
+        const tilt = (dn.strike ?? 0) > 0.3 ? 0.9 : 0.12;
+        c.save();
+        c.translate(L * 0.2, -L * 0.42);
+        c.rotate(tilt);
+        c.strokeStyle = "#5a3d24";
+        c.lineWidth = Math.max(1.6, L * 0.024);
+        c.beginPath();
+        c.moveTo(0, L * 0.34);
+        c.lineTo(0, -L * 0.72);
+        c.stroke();
+        c.fillStyle = "#7d8288";
+        c.strokeStyle = ink;
+        c.lineWidth = Math.max(0.8, L * 0.01);
+        c.beginPath();
+        c.moveTo(0, -L * 0.98);
+        c.quadraticCurveTo(L * 0.07, -L * 0.82, 0, -L * 0.7);
+        c.quadraticCurveTo(-L * 0.07, -L * 0.82, 0, -L * 0.98);
+        c.fill();
+        c.stroke();
+        c.strokeStyle = "rgba(200,240,255,0.95)";
+        c.beginPath();
+        c.moveTo(0, -L * 0.97);
+        c.quadraticCurveTo(L * 0.055, -L * 0.82, 0, -L * 0.72);
+        c.stroke();
+        // a blue binding at the neck
+        c.fillStyle = "#1f3f7a";
+        c.fillRect(-L * 0.02, -L * 0.72, L * 0.04, L * 0.05);
+        c.restore();
+      }
+    }
+    c.lineWidth = Math.max(1, L * 0.012);
+    // shoulder plates: dark iron rimmed with ice
+    for (const [sx, sc] of [[-L * 0.1, 0.85], [L * 0.12, 1]] as const) {
+      c.fillStyle = "#4b5566";
+      c.strokeStyle = ink;
+      c.beginPath();
+      c.ellipse(sx, -L * 0.66, L * 0.085 * sc, L * 0.05 * sc, sx < 0 ? -0.3 : 0.3, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.strokeStyle = "rgba(190,235,255,0.9)";
+      c.beginPath();
+      c.ellipse(sx, -L * 0.66, L * 0.085 * sc, L * 0.05 * sc, sx < 0 ? -0.3 : 0.3, Math.PI * 1.1, -0.1);
+      c.stroke();
+    }
+    // a breastplate strap
+    c.strokeStyle = "#3a3026";
+    c.lineWidth = Math.max(1.2, L * 0.02);
+    c.beginPath();
+    c.moveTo(-L * 0.1, -L * 0.64);
+    c.lineTo(L * 0.12, -L * 0.36);
+    c.stroke();
+    // the helm over the furry dome
+    const hx = L * 0.05;
+    const hy = -L * 0.84;
+    c.fillStyle = lord || tier >= 3 ? "#b8952f" : tier >= 2 ? "#8ea3b8" : tier >= 1 ? "#6f8096" : "#5a6474";
+    c.strokeStyle = ink;
+    c.lineWidth = Math.max(1, L * 0.012);
+    c.beginPath();
+    c.ellipse(hx, hy, L * 0.105, L * 0.075, 0, Math.PI, 0);
+    c.lineTo(hx + L * 0.11, hy + L * 0.015);
+    c.lineTo(hx - L * 0.11, hy + L * 0.015);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    // a nose guard
+    c.fillStyle = lord ? "#a8963f" : "#6d7889";
+    c.fillRect(hx + L * 0.03, hy - L * 0.01, L * 0.02, L * 0.07);
+    if (lord) {
+      // the warlord's horns + a crown of ice spikes
+      c.fillStyle = "#ece3cc";
+      for (const s of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(hx + s * L * 0.08, hy - L * 0.02);
+        c.quadraticCurveTo(hx + s * L * 0.2, hy - L * 0.06, hx + s * L * 0.17, hy - L * 0.17);
+        c.quadraticCurveTo(hx + s * L * 0.13, hy - L * 0.07, hx + s * L * 0.05, hy - L * 0.05);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      }
+      c.fillStyle = "rgba(200,240,255,0.95)";
+      c.beginPath();
+      for (let i = -2; i <= 2; i++) {
+        c.moveTo(hx + i * L * 0.03 - L * 0.012, hy - L * 0.065);
+        c.lineTo(hx + i * L * 0.03, hy - L * (0.1 + (2 - Math.abs(i)) * 0.02));
+        c.lineTo(hx + i * L * 0.03 + L * 0.012, hy - L * 0.065);
+      }
+      c.fill();
+      // the war banner on its back
+      c.strokeStyle = "#3a3026";
+      c.lineWidth = Math.max(1.2, L * 0.016);
+      c.beginPath();
+      c.moveTo(-L * 0.12, -L * 0.3);
+      c.lineTo(-L * 0.16, -L * 1.25);
+      c.stroke();
+      const wave = Math.sin(this.t * 3 + dn.id) * L * 0.02;
+      c.fillStyle = "#1f3f7a";
+      c.beginPath();
+      c.moveTo(-L * 0.16, -L * 1.25);
+      c.lineTo(-L * 0.42, -L * 1.2 + wave);
+      c.lineTo(-L * 0.36, -L * 1.08 + wave);
+      c.lineTo(-L * 0.42, -L * 0.96 + wave);
+      c.lineTo(-L * 0.15, -L * 1.0);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(235,245,255,0.95)";
+      c.lineWidth = Math.max(1, L * 0.01);
+      c.beginPath();
+      c.moveTo(-L * 0.3, -L * 1.16 + wave);
+      c.lineTo(-L * 0.24, -L * 1.06 + wave);
+      c.moveTo(-L * 0.24, -L * 1.16 + wave);
+      c.lineTo(-L * 0.3, -L * 1.06 + wave);
+      c.stroke();
+    }
+    if (block) {
+      // a block of mountain stone, capped with snow, held up over its head
+      const bx = L * 0.06;
+      const by = -L * 1.08;
+      c.fillStyle = "#8d9298";
+      c.strokeStyle = ink;
+      c.fillRect(bx - L * 0.13, by - L * 0.08, L * 0.26, L * 0.14);
+      c.strokeRect(bx - L * 0.13, by - L * 0.08, L * 0.26, L * 0.14);
+      c.fillStyle = "#f4f8fc";
+      c.fillRect(bx - L * 0.13, by - L * 0.1, L * 0.26, L * 0.035);
+      // its big dark hands gripping the ends
+      c.fillStyle = "#3b3a3f";
+      for (const s of [-1, 1]) {
+        c.beginPath();
+        c.ellipse(bx + s * L * 0.13, by, L * 0.04, L * 0.035, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+
   poseFor(dn: Dino): DinoPose {
     const p = this.pose;
     const def = sp(dn.species);
@@ -2194,6 +2875,8 @@ export class Renderer {
     p.mouth = st === "roar" ? Math.min(1, dn.stateT * 4) : st === "eat" ? (Math.sin(this.t * 10 + dn.id) + 1) * 0.3 : st === "chase" || st === "annoyed" ? 0.6 : st === "lookUp" ? 0.4 : 0;
     // a Dinosaur Scorpion's claws + tail strike follow its attack timer
     if (dn.species === "dinoScorpion") p.mouth = Math.max(st === "chase" ? 0.15 : 0, dn.strike ?? 0);
+    // a clan Yeti carrying a quarried block holds its arms up over its head (yetiClan.ts)
+    if (dn.species === "yeti" && carryingBlock(dn)) p.mouth = Math.max(p.mouth, 0.45);
     p.lie = st === "sleep" ? Math.min(1, dn.stateT) : st === "wallow" ? 0.9 : st === "faint" ? 1 : 0;
     p.flip = st === "knocked" ? Math.min(1, (dn.stateT + 2) * 3) * (dn.stateT > 1.6 ? Math.max(0, (2 - dn.stateT) / 0.4) : 1) : st === "wallow" ? Math.abs(Math.sin(dn.stateT * 1.5)) * 0.9 : 0;
     p.eyesClosed = st === "sleep" || st === "faint" || (Math.sin(this.t * 0.7 + dn.id * 3) > 0.985);
@@ -2219,7 +2902,48 @@ export class Renderer {
       p.wind = dn.lavaWind ? Math.min(1, dn.lavaWind / THROW.wind) : 0;
       p.joy = riding || (dn.lavaJoy ?? 0) > 0 ? 1 : 0;
       p.stone = false;
+      p.crown = dn.lavaKing ? 1 : 0;
+      // the king: his flame sword + bow, sat up on his throne; a subject kneeling to him (sim/lavaKing.ts)
+      const kp = dn.lavaKing ? kingPose(dn) : null;
+      p.sword = !!kp;
+      p.swing = kp?.swing;
+      p.point = kp?.point;
+      p.draw = kp?.draw;
+      p.heave = kp?.heave;
+      p.raise = kp?.raise;
+      p.seat = kp && kingSeated(this.world, dn) ? THRONE_SEAT : 0;
+      p.kneel = kp ? 0 : kneelOf(this.world, dn);
+      // (a king doesn't jump about: he raises his sword instead)
+      if (kp) p.joy = 0;
+      // at war with the Yetis: a lava bow or a burning lava spear (sim/lavaWar.ts)
+      const wp = kp ? null : warPose(dn);
+      p.arms = wp?.arm;
+      p.thrust = wp?.thrust;
+      if (wp?.arm === "bow") p.draw = wp.draw;
+      // a lava-stone shield on its arm (sim/lavaShield.ts)
+      const sh = kp ? null : shieldPose(this.world, dn);
+      p.shield = sh?.left;
+      p.shieldHit = sh?.hit;
+      // its lava suit + helmet (sim/lavaArmor.ts)
+      const ar = armorPose(this.world, dn);
+      p.suit = ar.suit;
+      p.helm = ar.helm;
+      p.armorHit = ar.hit;
     } else {
+      p.arms = undefined;
+      p.thrust = undefined;
+      p.shield = undefined;
+      p.suit = undefined;
+      p.helm = undefined;
+      p.shieldHit = undefined;
+      p.crown = undefined;
+      p.sword = undefined;
+      p.seat = undefined;
+      p.swing = undefined;
+      p.point = undefined;
+      p.draw = undefined;
+      p.raise = undefined;
+      p.kneel = undefined;
       p.heat = undefined;
       p.sink = undefined;
       p.wind = undefined;
@@ -2238,8 +2962,45 @@ export class Renderer {
         p.hold = beaverHolding(dn) ?? undefined;
         p.mouth = Math.max(p.mouth, dn.strike ?? 0);
       }
+      // a Stone Person: living grey rock, cracking as it's hit, a rock fist out to punch (sim/stoneFolk.ts)
+      if (dn.species === "stoneFolk") {
+        p.stone = true;
+        p.heat = 0;
+        p.golem = 1 - Math.max(0, Math.min(1, (dn.stoneHits ?? STONE_HITS) / STONE_HITS));
+        p.punch = dn.strike ?? 0;
+      } else {
+        p.golem = undefined;
+        p.punch = undefined;
+      }
     }
     return p;
+  }
+
+  /**
+   * This individual's hide + how its body moves this frame: its scars (age, rank, war), fresh wounds, the wet of
+   * rain or a swim, desert dust, snow settled on a still back; then the raw state pose eased through its mass
+   * (dinoMotion.ts). Returns the motion record (footfalls, impacts) for the effects.
+   */
+  private bodyFor(dn: Dino, def: SpeciesDef, L: number, p: DinoPose): Motion {
+    const w = this.world;
+    p.seed = dn.id;
+    p.scars = Math.min(3, dn.tier + (dn.age > 1500 ? 1 : 0) + ((dn.warTraining ?? 0) >= 0.35 ? 1 : 0) + (def.diet !== "herbivore" && def.size >= 90 && dn.age > 600 ? 1 : 0));
+    p.wound = dn.health < 0.5 && dn.health > 0 ? (0.5 - dn.health) * 2 : 0;
+    const tile = w.terrain.tileAt(dn.x, dn.y);
+    const rain = w.weather.rain * (1 - w.weather.snow);
+    // (wading the swamp, the river or the shallows leaves a hide slick and dark)
+    const marsh = tile === T.Swamp || tile === T.Mud || tile === T.River || tile === T.Shallow ? 0.45 : 0;
+    p.wet = Math.min(1, Math.max(dn.wet * 0.9, rain * 0.75, marsh, def.move === "swim" ? 0.7 : 0, dn.species === "spino" ? 0.25 : 0));
+    p.dust = isSandTile(tile) && rain < 0.2 && def.move === "walk" ? 0.8 : 0;
+    const still = dn.state === "sleep" || dn.state === "idle" || dn.state === "shelter" || dn.state === "eat";
+    p.snowy = still && w.weather.snow > 0.3 ? Math.min(1, w.snow.at(dn.x, dn.y) * 1.4) * Math.min(1, w.weather.snow * 1.5) : 0;
+    // how close it is to whatever it's chasing / fighting (the jaws open as it closes)
+    let near = Infinity;
+    if (dn.targetId && (dn.state === "chase" || dn.state === "tussle" || dn.state === "defend" || dn.state === "war")) {
+      const o = w.creatureById(dn.targetId);
+      if (o) near = Math.hypot(o.x - dn.x, o.y - dn.y);
+    }
+    return this.motion.animate(dn, def, L, p, this.t, near);
   }
 
   private looks = new Map<string, SpeciesDef>();
@@ -2312,6 +3073,10 @@ export class Renderer {
   private denList: Den[] = [];
   private statueList: readonly Statue[] = [];
   private damList: DamSite[] = [];
+  /** the fire road's deck tiles + beacons + hearths in view this frame */
+  private deckList: { wk: LavaWork; i: number; heat: number; mask: number; post: boolean }[] = [];
+  private beaconList: LavaWork[] = [];
+  private hearthList: Hearth[] = [];
   private statuePose: DinoPose = { ...restPose(), stone: true, heat: 0 };
   private seaSigns: { s: SeaSign; color: string }[] = [];
 
@@ -2465,7 +3230,7 @@ export class Renderer {
    * hidden ambushers) so their silhouette still reads.
    */
   private tinyFolk(c: CanvasRenderingContext2D, b: Brute, night: number) {
-    if (b.boat || b.mount || b.onDragon || b.hidden || b.look || b.weapon === "catapult" || b.z > 4) return false;
+      if (b.orc || b.boat || b.mount || b.onDragon || b.hidden || b.look || b.weapon === "catapult" || b.z > 4) return false;
     const w = this.world;
     const young = (b.age ?? 400) < 100;
     const s = young ? 0.65 : 1;
@@ -2473,7 +3238,10 @@ export class Renderer {
     let body = "#6e5f50";
     let head = "#a87552";
     let a = 1;
-    if (b.sand) {
+      if (b.orc) {
+        body = "#332c2c";
+        head = b.orc === "green" ? "#83944d" : "#a26b48";
+      } else if (b.sand) {
       body = "#d8bd8a";
       head = "#e9d8b2";
       if (!w.sandFolk.seen(w, b)) a = 0.3;
@@ -2561,15 +3329,27 @@ export class Renderer {
     c.fill();
   }
 
+  private kingDais(dn: Dino) {
+    const r = lavaKingdoms(this.world).find((k) => k.king === dn.id);
+    return r ? throneDais(this.world, r) : null;
+  }
+
   private drawDinoAt(c: CanvasRenderingContext2D, dn: Dino, ov: Overlay) {
     const def = this.lookFor(dn);
     const L = sizeOf(dn);
     const pose = this.poseFor(dn);
+    const mo = this.bodyFor(dn, def, L, pose);
+    const face = this.motion.dirOf(dn);
     c.save();
     let jx = 0;
     if (dn.state === "tussle") jx = Math.sin(this.t * 40 + dn.id) * 3;
     if (dn.state === "stuck") jx = Math.sin(this.t * 25) * 2;
-    c.translate(dn.x + jx, dn.y - dn.z);
+    // the Lava King on his throne: up on the fortress's top ledge with it (lavaKing.throneDais)
+    const dais = dn.lavaKing && kingSeated(this.world, dn) ? this.kingDais(dn) : null;
+    if (dais) jx += dais.dx;
+    // a Yeti lookout up on its tower's platform (yetiTowers.ts)
+    const perch = dn.species === "yeti" ? lookoutLift(this.world, dn) : 0;
+    c.translate(dn.x + jx, dn.y - dn.z - (dais?.lift ?? 0) - perch);
     // a snow animal lying still on the snow melts into it (snowBeasts.ts): faint until it moves (or you pick it)
     if (snowCamo(this.world, dn) && dn.id !== ov.selectedId && dn.id !== ov.followId) c.globalAlpha *= dn.state === "stalk" ? 0.42 : 0.6;
     const cruising = def.move === "swim" && dn.z < 2 && dn.state !== "stalk";
@@ -2586,6 +3366,15 @@ export class Renderer {
       c.globalAlpha = 1;
       c.globalCompositeOperation = "source-over";
     }
+    // grounded: a tight dark contact shadow right under the body, where the feet meet the ground
+    const walker = def.move === "walk" || (def.move === "fly" && dn.z < 2);
+    if (walker && dn.z < 3 && Q.shading) {
+      c.fillStyle = "rgba(14,10,6,0.2)";
+      c.beginPath();
+      c.ellipse(0, dn.z + 1, L * (def.plan === "sauropod" ? 0.3 : 0.24), L * 0.045, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    if (walker && Q.dinoDetail >= 2) this.dinoGroundFx(c, dn, def, L, mo, face);
     if (dn.raider) {
       // war paint: a pulsing aura under raiders, gold for evolved alphas
       const pulse = 0.55 + Math.sin(this.t * 6 + dn.id) * 0.2;
@@ -2595,7 +3384,10 @@ export class Renderer {
       c.ellipse(0, dn.z, L * 0.48, L * 0.16, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    drawDino(c, def, L, dn.dir, pose);
+    const fr = drawDino(c, def, L, face, pose);
+    this.lastFrame = fr;
+    this.dinoFrames.set(dn.id, { t: this.t, x: dn.x + jx, y: dn.y - dn.z, saddleX: fr.saddleX, saddleY: fr.saddleY, sx: fr.sx, pitch: fr.pitch, ok: fr.ok, charging: mo.v > def.run * 0.7 });
+    if (mo.impactT < 0.28 && Q.dinoDetail >= 2) this.impactFx(c, fr, L, mo.impactT);
     if (dn.species === "yeti" && dn.yetiScarf) {
       c.save();
       if (dn.dir < 0) c.scale(-1, 1);
@@ -2616,15 +3408,23 @@ export class Renderer {
       c.fill();
       c.restore();
     }
+    // the Yeti clan's war gear: an iron-and-ice helm + shoulder plates; the warlord's horned crown + banner; a quarried block overhead
+    if (dn.species === "yeti" && inClan(this.world, dn)) this.yetiGear(c, dn, L, warlord(this.world) === dn, carryingBlock(dn), clanArcher(this.world, dn), clanTier(this.world));
     // netted and bound by a capture party (zoo.ts)
     if (dn.netted) drawNet(c, L);
     if (cruising) this.swimWater(c, dn, L, true);
-    if (dn.clan) this.clanHarness(c, dn, L, def.move === "fly");
+    if (dn.clan) {
+      c.save();
+      this.onBack(c, dn, L, def.move === "fly" ? -L * 0.12 : -L * 0.42);
+      this.clanHarness(c, dn, L, def.move === "fly");
+      c.restore();
+    }
     if (dn.work?.partner && !isBaby(dn)) {
       // a Dino Rider team: a riding blanket + the team pennant on a pole at the back of the saddle
       const fly = def.move === "fly";
       const y = fly ? -L * 0.12 : -L * 0.42;
       c.save();
+      this.onBack(c, dn, L, y);
       c.scale(dn.dir, 1);
       c.fillStyle = "#3a6fb0";
       c.strokeStyle = "#e7d9b0";
@@ -2642,8 +3442,10 @@ export class Renderer {
     if (dn.work?.harness && !isBaby(dn)) {
       const work = dn.work;
       c.save();
+      // (the load rides the back the painter drew: it bobs with every step, leans with the body)
+      this.onBack(c, dn, L, -L * 0.4);
       c.scale(dn.dir, 1);
-      const sway = dn.state === "work" ? Math.sin(dn.anim * 5) * L * 0.012 : Math.sin(this.t * 1.7 + dn.id) * L * 0.006;
+      const sway = Math.sin(this.t * 1.7 + dn.id) * L * 0.004;
       const y = -L * 0.40 + sway;
       // Curved hide saddle, stitched edging and the two load-bearing straps.
       c.fillStyle = "#674733";
@@ -2651,33 +3453,21 @@ export class Renderer {
       c.lineWidth = Math.max(1.2, L * 0.015);
       c.beginPath(); c.moveTo(-L * 0.34, y + L * 0.05); c.quadraticCurveTo(0, y - L * 0.15, L * 0.32, y + L * 0.05); c.lineTo(L * 0.24, y + L * 0.13); c.quadraticCurveTo(0, y - L * 0.025, -L * 0.25, y + L * 0.13); c.closePath(); c.fill(); c.stroke();
       c.strokeStyle = "#3d281d"; c.lineWidth = Math.max(2, L * 0.033);
-      for (const x of [-0.22, 0.22]) { c.beginPath(); c.moveTo(L * x, y - L * 0.025); c.quadraticCurveTo(L * (x + 0.06), y + L * 0.31, L * x, y + L * 0.48); c.stroke(); }
+      // (girth straps run round the belly: as deep as this body really is)
+      const girth = this.lastFrame?.ok ? Math.min(L * 0.48, this.lastFrame.ry * 2.05) : L * 0.48;
+      const strap = () => { for (const x of [-0.22, 0.22]) { c.beginPath(); c.moveTo(L * x, y - L * 0.025); c.quadraticCurveTo(L * (x + 0.05), y + girth * 0.62, L * x * 0.88, y + girth); c.stroke(); } };
+      strap();
       c.strokeStyle = "#d8c293"; c.lineWidth = Math.max(1, L * 0.009);
-      for (const x of [-0.22, 0.22]) { c.beginPath(); c.moveTo(L * x, y - L * 0.025); c.quadraticCurveTo(L * (x + 0.06), y + L * 0.31, L * x, y + L * 0.48); c.stroke(); }
+      strap();
       if (work.harness > 1) { c.strokeStyle = "#859798"; c.lineWidth = Math.max(2, L * 0.025); c.beginPath(); c.moveTo(-L * 0.31, y + L * 0.035); c.lineTo(L * 0.31, y + L * 0.035); c.stroke(); }
-      if (work.cargo && work.cargoN > 0) {
-        const stone = ["stone", "shaped", "clay", "obsidian"].includes(work.cargo);
-        const metal = ["iron", "gold", "silver", "copper", "magnetite"].includes(work.cargo);
-        const wood = ["wood", "stick"].includes(work.cargo);
-        const color = stone ? "#a4a6a0" : metal ? work.cargo === "gold" ? "#e8c45d" : work.cargo === "silver" ? "#cdd8de" : "#9d6950" : wood ? "#ad7646" : "#b8a17c";
-        const stacks = Math.min(4, Math.max(1, Math.ceil(work.cargoN / Math.max(1, 60))));
-        for (let i = 0; i < stacks; i++) {
-          const x = (i - (stacks - 1) / 2) * L * 0.14;
-          const cy = y - L * (0.035 + (i % 2) * 0.06);
-          c.fillStyle = color; c.strokeStyle = "#473b31"; c.lineWidth = Math.max(1, L * 0.012);
-          c.beginPath();
-          if (wood) c.roundRect(x - L * 0.09, cy - L * 0.06, L * 0.18, L * 0.095, L * 0.025);
-          else c.roundRect(x - L * 0.072, cy - L * 0.085, L * 0.145, L * 0.13, L * 0.022);
-          c.fill(); c.stroke();
-          c.strokeStyle = "#dec99e"; c.beginPath(); c.moveTo(x, cy - L * 0.08); c.lineTo(x, cy + L * 0.04); c.stroke();
-        }
-      }
+      if (work.cargo && work.cargoN > 0) this.drawCargo(c, work.cargo, work.cargoN, L, y);
       c.restore();
     }
     if (dn.owner && (dn.warArmor ?? 0) > 0 && !isBaby(dn)) {
       // Layered hide and bone plates leave a strong spiked outline even at game zoom.
       const heavy = (dn.warArmor ?? 0) >= 2;
       c.save();
+      this.onBack(c, dn, L, -L * 0.43);
       c.scale(dn.dir, 1);
       c.lineWidth = Math.max(1.5, L * 0.024);
       for (let i = 0; i < 4; i++) {
@@ -2743,6 +3533,245 @@ export class Renderer {
       }
     }
     c.restore();
+  }
+
+  /**
+   * Move the canvas so gear drawn at the old fixed back height `ref` (facing via its own scale(dn.dir)) sits on the
+   * back the painter actually drew this frame: it rides the bob and the lean, turns with the body, sinks when it
+   * lies down, and is sized to the body (a raptor's saddle is narrower than a sauropod's).
+   */
+  private onBack(c: CanvasRenderingContext2D, dn: Dino, L: number, ref: number) {
+    const f = this.lastFrame;
+    if (!f || !f.ok) return;
+    const vis = f.sx < 0 ? -1 : 1;
+    c.translate(f.saddleX, f.saddleY);
+    if (f.pitch) c.rotate(f.pitch * vis * 0.8);
+    c.translate(0, -ref);
+    const fit = Math.max(0.7, Math.min(1.15, f.rx / (L * 0.27)));
+    c.scale(Math.abs(f.sx) * fit * (vis === dn.dir ? 1 : -1), 1);
+  }
+
+  /** Under a walking dino: dust + a ring where a heavy foot comes down, and a dust trail behind a charge. */
+  private dinoGroundFx(c: CanvasRenderingContext2D, dn: Dino, def: SpeciesDef, L: number, mo: Motion, face: 1 | -1) {
+    if (dn.z > 3) return;
+    const tile = this.world.terrain.tileAt(dn.x, dn.y);
+    const snowy = this.world.snow.at(dn.x, dn.y) > 0.35;
+    const dust = snowy ? "rgba(246,249,255," : isSandTile(tile) ? "rgba(222,196,140," : "rgba(170,146,108,";
+    const prev = c.globalAlpha;
+    if (mo.stepT < 0.45 && L > 70 && mo.v > 6) {
+      const k = mo.stepT / 0.45;
+      const heavy = Math.min(1, (L - 70) / 80);
+      const x = face * (mo.stepX + L * 0.03);
+      c.globalAlpha = prev * (1 - k);
+      c.strokeStyle = "rgba(60,46,30,0.35)";
+      c.lineWidth = Math.max(1, L * 0.007);
+      c.beginPath();
+      c.ellipse(x, 1, L * (0.04 + k * (0.08 + heavy * 0.08)), L * (0.012 + k * 0.03), 0, 0, Math.PI * 2);
+      c.stroke();
+      c.fillStyle = dust + (0.3 + heavy * 0.25).toFixed(2) + ")";
+      c.beginPath();
+      for (const s of [-1, 1]) {
+        const px = x + s * L * (0.03 + k * 0.06);
+        const py = -k * L * 0.04;
+        const r = L * (0.018 + k * 0.03) * (0.6 + heavy * 0.6);
+        c.moveTo(px + r, py);
+        c.arc(px, py, r, 0, Math.PI * 2);
+      }
+      c.fill();
+    }
+    // a charge: dust kicked up behind, and (for the big ones) the air streaking past
+    if (mo.v > def.run * 0.7 && L > 50 && (dn.state === "chase" || dn.state === "defend" || dn.state === "war" || dn.state === "flee" || dn.state === "raid")) {
+      c.globalAlpha = prev;
+      c.fillStyle = dust + "0.22)";
+      c.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const f = (this.t * 2.2 + i / 3 + dn.id * 0.13) % 1;
+        const px = -face * L * (0.3 + f * 0.35);
+        const py = -f * L * 0.06;
+        const r = L * (0.03 + f * 0.05);
+        c.moveTo(px + r, py);
+        c.arc(px, py, r, 0, Math.PI * 2);
+      }
+      c.fill();
+      if (L > 95 && dn.state !== "flee") {
+        c.strokeStyle = "rgba(255,255,255,0.22)";
+        c.lineWidth = Math.max(1, L * 0.006);
+        c.beginPath();
+        for (let i = 0; i < 3; i++) {
+          const y = -L * (0.2 + i * 0.1);
+          const off = ((this.t * 3 + i * 0.37) % 1) * L * 0.1;
+          c.moveTo(-face * (L * 0.45 + off), y);
+          c.lineTo(-face * (L * 0.72 + off), y);
+        }
+        c.stroke();
+      }
+    }
+    c.globalAlpha = prev;
+  }
+
+  /** A bite / horn / tail blow landing: a burst ring + spokes at the head. */
+  private impactFx(c: CanvasRenderingContext2D, fr: DinoFrame, L: number, t: number) {
+    const k = t / 0.28;
+    const r = L * (0.05 + k * 0.12);
+    c.save();
+    c.translate(fr.headX + (fr.sx > 0 ? 1 : -1) * L * 0.06, fr.headY);
+    c.globalAlpha *= 1 - k;
+    c.strokeStyle = "rgba(255,248,230,0.9)";
+    c.lineWidth = Math.max(1.2, L * 0.012) * (1 - k * 0.5);
+    c.beginPath();
+    c.ellipse(0, 0, r, r * 0.7, 0, 0, Math.PI * 2);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      c.moveTo(Math.cos(a) * r * 1.15, Math.sin(a) * r * 0.8);
+      c.lineTo(Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.1);
+    }
+    c.stroke();
+    c.restore();
+  }
+
+  /**
+   * A work dino's load, strapped on top of the harness at back height `y` (gear space: facing +x): lashed bundles
+   * of logs with their cut ends showing, dressed stone blocks under a rope net, iron-banded ore crates, sacks.
+   */
+  private drawCargo(c: CanvasRenderingContext2D, cargo: string, n: number, L: number, y: number) {
+    const stone = cargo === "stone" || cargo === "shaped" || cargo === "clay" || cargo === "obsidian" || cargo === "lavaStone";
+    const metal = cargo === "iron" || cargo === "gold" || cargo === "silver" || cargo === "copper" || cargo === "magnetite";
+    const wood = cargo === "wood" || cargo === "stick";
+    const stacks = Math.min(4, Math.max(1, Math.ceil(n / 60)));
+    const lw = Math.max(1, L * 0.011);
+    c.lineWidth = lw;
+    c.lineJoin = "round";
+    if (wood) {
+      // logs lying along the back, stacked in a pyramid, lashed twice
+      const logs = Math.min(6, 1 + stacks + (stacks > 2 ? 1 : 0));
+      const r = L * 0.036;
+      const len = L * 0.42;
+      let i = 0;
+      for (let row = 0; i < logs; row++) {
+        const inRow = Math.max(1, 3 - row);
+        for (let j = 0; j < inRow && i < logs; j++, i++) {
+          const ly = y - L * 0.02 - r - row * r * 1.7;
+          const lx = (j - (inRow - 1) / 2) * r * 0.35 + row * r * 0.2;
+          c.fillStyle = "#8a5a32";
+          c.strokeStyle = "#3d2a1a";
+          c.beginPath();
+          c.roundRect(lx - len / 2, ly - r, len, r * 2, r);
+          c.fill();
+          c.stroke();
+          // bark lines + the cut end (pale, with growth rings)
+          c.strokeStyle = "rgba(50,32,18,0.5)";
+          c.beginPath();
+          c.moveTo(lx - len * 0.4, ly - r * 0.3);
+          c.lineTo(lx + len * 0.1, ly - r * 0.35);
+          c.moveTo(lx - len * 0.1, ly + r * 0.35);
+          c.lineTo(lx + len * 0.35, ly + r * 0.3);
+          c.stroke();
+          c.fillStyle = "#dcae70";
+          c.strokeStyle = "#7a5230";
+          c.beginPath();
+          c.ellipse(lx + len / 2 - r * 0.3, ly, r * 0.55, r * 0.95, 0, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+          c.beginPath();
+          c.ellipse(lx + len / 2 - r * 0.3, ly, r * 0.25, r * 0.45, 0, 0, Math.PI * 2);
+          c.stroke();
+        }
+      }
+      c.strokeStyle = "#d8c293";
+      c.lineWidth = lw * 1.3;
+      c.beginPath();
+      for (const x of [-0.12, 0.12]) {
+        c.moveTo(L * x, y + L * 0.02);
+        c.lineTo(L * x, y - L * 0.02 - r * 2 * Math.min(3, stacks + 1) * 0.85);
+      }
+      c.stroke();
+      return;
+    }
+    if (stone || metal) {
+      const base = stone
+        ? cargo === "clay" ? "#b0643c" : cargo === "obsidian" ? "#2e2833" : cargo === "shaped" ? "#cbc4b2" : cargo === "lavaStone" ? "#4a3a36" : "#a4a6a0"
+        : cargo === "gold" ? "#e8c45d" : cargo === "silver" ? "#cdd8de" : cargo === "copper" ? "#c27a4a" : "#8d8a86";
+      for (let i = 0; i < stacks; i++) {
+        const x = (i - (stacks - 1) / 2) * L * 0.15;
+        const top = i % 2 ? 1 : 0;
+        const bw = L * 0.14;
+        const bh = L * (0.1 + top * 0.025);
+        const by = y - L * 0.015 - bh - top * L * 0.035;
+        if (stone) {
+          // a dressed block: lit top face, darker side, a chisel mark
+          c.fillStyle = base;
+          c.strokeStyle = "#3e3a35";
+          c.beginPath();
+          c.rect(x - bw / 2, by, bw, bh);
+          c.fill();
+          c.stroke();
+          c.fillStyle = "rgba(255,255,255,0.22)";
+          c.fillRect(x - bw / 2, by, bw, bh * 0.22);
+          c.fillStyle = "rgba(0,0,0,0.16)";
+          c.fillRect(x + bw * 0.22, by + bh * 0.22, bw * 0.28, bh * 0.78);
+        } else {
+          // a plank crate with iron bands, ore heaped on top
+          c.fillStyle = "#9a6a3e";
+          c.strokeStyle = "#3d2a1a";
+          c.beginPath();
+          c.rect(x - bw / 2, by, bw, bh);
+          c.fill();
+          c.stroke();
+          c.strokeStyle = "rgba(60,40,24,0.55)";
+          c.beginPath();
+          c.moveTo(x - bw / 2, by + bh * 0.5);
+          c.lineTo(x + bw / 2, by + bh * 0.5);
+          c.stroke();
+          c.strokeStyle = "#5f6468";
+          c.lineWidth = lw * 1.4;
+          c.beginPath();
+          c.moveTo(x - bw * 0.3, by);
+          c.lineTo(x - bw * 0.3, by + bh);
+          c.moveTo(x + bw * 0.3, by);
+          c.lineTo(x + bw * 0.3, by + bh);
+          c.stroke();
+          c.lineWidth = lw;
+          c.fillStyle = base;
+          c.strokeStyle = "rgba(30,26,22,0.6)";
+          c.beginPath();
+          for (let j = 0; j < 3; j++) {
+            const ox = x + (j - 1) * bw * 0.28;
+            const rr = bw * (0.15 + (j % 2) * 0.04);
+            c.moveTo(ox + rr, by);
+            c.arc(ox, by, rr, Math.PI, 0);
+          }
+          c.fill();
+          c.stroke();
+        }
+      }
+      // the rope net / lashing over the lot
+      c.strokeStyle = "#d8c293";
+      c.lineWidth = lw;
+      c.beginPath();
+      const span = (stacks * L * 0.15) / 2;
+      c.moveTo(-span, y - L * 0.02);
+      c.lineTo(span * 0.2, y - L * 0.16);
+      c.moveTo(span, y - L * 0.02);
+      c.lineTo(-span * 0.2, y - L * 0.16);
+      c.stroke();
+      return;
+    }
+    // anything else: tied sacks slung either side of the saddle
+    for (let i = 0; i < stacks; i++) {
+      const x = (i - (stacks - 1) / 2) * L * 0.14;
+      const sy = y - L * 0.06 - (i % 2) * L * 0.03;
+      c.fillStyle = "#b8a17c";
+      c.strokeStyle = "#5a4a34";
+      c.beginPath();
+      c.ellipse(x, sy, L * 0.065, L * 0.06, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.moveTo(x - L * 0.02, sy - L * 0.055);
+      c.lineTo(x, sy - L * 0.085);
+      c.lineTo(x + L * 0.02, sy - L * 0.055);
+      c.stroke();
+    }
   }
 
   /** Glowing fractures down the cone (MEGA eruption). */
@@ -3450,14 +4479,9 @@ export class Renderer {
         const v = v0 * 1.3 + (n - 0.5) * 0.5;
         if (v < 0.22) continue;
         const o = (py * w + px) * 4;
-        // cooling crust shows up as dark plates over the glow
-        const crust = v0 < 0.55 && n2 > 0.35 + v0 * 0.5;
+        // cooling lava dims to a dull red glow (still molten: it only turns to rock once it has cooled right off)
         let r: number, g: number, b: number;
-        if (crust) {
-          r = 58 + n2 * 30;
-          g = 34 + n2 * 14;
-          b = 28;
-        } else if (v > 1.2) {
+        if (v > 1.2) {
           // bright veins where the flow is hottest
           r = 255;
           g = 200 + Math.min(45, (v - 1.2) * 200);
@@ -3467,7 +4491,7 @@ export class Renderer {
           g = 95 + (v - 0.7) * 200;
           b = 25;
         } else {
-          r = 150 + (v - 0.22) * 200;
+          r = 150 + (v - 0.22) * 200 - (v0 < 0.55 ? n2 * 30 : 0);
           g = 32 + (v - 0.22) * 120;
           b = 20;
         }
@@ -3881,6 +4905,11 @@ export class Renderer {
     add(w.volcano2.x, w.volcano2.y - 150, 160 + w.volcano2.glow * 240, 0.38 + w.volcano2.glow * 0.48, 2);
     // the Lava Monsters glow like the lava they are
     for (const d of w.dinos) if (d.species === "lavaFolk" && !d.under) add(d.x, d.y - 26, (60 + 70 * (d.lavaHeat ?? 1)) * flick(d.id), 0.3 + 0.45 * (d.lavaHeat ?? 1), 2);
+    // the Eye of the Volcano, burning at the top of its tower (lavaEye.ts)
+    for (const e of lavaEyes(w)) {
+      const vo = e.vi ? w.volcano2 : w.volcano;
+      if (e.lit && e.built >= 0.9) add(vo.x, vo.y + EYE_Y, 520 * flick(e.vi + 7), 0.95, 2);
+    }
     for (const b of lavaBalls(w)) add(b.x, b.y - b.z, 80, 0.6, 2);
     const burning = aflameNow(w);
     if (burning) for (const e of Array.from(burning.keys())) if (e.aflame) add(e.x, e.y - 20, 90 * flick(e.x), 0.6, 2);
@@ -3900,7 +4929,7 @@ export class Renderer {
       for (const p of tr.pods) if (p.hp > 0 && (p.kind === "hut" || p.kind === "ritual")) add(p.x + (p.kind === "ritual" ? 9 : 2), p.y - p.h - 6, p.kind === "ritual" ? 70 : 55, 0.6 + Math.sin(t * 6 + p.x) * 0.06);
     }
     // crystals light up the night (brighter in storms)
-    if (w.civ.energy > 1) for (const b of w.colony.buildings) if ((b.built >= 1 || pyramidAwake(b)) && (b.kind === "energyTower" || b.kind === "chamber" || b.kind === "beamTower" || b.kind === "obelisk" || b.kind === "pyramid" || b.kind === "resShield" || b.kind === "pylon" || b.kind === "condenser" || b.kind === "dragonShield")) add(b.x, b.y - (b.kind === "pyramid" ? 120 : 50), b.kind === "pyramid" ? (pyramidCased(b) ? 340 : 260) : 95 + Math.sin(t * 2.2 + b.id) * 6, 0.55 + w.weather.storm * 0.3, 1);
+    if (w.civ.energy > 1) for (const b of w.colony.buildings) if ((b.built >= 1 || pyramidAwake(b)) && (b.kind === "energyTower" || b.kind === "chamber" || b.kind === "beamTower" || b.kind === "obelisk" || b.kind === "pyramid" || b.kind === "resShield" || b.kind === "pylon" || b.kind === "condenser" || b.kind === "dragonShield")) add(b.x, b.y - (b.kind === "pyramid" ? 250 : 50), b.kind === "pyramid" ? (pyramidCased(b) ? 420 : 330) : 95 + Math.sin(t * 2.2 + b.id) * 6, 0.55 + w.weather.storm * 0.3, 1);
     for (const s of w.colony.scorpions) if (s.drone && s.built >= 1) add(s.x, s.y - 30, 60, 0.5, 1);
     for (const h of w.humans) if (!h.under && h.state !== "sleep" && h.state !== "hide" && w.shifts.poweredOutfit(w, h)) add(h.x, h.y - h.z - 14, 135, 0.58, 1);
     if (w.civ.chamberX && w.civ.path !== "traditional") add(w.civ.chamberX, w.civ.chamberY - 14, 70, 0.6, 1);
@@ -4821,8 +5850,9 @@ export function paintPortrait(cv: HTMLCanvasElement, speciesId: Parameters<typeo
 }
 
 /** What a peak is made of (render: drawPeak). */
-type PeakTint = "grey" | "red" | "moss";
+type PeakTint = "grey" | "red" | "moss" | "basalt";
 const PEAK_STONE: Record<PeakTint, { dark: [string, string, string]; lit: [string, string, string] }> = {
+  basalt: { dark: ["#24212e", "#191923", "#29232b"], lit: ["#51444b", "#645358", "#786063"] },
   grey: { dark: ["#5b566a", "#514a4c", "#4a4138"], lit: ["#857a6b", "#a09686", "#b9b1a6"] },
   // the Redrock Range: red sandstone
   red: { dark: ["#6a3f35", "#5d3329", "#4e2b22"], lit: ["#a8643f", "#c27a4e", "#d99a6a"] },

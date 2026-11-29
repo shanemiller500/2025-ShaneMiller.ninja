@@ -89,6 +89,7 @@ export const NATURAL_FLORA = "naturalFlora1";
 /** Broad connected clearings and smaller groves, rather than uniform random confetti. */
 export function plantHabitat(w: World, tx: number, ty: number) {
   const i = ty * MAP_W + tx, t = w.terrain.tiles[i] as T;
+  if (w.terrain.region[i] === REGION.ash) return null;
   const m = mixFor(t, tx, ty, w.terrain.region[i]);
   if (!m) return null;
   const landmark = Math.hypot(tx - LM.feeding.x, ty - LM.feeding.y) < 9 || Math.hypot(tx - LM.glade.x, ty - LM.glade.y) < 4;

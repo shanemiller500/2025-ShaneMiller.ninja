@@ -7,7 +7,7 @@ import { CAMP_LEVELS, ROLES, TECH, TECH_ORDER } from "../data/facts";
 import { RES_INFO } from "../data/colony";
 import { GameIcon } from "./GameIcon";
 import { CRAFT_STEPS } from "../sim/camp";
-import { shelterDone, stagesOf } from "../sim/build";
+import { shelterDone, stagesOf, upgradeStatus, wallUpgradeHint } from "../sim/build";
 import type { Engine, Snapshot } from "../game/engine";
 import { TILE, type Danger, type HuntFormation, type Role, type TechId } from "../sim/types";
 import { FORMATIONS } from "../sim/chariots";
@@ -577,7 +577,8 @@ function DefendTab({ snap, engine }: { snap: Snapshot; engine: Engine }) {
           <span className="block text-[11px] font-medium text-white/60">{learned.has("stonewall") ? "2 stones per piece" : "Needs 🧱 Stone walls"}</span>
         </button>
       </div>
-      <UpgradeAllButton engine={engine} kind="walls" label="Upgrade all built walls" className="mt-2 w-full !rounded-2xl" />
+      <UpgradeAllButton engine={engine} kind="walls" label={`Upgrade all walls (${upgradeStatus(engine.world, "walls").available})`} emptyLabel="Upgrade all walls" className="mt-2 w-full !rounded-2xl" />
+      {wallUpgradeHint(engine.world) && <p className="mt-1 text-[11px] text-white/55">{wallUpgradeHint(engine.world)}</p>}
       <button type="button" disabled={!learned.has("spear")} onClick={() => engine.planSpikes()} className="mt-2 flex w-full items-center gap-2 rounded-2xl bg-white/10 p-2.5 text-left text-[13px] font-bold transition hover:bg-white/20 active:scale-95 disabled:opacity-40">
         <GameIcon id="spikes" size={26} />
         <span>

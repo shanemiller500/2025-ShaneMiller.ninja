@@ -1096,6 +1096,10 @@ function detailTile(ctx: CanvasRenderingContext2D, tile: T, px: number, py: numb
 /** Rocky mountain ranges' stone (terrain generation 5): warm brown-grey, the dry Redrock Range red sandstone. */
 const RANGE_STONE = { rock: [132, 112, 92], red: [168, 98, 66] } as const;
 function rangeRock(t: Terrain, i: number, k: T, r: number, g: number, b: number, amt: number): [number, number, number] {
+  if (t.region[i] === REGION.ash && k !== T.Deep && k !== T.Shallow && k !== T.River && k !== T.Cave) {
+    const warmth = k === T.Volcano ? 13 : 0;
+    return [50 + warmth + amt * 7, 45 + amt * 5, 53 + amt * 6];
+  }
   const ri = t.range[i];
   if (!ri || t.region[i] !== REGION.crags || (k !== T.Mountain && k !== T.Rock && k !== T.Cliff)) return [r, g, b];
   const dry = !!RANGES[ri - 1]?.dry;

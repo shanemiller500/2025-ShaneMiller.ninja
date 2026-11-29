@@ -93,7 +93,7 @@ function okBrute(b: Brute) {
   return b.hp > 0 && !b.snatched && !b.falling && !b.captive && b.z <= 20 && !b.boat && !b.onDragon;
 }
 function okDino(me: Dino, d: Dino) {
-  return d !== me && d.species !== me.species && d.species !== "lavaFolk" && !d.under && !d.caged && !d.netted && d.health > 0 && d.state !== "faint" && d.state !== "carried" && d.z < 8 && sp(d.species).move !== "fly";
+  return d !== me && d.species !== me.species && d.species !== "lavaFolk" && d.species !== "stoneFolk" && !d.under && !d.caged && !d.netted && d.health > 0 && d.state !== "faint" && d.state !== "carried" && d.z < 8 && sp(d.species).move !== "fly";
 }
 
 function foeById(w: World, me: Dino, id: number): Foe | null {
@@ -321,6 +321,37 @@ function bite(w: World, d: Dino, foe: Foe, k: RiverKind) {
     }
     if (!w.dinos.includes(o) || o.health <= 0) fed(w, d);
   }
+}
+
+/* ------------------------------ killing snakes ------------------------------ */
+
+/** An armed grown-up goes after any giant snake this close (px): well before it can strike (its ambush is 70). */
+export const SNAKE_KILL_R = 300;
+/** At most this many of ours on one snake (the rest get on with their work). */
+export const SNAKE_CREW = 3;
+
+/**
+ * Giant snakes are killers: none is let live near our people. The snake an armed grown-up at `h` should go
+ * and kill now (the nearest wild one in reach, not over a wall, with room on its crew), or null. One they're
+ * already after stays theirs while it's alive and anywhere near.
+ */
+export function snakeToKill(w: World, h: Human): Dino | null {
+  const hunting = (o: Human, id: number) => o.targetId === id && (o.state === "hunt" || o.state === "aim");
+  let best: Dino | null = null;
+  let bd = SNAKE_KILL_R * SNAKE_KILL_R;
+  w.creatureHash.each(h.x, h.y, SNAKE_KILL_R * 1.4, (e, d2) => {
+    if (e.kind !== "dino") return;
+    const d = e as Dino;
+    if (d.species !== "snake" || d.owner || d.under || d.caged || d.netted || d.health <= 0 || d.state === "carried") return;
+    const mine = hunting(h, d.id);
+    // (already on it: keep after it a little further than we'd start)
+    if (d2 >= (mine ? bd * 1.96 : bd)) return;
+    if (w.nav.wallBetween(d.x, d.y, h.x, h.y)) return;
+    if (!mine && w.humans.filter((o) => o !== h && !o.stranger && hunting(o, d.id)).length >= SNAKE_CREW) return;
+    bd = mine ? 0 : d2;
+    best = d;
+  });
+  return best;
 }
 
 /** It caught something: it stays put and eats for a while. */

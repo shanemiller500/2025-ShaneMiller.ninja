@@ -188,3 +188,49 @@ test('measuring lines while moving: green to a wall it lines up with, red when i
   const back = self.find((g) => g.x1 <= g.x0);
   assert.ok(back && back.ok && back.gap === 0, JSON.stringify(self));
 });
+
+test('Close the gaps: a ring with big holes and a broken piece is made whole (holes filled, runs linked, damage repaired), and the camp is sealed', () => {
+  const { w } = world(8801);
+  const { addHuman } = require(path.join(root, 'sim', 'humans.ts'));
+  const build = require(path.join(root, 'sim', 'build.ts'));
+  // (well south of the cave: no wall can go over its mouth)
+  const cx = Math.floor(w.camp.x / TILE), cy = Math.floor(w.camp.y / TILE) + 16;
+  const R = 8;
+  for (let y = cy - R - 3; y <= cy + R + 3; y++) for (let x = cx - R - 3; x <= cx + R + 3; x++) if (w.terrain.inBounds(x, y)) w.terrain.setTile(x, y, T.Grass);
+  w.nav.sync(w);
+  // a square ring, with a 5-tile hole on the south side and a 9-tile hole on the east
+  const placed = [];
+  for (let k = -R; k <= R; k++) {
+    const sides = [[cx + k, cy - R], [cx - R, cy + k]];
+    if (k < -2 || k > 2) sides.push([cx + k, cy + R]);
+    if (k < -4 || k > 4) sides.push([cx + R, cy + k]);
+    for (const [x, y] of sides) {
+      const wl = w.tribe.wallAt(x, y) ?? w.tribe.addWall(w, x, y, 'stone', 'wall');
+      if (wl && !placed.includes(wl)) { wl.built = 1; wl.hp = build.wallMaxHp(wl); placed.push(wl); }
+    }
+  }
+  // one piece damaged, one knocked down to its footing
+  placed[3].hp = 10;
+  w.tribe.collapse(w, placed[5]);
+  w.nav.sync(w);
+  const inside = () => w.tribe.enclosed(w, cx * TILE + 16, cy * TILE + 16);
+  assert.ok(!inside(), 'open to start with');
+  const r = links.closeGaps(w);
+  assert.ok(r.joined + r.linked >= 14, `the holes are planned (${r.joined} joined, ${r.linked} linked)`);
+  assert.ok(r.repairs >= 1, 'the damaged piece is on the repair list');
+  assert.equal(r.rebuilding, 1, 'the broken one is being rebuilt');
+  // builders do it
+  w.camp.stock.stone = 400;
+  for (let i = 0; i < 8; i++) addHuman(w, cx * TILE + i * 10, cy * TILE, false, { role: 'builder' });
+  w.tribe.planT = Infinity;
+  for (let t = 0; t < 240 && !(inside() && w.tribe.walls.every((x) => x.built >= 1)); t += 1 / 30) { w.update(1 / 30); w.events.length = 0; }
+  assert.ok(w.tribe.walls.every((x) => x.built >= 1), 'every piece built');
+  assert.ok(inside(), 'the camp is sealed');
+  assert.ok(placed[3].hp >= build.wallMaxHp(placed[3]) * 0.99, 'the damaged piece is repaired');
+  // nothing left to do
+  const again = links.closeGaps(w);
+  assert.equal(again.joined + again.linked + again.rebuilding, 0);
+  // the Auto switch is saved with the world
+  w.flags.add('autoSealWalls');
+  assert.ok(w.serialize().flags.includes('autoSealWalls'));
+});

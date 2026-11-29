@@ -4,6 +4,7 @@
 /* ------------------------------------------------------------------ */
 import { fbm, hash2 } from "./rng";
 import { MAP_H, MAP_W, OLD_MAP_W, PREV_MAP_W, T, TILE } from "./types";
+import { easternTile, HERMITAGES } from "./easternRegions";
 
 export const CHUNK_TILES = 16;
 export const CHUNKS_X = Math.ceil(MAP_W / CHUNK_TILES);
@@ -147,7 +148,7 @@ const WADI: [number, number][] = [
 const EAST_LAKE = { x: 236, y: 95, rx: 7, ry: 4.5 };
 
 /** Big named regions (Terrain.region). 0 = the old valley + ordinary open country. */
-export const REGION = { none: 0, desert: 1, peaks: 2, oasis: 3, crags: 4, alps: 5 } as const;
+export const REGION = { none: 0, desert: 1, peaks: 2, oasis: 3, crags: 4, alps: 5, ash: 6 } as const;
 
 /* ------------------------------ the mountain ranges (generation 5) ------------------------------ */
 
@@ -352,7 +353,7 @@ export const cliffY = (x: number, seed: number) => 30 + (fbm(x / 9, 5.1, seed + 
  * streams through the old lands (STREAMS); generation 5 the mountain ranges between the sections (RANGES),
  * with their passes, pine forests + mountain animals. The far east (the second volcano's land) is in every generation.
  */
-export const TERRAIN_GEN = 5;
+export const TERRAIN_GEN = 6;
 /**
  * What `new World(seed)` builds when no generation is given: the layout before the old lands' streams, so
  * every scripted / seeded world (the tests' worlds) keeps exactly the land it was written for.
@@ -584,6 +585,33 @@ export class Terrain {
     }
     this.carveEast();
     if (this.gen >= 5) this.carveRanges();
+    if (this.gen >= 6) this.applyEasternRealms();
+  }
+
+  /** The raised eastern plateau, permanent snow country and barren End of Earth. */
+  applyEasternRealms(keep?: Uint8Array, write = true) {
+    let changed = 0;
+    for (let y = 0; y < MAP_H; y++) for (let x = 208; x < MAP_W; x++) {
+      const i = y * MAP_W + x;
+      const r = easternTile(x, y, this.seed, this.tiles[i] as T, this.height[i], this.elev[i], this.region[i]);
+      this.height[i] = r.height;
+      this.elev[i] = r.elev;
+      this.region[i] = r.region;
+      if (write && !keep?.[i] && this.tiles[i] !== r.tile) { this.setTile(x, y, r.tile); changed++; }
+    }
+    if (write) {
+      // Pilgrims can reach their remote hermitages from the existing south valley.
+      // Snow shelves are walkable; never dam a stream or replace a cave mouth.
+      const open = (x: number, y: number) => {
+        const i = y * MAP_W + x;
+        if (!keep?.[i] && (this.tiles[i] === T.Mountain || this.tiles[i] === T.Cliff)) this.setTile(x, y, T.Snow);
+      };
+      for (const [hx, hy] of HERMITAGES) {
+        for (let x = Math.min(hx, 245); x <= Math.max(hx, 245); x++) for (let d = -1; d <= 1; d++) open(x, hy + d);
+        for (let y = 46; y <= hy; y++) for (let d = -1; d <= 1; d++) open(245 + d, y);
+      }
+    }
+    return changed;
   }
 
   /** One tile of a mountain range (generation 5): crest, slopes, scree, meadows, the forest belt, a pass's trail. */

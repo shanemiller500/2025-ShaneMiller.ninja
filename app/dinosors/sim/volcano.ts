@@ -13,6 +13,10 @@ import { hurtHuman } from "./injury";
 import { sizeOf } from "./dinos";
 import { bombHits } from "./dragonPeril";
 
+/** Lava this hot melts any stone lying in it. */
+const MELT_HEAT = 0.3;
+const STONE_PROPS = new Set(["boulder", "spire", "megalith"]);
+
 interface LavaHead {
   x: number;
   y: number;
@@ -27,6 +31,7 @@ export class LavaSystem {
   version = 0;
   /** tiles held molten on purpose (the Lava Monsters' pool, lavaFolk.ts): not "lava still flowing" */
   held = new Set<number>();
+  private meltAcc = 0;
 
   /**
    * Put lava down on one tile (a Lava Monster's thrown ball, their pool): it glows, burns, and cools into basalt
@@ -52,8 +57,9 @@ export class LavaSystem {
     const t = w.terrain.tiles[i];
     if (t === T.Mountain) return;
     if (isWaterTile(t)) {
-      // lava meets water: hiss, steam, and brand new land
-      w.terrain.setTile(tx, ty, T.Basalt);
+      // lava meets water: hiss, steam, and (in still water: the sea, a lake) brand new land. A river or stream
+      // carries it away and keeps flowing, so it never dams one into a crossing (Lava Monsters can't cross water).
+      if (t !== T.River) w.terrain.setTile(tx, ty, T.Basalt);
       for (let k = 0; k < 4; k++) w.particles.spawn(P.Steam, tx * TILE + TILE / 2, ty * TILE + TILE / 2, { vz: 40 + Math.random() * 30, size: 14, max: 2, color: "rgba(240,240,240,0.7)" });
       w.sfx("hiss", tx * TILE, ty * TILE, 0.8);
       return;
@@ -101,6 +107,11 @@ export class LavaSystem {
       if (isWaterTile(w.terrain.tiles[best])) h.vol -= 0.3;
     }
     this.heads = this.heads.filter((h) => h.vol > 0);
+    this.meltAcc += dt;
+    if (this.meltAcc >= 0.5) {
+      this.meltStone(w, this.meltAcc);
+      this.meltAcc = 0;
+    }
 
     // cool down, ignite neighbours, glow
     const cooled: number[] = [];
@@ -134,6 +145,47 @@ export class LavaSystem {
         w.toast("🪨", "The lava cooled into new rock!", undefined, undefined, FACTS.lavaCool);
       }
     }
+  }
+
+  /** Is this point (px) on molten lava? */
+  molten(x: number, y: number) {
+    return this.heatAt(Math.floor(x / TILE), Math.floor(y / TILE)) > MELT_HEAT;
+  }
+
+  /**
+   * Nothing made of stone stays in lava: deposits, boulders, spires and standing stones lying in it melt
+   * away, and stone walls built across it soften and slump until they're gone. (No dice: seeded tests.)
+   */
+  private meltStone(w: World, dt: number) {
+    if (!this.active.size) return;
+    const nodes = w.colony.nodes.filter((n) => this.molten(n.x, n.y));
+    if (nodes.length) {
+      const gone = new Set(nodes.map((n) => n.id));
+      w.colony.nodes = w.colony.nodes.filter((n) => !gone.has(n.id));
+      w.colony.version++;
+      for (const n of nodes) this.hiss(w, n.x, n.y);
+    }
+    const props = w.props.filter((p) => STONE_PROPS.has(p.kind) && this.molten(p.x, p.y));
+    if (props.length) {
+      w.props = w.props.filter((p) => !props.includes(p));
+      for (const p of props) this.hiss(w, p.x, p.y);
+    }
+    for (const wl of [...w.tribe.walls]) {
+      const i = wl.ty * MAP_W + wl.tx;
+      if (this.heat[i] <= MELT_HEAT) continue;
+      // lava stone was lava once: it holds out longest, but it melts back too
+      wl.hp -= dt * (wl.kind === "lava" ? 120 : wl.kind === "palisade" ? 400 : 260);
+      if (wl.hp <= 0 || wl.built < 1) {
+        w.tribe.removeWall(wl);
+        this.hiss(w, (wl.tx + 0.5) * TILE, (wl.ty + 0.5) * TILE);
+      }
+    }
+  }
+
+  private hiss(w: World, x: number, y: number) {
+    if (!w.inView(x, y, 80)) return;
+    w.particles.burst(P.Ember, x, y, 6, 40, { vz: 50, size: 2, max: 0.9, color: "#ffb060" });
+    w.particles.spawn(P.Smoke, x, y, { vz: 30, size: 10, max: 1.2, color: "rgba(70,60,60,0.45)" });
   }
 
   clear() {

@@ -49,8 +49,9 @@ function run(w, s, each) {
   return false;
 }
 
-test('knocked out with nobody to help: after a minute they are gone from the game for good', () => {
+test('Wild: knocked out with nobody to help, the clock runs out and they are gone from the game for good', () => {
   const w = world(9951, 1);
+  w.tribe.danger = 'wild';
   const [h] = w.humans;
   knockOut(w, h);
   run(w, death.DOWN_FOR * 0.6);
@@ -72,15 +73,36 @@ test('a friend who gets to them in time saves them', () => {
   assert.equal(w.tribe.lost, 0);
 });
 
-test('hurt again while they lie there: time runs out fast, and they do not survive a beating', () => {
+test('hurt again while they lie there: time runs out faster, and they do not survive a sustained beating', () => {
   const w = world(9953, 2);
   const [h] = w.humans;
   knockOut(w, h);
   hurtHuman(w, h, 0.3, h.x + 10, h.y, 'bite');
   assert.ok(w.humans.includes(h), 'one more hit: time running out');
-  assert.ok(h.downT >= 20);
+  assert.ok(h.downT >= 10);
+  // a couple more hits is survivable now (a rescuer has time); a real beating still isn't
   for (let i = 0; i < 3; i++) hurtHuman(w, h, 0.3, h.x + 10, h.y, 'bite');
-  assert.ok(!w.humans.includes(h), 'a few more and they do not survive');
+  assert.ok(w.humans.includes(h), 'a few hits: still hanging on');
+  for (let i = 0; i < 12 && w.humans.includes(h); i++) hurtHuman(w, h, 0.3, h.x + 10, h.y, 'bite');
+  assert.ok(!w.humans.includes(h), 'a sustained beating and they do not survive');
+});
+
+test('Normal: once nothing hostile is near, a knocked-out person comes round by themselves; a predator close by keeps them down', () => {
+  const w = world(9956, 1);
+  const [h] = w.humans;
+  knockOut(w, h);
+  const up = run(w, death.DOWN_FOR, () => h.state !== 'down');
+  assert.ok(up, 'came round');
+  assert.ok(w.humans.includes(h));
+  assert.equal(w.tribe.lost, 0);
+  // a raptor standing over them: no getting up (and the clock keeps running)
+  const w2 = world(9957, 1);
+  const [h2] = w2.humans;
+  knockOut(w2, h2);
+  const r = addDino(w2, 'trex', h2.x + 120, h2.y, { hunger: 0, think: 1e9 });
+  r.think = 1e9;
+  run(w2, 60, () => { r.x = h2.x + 120; r.y = h2.y; r.state = 'idle'; r.think = 1e9; return h2.state !== 'down' || !w2.humans.includes(h2); });
+  assert.ok(!w2.humans.includes(h2) || h2.state === 'down', 'still down while it is there');
 });
 
 test('Calm mode: nobody dies, they come round by themselves', () => {

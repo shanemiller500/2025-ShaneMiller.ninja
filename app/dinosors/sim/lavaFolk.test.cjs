@@ -60,13 +60,23 @@ test('slow and fearless: slower than a person walks, and a hit makes it turn on 
   assert.equal(d.targetId, h.id, 'it comes for the one who hit it');
 });
 
-test('it hates everything alive: people, other peoples and every animal', () => {
+test('it hates people, other peoples and predators; plant-eaters and beavers are left alone', () => {
   const { w, d } = arena();
-  const trike = addDino(w, 'trike', d.x + 120, d.y, { growth: 1 });
+  const trike = addDino(w, 'trike', d.x + 60, d.y, { growth: 1 });
+  const beaver = addDino(w, 'beaver', d.x + 70, d.y + 10, { growth: 1 });
+  const raptor = addDino(w, 'raptor', d.x + 120, d.y, { growth: 1 });
   w.update(1 / 30);
   d.think = 0;
   lava.lavaThink(w, d);
-  assert.equal(d.targetId, trike.id, 'an animal is a target');
+  assert.equal(d.targetId, raptor.id, 'a predator is a target (the nearer trike + beaver are not)');
+  assert.ok(!lava.lavaPrey(trike) && !lava.lavaPrey(beaver) && lava.lavaPrey(raptor));
+  // touching a beaver or a plant-eater doesn't burn it
+  const hb = beaver.health, ht = trike.health;
+  beaver.x = d.x + 8; beaver.y = d.y; trike.x = d.x - 8; trike.y = d.y;
+  w.elapsed += 1;
+  lava.lavaAct(w, d, 1 / 30);
+  assert.equal(beaver.health, hb, 'the beaver is not burned');
+  assert.equal(trike.health, ht, 'the trike is not burned');
   const h = addHuman(w, d.x - 60, d.y, false, { role: 'gatherer' });
   d.targetId = 0;
   lava.lavaThink(w, d);
@@ -383,7 +393,7 @@ test('their hot tub: a round pool of lava below the volcano (never up on the con
 test('hit by lava, things catch fire: they burn and run (not freeze), and water puts them out', () => {
   const { w, d, cx, cy } = arena();
   const h = addHuman(w, d.x + 10, d.y, false, { role: 'gatherer' });
-  const raptor = addDino(w, 'trike', d.x - 30, d.y + 4, { growth: 1 });
+  const raptor = addDino(w, 'allo', d.x - 30, d.y + 4, { growth: 1 });
   w.update(1 / 30);
   h.x = d.x + 10; h.y = d.y; raptor.x = d.x - 30; raptor.y = d.y + 4;
   w.elapsed += 1;
@@ -472,4 +482,39 @@ test('a Scorpion aimed at a Lava Monster turns water cannon: it fires water (not
     lava.lavaBallsTick(w, 1 / 30);
   }
   assert.ok(!w.dinos.includes(d) || d.lavaHeat < heat - 0.2, `the jet cooled it (${heat} → ${d.lavaHeat})`);
+});
+
+test('kill one of a volcano\'s Lava Monsters and it makes no more (saved); rock crusted in the hot tub melts back into it', () => {
+  const w = quiet();
+  w.wildlife.enabled = true;
+  lava.lavaTick(w, 1.1);
+  const v0 = w.volcanoes[0];
+  const mine = () => w.dinos.filter((d) => lava.isLavaFolk(d) && Math.hypot(d.homeX - v0.x, d.homeY - v0.y) < 900);
+  const before = mine().length;
+  assert.ok(before > 0);
+  lava.coolDown(w, mine()[0]);
+  w.dinos.splice(w.dinos.indexOf(mine()[0]), 1);
+  assert.ok(lava.lavaQuelled(w, 0), 'that volcano is quelled');
+  // (most of the ten minutes it's broken: nothing)
+  for (let i = 0; i < Math.floor((lava.QUELL_FOR - 20) / 1.1); i++) lava.lavaTick(w, 1.1), (w.elapsed += 1.1);
+  assert.equal(mine().length, before - 1, 'no new ones climbed out');
+  assert.ok(lava.lavaQuelled(w, 0), 'still quelled');
+  // (then its fire comes back, and they climb out again: they never die out for good)
+  for (let i = 0; i < 1200 && mine().length < before; i++) lava.lavaTick(w, 1.1), (w.elapsed += 1.1);
+  assert.ok(!lava.lavaQuelled(w, 0), 'the fire came back');
+  assert.ok(mine().length >= before, `new ones climbed out (${mine().length})`);
+  // (the rest of this test is about the hot tub: break it again so nothing new turns up)
+  w.flags.add('lavaQuelled:0');
+  assert.ok(w.serialize().flags.includes('lavaQuelled:0'), 'it is saved');
+
+  // the hot tub: a basalt crust and a statue in it melt back
+  const pool = lava.lavaPool(w);
+  const tub = lava.lavaTub(w);
+  assert.ok(pool.length && tub);
+  const i = pool[0];
+  w.terrain.setTile(i % MAP_W, Math.floor(i / MAP_W), T.Basalt);
+  w.colony.nodes.push({ id: w.nextId(), kind: 'lavaStone', x: tub.x, y: tub.y, amount: 4, max: 4, found: true, variant: 0 });
+  lava.lavaTick(w, 1.1);
+  assert.notEqual(w.terrain.tiles[i], T.Basalt, 'the crust melted');
+  assert.ok(!w.colony.nodes.some((n) => n.kind === 'lavaStone' && lava.inTub(w, n.x, n.y)), 'the stone in the tub melted');
 });

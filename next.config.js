@@ -38,6 +38,8 @@ const nextConfig = {
     '/api/land-intelligence/market': ['./data/land-intelligence/market/*'],
     '/api/land-intelligence/market-map': ['./data/land-intelligence/market/*'],
     '/api/land-intelligence/report': ['./data/land-intelligence/market/*'],
+    // ECMC well locations (public state records, ecmc-import.mjs).
+    '/api/land-intelligence/parcel-inspection': ['./data/land-intelligence/ecmc/wells.json.gz'],
     '/api/land-intelligence/comparables': boulderApproved ? [
       './data/land-intelligence/boulder/manifest.json',
       './data/land-intelligence/boulder/centroids.json.gz',
@@ -47,6 +49,9 @@ const nextConfig = {
   outputFileTracingExcludes: {
     '/api/land-intelligence/parcel-detail': boulderOldSnapshots,
     '/api/land-intelligence/comparables': boulderOldSnapshots,
+    // El Paso County assessor data is restricted (all rights reserved; permission requested). It is gitignored and
+    // used only by local `next dev` with LAND_ELPASO_DATA_APPROVED=true; no build ever packages it.
+    '**': ['./data/land-intelligence/elpaso/**/*'],
   },
 
   // Generate proper source maps in development so Next’s overlay can fetch original frames

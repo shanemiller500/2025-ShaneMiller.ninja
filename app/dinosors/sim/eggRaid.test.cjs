@@ -117,7 +117,9 @@ test('an empty nest is cleared on site, stays gone after loading, and cannot be 
   people[0].x = nest.x; people[0].y = nest.y;
   chariotsUpdate(w, 4);
   const restored = World.deserialize(JSON.parse(JSON.stringify(w.serialize())));
-  assert.equal(restored.colony.hunt, null, 'loading calls off expeditions, as before');
+  // (an expedition under way now carries on through a load: persist.ts)
+  assert.ok(restored.colony.hunt, 'loading keeps the expedition going');
+  assert.equal(restored.colony.hunt.phase, hunt.phase, 'where it had got to');
   assert.ok(restored.dragons.nests.some((n) => n.id === nest.id), 'unfinished demolition leaves a real nest');
   chariotsUpdate(w, 4.1);
   assert.equal(hunt.phase, 'return');

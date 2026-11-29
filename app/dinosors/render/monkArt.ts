@@ -3,7 +3,7 @@
 /*  leader's lantern + staff, sitting / kneeling / walking poses, the  */
 /*  soft column of light at the offering; and their places: stone huts */
 /*  with prayer flags, the shrine + bell, a cairn, the high altar.     */
-/*  Gentle and ceremonial: nothing is ever shown being harmed.         */
+/*  Ceremonial routines and a defensive kung fu kick against orcs.    */
 /* ------------------------------------------------------------------ */
 import type { Monk, MonkPlace } from "../sim/monks";
 import { shadeCurrentPath, storyFace, type Mood } from "./figureArt";
@@ -30,6 +30,14 @@ export function drawMonk(c: CanvasRenderingContext2D, m: Monk, t: number, leader
     c.globalAlpha *= 1 - m.glow * 0.85;
   }
   c.scale(m.dir, 1);
+  if ((m.strike ?? 0) > 0) {
+    // A swept robe, straight kicking leg and raised guard make the defensive kung fu readable.
+    c.rotate(-0.18 * (m.strike ?? 0));
+    c.strokeStyle = SKIN; c.lineWidth = 4; c.lineCap = "round";
+    c.beginPath(); c.moveTo(1, -9); c.lineTo(20 * (m.strike ?? 0), -15); c.stroke();
+    c.strokeStyle = "#4a3324"; c.lineWidth = 5; c.beginPath(); c.moveTo(17 * (m.strike ?? 0), -15); c.lineTo(23 * (m.strike ?? 0), -15); c.stroke();
+    c.strokeStyle = SKIN; c.lineWidth = 3; c.beginPath(); c.moveTo(3, -20); c.lineTo(12, -26); c.stroke();
+  }
   const sitting = m.state === "meditate" || m.state === "sit" || m.state === "tea" || m.state === "gaze" || m.state === "sleep" || m.state === "chant";
   const kneel = m.state === "kneel" || m.state === "ascend";
   const step = m.state === "walk" ? Math.sin(m.anim * 2.2) : 0;

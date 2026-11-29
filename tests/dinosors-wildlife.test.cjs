@@ -47,8 +47,10 @@ test('every kind of dinosaur is always around: wiped out, a mother comes home an
   // (the snowy peaks' animals keep their own numbers: snowBeasts.ts SnowLife, tested in dinosors-snowlands;
   //  the Lava Monsters lay no eggs, the volcano makes them: lavaFolk.ts, tested in sim/lavaFolk.test.cjs;
   //  the crocodiles, hippos + snakes keep their own numbers: riverBeasts.ts, tested in sim/riverBeasts.test.cjs;
-  //  the mountain ranges' goats, bighorns + lions keep theirs: mountainLife.ts, tested in dinosors-mountains)
-  const VALLEY = SPECIES.filter((d) => !SNOW_SPECIES.has(d.id) && d.id !== 'lavaFolk' && !['croc', 'hippo', 'snake', 'beaver', 'mountainLion', 'mountainGoat', 'bighorn'].includes(d.id));
+  //  the mountain ranges' goats, bighorns, lions + wolves keep theirs: mountainLife.ts, tested in dinosors-mountains;
+  //  the plains' migrating buffalo + deer keep theirs: plainsHerds.ts, tested in dinosors-plains;
+  //  the Stone People come only from Lava Monsters' statues: stoneFolk.ts, tested in dinosors-stonefolk)
+  const VALLEY = SPECIES.filter((d) => !SNOW_SPECIES.has(d.id) && d.id !== 'lavaFolk' && d.id !== 'stoneFolk' && !['croc', 'hippo', 'snake', 'beaver', 'mountainLion', 'mountainGoat', 'bighorn', 'wolf', 'buffalo', 'deer'].includes(d.id));
   for (const def of VALLEY) {
     const n = w.wildlife.count(w, def.id);
     assert.ok(n >= wl.MIN_KEEP, `${def.id} came back (${n})`);

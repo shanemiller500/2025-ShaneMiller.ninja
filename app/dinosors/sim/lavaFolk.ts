@@ -29,6 +29,9 @@
 /*   • The volcano keeps their numbers up: a new one heaves itself out */
 /*     of the lava every so often, faster while it erupts.             */
 /*                                                                     */
+/*   • More than 6 on one volcano and they're a kingdom, with a king   */
+/*     in a crown of fire on a lava-stone throne (lavaKingdom.ts).     */
+/*                                                                     */
 /*  They're a creature (species "lavaFolk", body plan "lava") run by   */
 /*  their own brain here, with their own dice, so the rest of the      */
 /*  world plays out the same. Heat, lava balls + speech aren't saved.  */
@@ -41,9 +44,23 @@ import { P } from "./particles";
 import { makeRng, pick, type Rng } from "./rng";
 import { go, moveHuman, say } from "./humans";
 import { isWaterTile, LM, VEG_TILES } from "./terrain";
+import { roadThink, roadWarm } from "./lavaRoads";
 import { downDino, hitDino } from "./tribe";
+import { lavaFell } from "./armsRace";
+import { eyeThink } from "./lavaEye";
+import { iceSiegeTick } from "./iceSiege";
+import { castleThink, KING_COLD, KINGDOM_KEEP, KINGDOM_MIN, kingdomAt, lavaCastles, lavaKingdomTick, rallyToKing } from "./lavaKingdom";
+import { homageThink, kingAct, kingRule, lavaArrowsTick } from "./lavaKing";
+import { realmThink } from "./lavaRealm";
+import { lavaWarAct, lavaWarThink, standDown, warArrowsTick, warPose } from "./lavaWar";
+import { shieldBlock, shieldThink } from "./lavaShield";
+import { armorCold, armorSoak, armorThink } from "./lavaArmor";
+import { lavaFootprintsTick, lavaHomeThink, lavaTucked } from "./lavaHome";
 import { MAP_H, MAP_W, T, TILE, type Brute, type Dino, type Dragon, type Egg, type Human } from "./types";
 import type { World } from "./world";
+import { SHOOT_R } from "./ranges";
+import { AWAKEN, awaken } from "./stoneFolk";
+import { rememberAttack, type CombatUnit } from "./combatResponse";
 
 export const LAVA_FOLK = "lavaFolk" as const;
 export const isLavaFolk = (d: Pick<Dino, "species">) => d.species === LAVA_FOLK;
@@ -64,9 +81,9 @@ const BURN_EVERY = 0.75;
 const BIRTH_EVERY = 150;
 
 /** Lava balls: thrown from this far … to this far (px); seconds to ball one up; seconds between throws. */
-export const THROW = { min: 70, max: 340, wind: 0.7, cd: 4 };
+export const THROW = { min: 70, max: SHOOT_R, wind: 0.58, cd: 4 };
 /** A dragon flying past this close (px, on the ground plane) and this low gets a ball lobbed at it. */
-const DRAGON_R = 380;
+const DRAGON_R = SHOOT_R;
 const DRAGON_Z = 300;
 /** What a lava ball does where it lands (px) */
 export const SPLAT_R = 46;
@@ -77,6 +94,7 @@ export const HEAT = { slow: 0.5, cold: 0.4, solid: 0.12 };
 
 const LINES = ["Hot! HOT!", "It's on fire!", "Don't let it touch you!", "Run, it's slow!", "My club's burning!"];
 const LAVA_ONE = ["LAAAVA…", "LaVa…", "laaavaaa…", "LAVAAA…"];
+const KING_LINES = ["LAVA… KIIING…", "KNEEL… LAVA…", "I… AM… LAVA…", "MY… LAAAVA…"];
 const LAVA_TWO = ["LAVA… lava…", "lava… LAVA…", "LaVa… LAAAVA…", "LAVA… LaVa…"];
 
 /** The ground they're at home on: the cone, cooled lava, live lava. */
@@ -105,21 +123,31 @@ const erupting = (w: World) => w.volcanoes.some(isErupting);
 const leashOf = (w: World) => (erupting(w) ? LEASH * 2 : LEASH);
 export const heatOf = (d: Pick<Dino, "lavaHeat">) => d.lavaHeat ?? 1;
 
-type Foe = { kind: "human"; h: Human } | { kind: "brute"; b: Brute } | { kind: "dino"; d: Dino };
-const posOf = (f: Foe) => (f.kind === "human" ? f.h : f.kind === "brute" ? f.b : f.d);
+export type Foe = { kind: "human"; h: Human } | { kind: "brute"; b: Brute } | { kind: "dino"; d: Dino };
+export const posOf = (f: Foe) => (f.kind === "human" ? f.h : f.kind === "brute" ? f.b : f.d);
 
 /** Alive, on the ground and somewhere a Lava Monster can get at. */
-function okHuman(h: Human) {
+export function okHuman(h: Human) {
   return !h.under && !h.aloft && !h.hung && !h.yetiHeld && !h.captive && h.level === 0 && h.state !== "down";
 }
-function okBrute(b: Brute) {
-  return b.hp > 0 && !b.snatched && !b.falling && !b.captive && b.z <= 20 && !b.boat && !b.onDragon;
+export function okBrute(b: Brute) {
+  return b.hp > 0 && !b.orc && !b.orcCaptor && !b.snatched && !b.falling && !b.captive && b.z <= 20 && !b.boat && !b.onDragon;
 }
-function okDino(d: Dino) {
-  return !isLavaFolk(d) && !d.under && !d.caged && !d.netted && d.health > 0 && d.state !== "faint" && d.z < 8;
+/**
+ * Among animals they only go for the predators (meat- and fish-eaters): plant-eaters and beavers are
+ * left alone (never chased, never burnt by a touch or a lava ball).
+ */
+export function lavaPrey(d: Pick<Dino, "species">) {
+  // (nor a Stone Person: their touch and their lava do nothing to rock, stoneFolk.ts)
+  if (d.species === "beaver" || d.species === "stoneFolk") return false;
+  const diet = sp(d.species).diet;
+  return diet === "carnivore" || diet === "piscivore";
+}
+export function okDino(d: Dino) {
+  return !isLavaFolk(d) && lavaPrey(d) && !d.under && !d.caged && !d.netted && d.health > 0 && d.state !== "faint" && d.z < 8;
 }
 
-function foeById(w: World, id: number): Foe | null {
+export function foeById(w: World, id: number): Foe | null {
   if (!id) return null;
   const h = w.humans.find((x) => x.id === id);
   if (h) return okHuman(h) ? { kind: "human", h } : null;
@@ -129,8 +157,23 @@ function foeById(w: World, id: number): Foe | null {
   return d && okDino(d) ? { kind: "dino", d } : null;
 }
 
-/** The nearest living thing (anything at all) within r of (x, y). */
-function nearestFoe(w: World, x: number, y: number, r: number): Foe | null {
+/** How much further off a Lava Monster picks out a Yeti than anything else (and chases one from home). */
+const YETI_HATE = 1.8;
+
+/** The nearest living thing (anything at all) within r of (x, y); a Yeti first of all, from further off (fire against ice). */
+/** (`spot`: a Yeti is picked out from further off. Only for noticing one: never for aiming a shot.) */
+export function nearestFoe(w: World, x: number, y: number, r: number, spot = true): Foe | null {
+  let yeti: Dino | null = null;
+  let yd = spot ? r * YETI_HATE : r;
+  for (const d of w.dinos) {
+    if (d.species !== "yeti" || Math.abs(d.x - x) > yd || !okDino(d)) continue;
+    const dist = Math.hypot(d.x - x, d.y - y);
+    if (dist < yd) {
+      yd = dist;
+      yeti = d;
+    }
+  }
+  if (yeti) return { kind: "dino", d: yeti };
   let best: Foe | null = null;
   let bd = r;
   for (const h of w.humans) {
@@ -177,6 +220,7 @@ export interface LavaBall {
 
 /** A bucket of water or a snowball one of ours throws at a Lava Monster. */
 export interface Splash {
+  source?: number;
   x: number;
   y: number;
   z: number;
@@ -199,6 +243,8 @@ export interface Statue {
   L: number;
   dir: 1 | -1;
   id: number;
+  /** when it set solid (elapsed s): after a few minutes it wakes as a Stone Person (stoneFolk.ts). Not saved. */
+  at?: number;
 }
 
 /** The Lava Monsters' hot tub (px): an oval of lava in a ring of rocks, at the foot of the volcano. */
@@ -329,11 +375,71 @@ export function inTub(w: World, x: number, y: number) {
 
 /** Keep the pool molten (never so hot it sets the country round it alight). */
 function warmPool(w: World) {
+  let melted = false;
   for (const i of lavaPool(w)) {
+    // rock that crusted over in the pool (cooled lava, a splat, old basalt) melts back into it
+    if (w.terrain.tiles[i] === T.Basalt) {
+      w.terrain.setTile(i % MAP_W, Math.floor(i / MAP_W), T.Dirt);
+      melted = true;
+    }
     const h = w.lava.heat[i];
     if (h < 0.45) w.lava.warm(w, i % MAP_W, Math.floor(i / MAP_W), 0.48 - h, true);
   }
+  // a statue (or its lava stone) left lying in the hot tub melts back into the pool too
+  const tub = lifeOf(w).tub;
+  if (tub) {
+    const gone = new Set(w.colony.nodes.filter((n) => n.kind === "lavaStone" && inTub(w, n.x, n.y)).map((n) => n.id));
+    if (gone.size) {
+      w.colony.nodes = w.colony.nodes.filter((n) => !gone.has(n.id));
+      w.colony.version++;
+      const l = lifeOf(w);
+      l.statues = l.statues.filter((st) => !gone.has(st.node));
+      w.particles.burst(P.Steam, tub.x, tub.y, 10, 50, { vz: 40, size: 14, max: 1.4, color: "rgba(230,230,230,0.6)" });
+      w.sfx("hiss", tub.x, tub.y, 0.8, 0.6);
+    }
+  }
+  if (melted) w.lava.version++;
 }
+
+/** The volcano a Lava Monster belongs to (by where it calls home). */
+function volcanoOf(w: World, x: number, y: number) {
+  let best = 0;
+  let bd = Infinity;
+  w.volcanoes.forEach((v, vi) => {
+    const d = Math.hypot(x - v.x, y - v.y);
+    if (d < bd) {
+      bd = d;
+      best = vi;
+    }
+  });
+  return best;
+}
+/** How long a volcano's fire stays broken once we've killed one of its Lava Monsters (s). */
+export const QUELL_FOR = 600;
+const rekindle = new WeakMap<World, Map<number, number>>();
+/**
+ * We've killed one of this volcano's Lava Monsters: it makes no more for a while (the flag is saved; the clock
+ * starts again from a load). Then its fire comes back, so they never die out for good.
+ */
+export function lavaQuelled(w: World, vi: number) {
+  const f = `lavaQuelled:${vi}`;
+  if (!w.flags.has(f)) return false;
+  let m = rekindle.get(w);
+  if (!m) rekindle.set(w, (m = new Map()));
+  const until = m.get(vi) ?? w.elapsed + QUELL_FOR;
+  m.set(vi, until);
+  if (w.elapsed < until) return true;
+  w.flags.delete(f);
+  m.delete(vi);
+  const v = w.volcanoes[vi];
+  if (v) w.toast("🌋", "The volcano's fire has come back! Lava Monsters are climbing out of it again.", v.x, v.y);
+  return false;
+}
+/**
+ * Seconds till the next Lava Monster climbs out: the shorter a volcano is of its people, the sooner (a kingdom
+ * keeps its numbers up for the war), and an eruption spits them out fast.
+ */
+export const birthGap = (need: number, hot: boolean) => (hot ? BIRTH_EVERY / 4 : BIRTH_EVERY) / (1 + Math.max(0, need - 1) * 0.4);
 
 /** A seat in the hot tub (a random one, or the near edge), or null. */
 function poolSpot(w: World, x: number, y: number, rng?: Rng) {
@@ -351,6 +457,69 @@ function poolSpot(w: World, x: number, y: number, rng?: Rng) {
 /** How many are sitting in the tub right now. */
 const inTubNow = (w: World) => w.dinos.filter((d) => isLavaFolk(d) && inTub(w, d.x, d.y)).length;
 
+/* ------------------------------ going home (and sticking to it) ------------------------------ */
+
+/**
+ * A trip home: once a Lava Monster sets off for home (gone cold and off to the lava to warm up, wandered too
+ * far, or nightfall and in to sleep), it STICKS TO IT: no stopping to fight, no eggs, no war, no road work,
+ * until it gets there (and, if it went for the cold, is warm again). Nothing saved (a reload just re-decides).
+ */
+interface Homeward {
+  why: "cold" | "far" | "sleep";
+  x: number;
+  y: number;
+  /** close enough (px) */
+  r: number;
+  since: number;
+}
+const homeward = new WeakMap<Dino, Homeward>();
+/** Warm enough again to come out of the lava after going home cold. */
+export const WARM_AGAIN = 0.75;
+/** The longest a trip home is kept to (s): so a blocked path can't trap it forever. */
+const HOMEWARD_MAX = 150;
+
+/** Set off home for good (a trip already under way keeps its spot). */
+export function goHome(w: World, d: Dino, why: Homeward["why"], x: number, y: number, r: number) {
+  const cur = homeward.get(d);
+  if (!cur || cur.why !== why) homeward.set(d, { why, x, y, r, since: w.elapsed });
+  homewardStep(w, d, homeward.get(d)!);
+}
+/** On its way home right now (tests + the art). */
+export const goingHome = (d: Dino) => homeward.get(d)?.why ?? null;
+
+function homewardStep(w: World, d: Dino, h: Homeward) {
+  d.targetId = 0;
+  d.lavaWind = 0;
+  standDown(d);
+  if (Math.hypot(d.x - h.x, d.y - h.y) > h.r) march(d, h.x, h.y);
+  else if (d.state !== "idle") setState(d, "idle", d.x, d.y);
+}
+
+/** From the top of lavaThink: keep going home if it's set off. True = handled. */
+function homewardThink(w: World, d: Dino): boolean {
+  const h = homeward.get(d);
+  if (!h) return false;
+  const there = Math.hypot(d.x - h.x, d.y - h.y) <= h.r;
+  const done =
+    w.elapsed - h.since > HOMEWARD_MAX ||
+    (h.why === "cold" ? heatOf(d) >= WARM_AGAIN || (there && h.r > 60) : there) ||
+    (h.why === "sleep" && w.daylight >= 0.25);
+  if (done) {
+    homeward.delete(d);
+    // (at the gate at nightfall: straight in to sleep)
+    return h.why === "sleep" && there ? lavaHomeThink(w, d) : false;
+  }
+  // (wandered off, but the kingdom has put it on the road crew or a fire march: that's what it's out here for)
+  if (h.why === "far" && roadThink(w, d)) {
+    homeward.delete(d);
+    return true;
+  }
+  homewardStep(w, d, h);
+  // (sitting in the lava to warm up: a bit of steam off it now and then)
+  if (there && h.why === "cold" && lifeOf(w).rng() < 0.1) emote(d, "♨️", 1.2);
+  return true;
+}
+
 /* ------------------------------ the brain ------------------------------ */
 
 /** Its brain (thinkDino calls it). Always decides for itself. */
@@ -359,7 +528,11 @@ export function lavaThink(w: World, d: Dino): boolean {
   const l = lifeOf(w);
   calm(d);
   // balling up a lava ball: it stands still for that
-  if (d.lavaWind) return true;
+  if (d.lavaWind && !homeward.has(d)) return true;
+  // on its way home: it sticks to it (no stopping for anything)
+  if (homewardThink(w, d)) return true;
+  // the Lava King rules from his throne: orders, lava arrows, the flame sword, his court (lavaKing.ts)
+  if (d.lavaKing && kingRule(w, d)) return true;
   const home = { x: d.homeX, y: d.homeY };
   const leash = leashOf(w);
   const heat = heatOf(d);
@@ -388,14 +561,19 @@ export function lavaThink(w: World, d: Dino): boolean {
   if (heat < HEAT.cold && !(cur && Math.hypot(posOf(cur).x - d.x, posOf(cur).y - d.y) < 110)) {
     const pool = poolSpot(w, d.x, d.y);
     // the lava pool if it's in reach; else home, and out of the cold
-    const spot = pool && Math.hypot(pool.x - d.x, pool.y - d.y) < 1600 ? pool : Math.hypot(home.x - d.x, home.y - d.y) > 60 ? home : null;
+    const toPool = !!pool && Math.hypot(pool.x - d.x, pool.y - d.y) < 1600;
+    const spot = toPool ? pool : Math.hypot(home.x - d.x, home.y - d.y) > 60 ? home : null;
     if (spot) {
-      d.targetId = 0;
-      march(d, spot.x, spot.y);
-      if (l.rng() < 0.3) emote(d, "🥶", 1.6);
+      // (in the pool it sits till it's warm; home, it's there once it's back in its own land)
+      goHome(w, d, "cold", spot.x, spot.y, toPool ? 30 : 120);
+      emote(d, "🥶", 1.6);
       return true;
     }
   }
+  // Yetis about (or a clan war party coming): to arms, lava bows + lava spears (lavaWar.ts)
+  if (lavaWarThink(w, d)) return true;
+  // building the fire road (lava bridges, fire beacons), or out on a fire march along it (lavaRoads.ts)
+  if (roadThink(w, d)) return true;
   // a dinosaur egg near the volcano: a treat. Off to gobble it (and burn its nest), unless a foe's right on top of it
   const egg = eggNear(w, d);
   if (egg && !(cur && Math.hypot(posOf(cur).x - d.x, posOf(cur).y - d.y) < 150)) {
@@ -410,7 +588,8 @@ export function lavaThink(w: World, d: Dino): boolean {
   // after something already: keep at it while it's in reach of home
   if (cur) {
     const p = posOf(cur);
-    if (Math.hypot(p.x - home.x, p.y - home.y) < leash && Math.hypot(p.x - d.x, p.y - d.y) < LAVA_SENSE * 2.2) {
+    const hate = cur.kind === "dino" && cur.d.species === "yeti" ? YETI_HATE : 1;
+    if (Math.hypot(p.x - home.x, p.y - home.y) < leash * hate && Math.hypot(p.x - d.x, p.y - d.y) < LAVA_SENSE * 2.2 * hate) {
       march(d, p.x, p.y);
       return true;
     }
@@ -420,14 +599,14 @@ export function lavaThink(w: World, d: Dino): boolean {
   const foe = nearestFoe(w, d.x, d.y, LAVA_SENSE);
   if (foe) {
     const p = posOf(foe);
-    if (Math.hypot(p.x - home.x, p.y - home.y) < leash) {
+    if (Math.hypot(p.x - home.x, p.y - home.y) < leash * (foe.kind === "dino" && foe.d.species === "yeti" ? YETI_HATE : 1)) {
       d.targetId = p.id;
       march(d, p.x, p.y);
       emote(d, "🔥", 1.4);
       w.sfx("roar", d.x, d.y, 0.8, 0.3);
       if (foe.kind === "human" && !w.flags.has("lavaSeen")) {
         w.flags.add("lavaSeen");
-        w.toast("🌋", "LAVA PEOPLE! Walking lumps of molten rock from the volcano. They hate everything alive (people, animals, dragons, the other peoples), anything they touch burns, and they lob balls of lava. They're slow: run, or fight them from a distance with spears and bows. They won't cross water, and the cold (snow, rain) cools them off and slows them down.", d.x, d.y);
+        w.toast("🌋", "LAVA PEOPLE! Walking lumps of molten rock from the volcano. They hate people, predators, dragons and the other peoples (they leave plant-eaters and beavers alone), anything they touch burns, and they lob balls of lava. They're slow: run, or fight them from a distance with spears and bows. They won't cross water, and the cold (snow, rain) cools them off and slows them down.", d.x, d.y);
         w.discover("lavaFolk", d.x, d.y);
       }
       return true;
@@ -436,9 +615,23 @@ export function lavaThink(w: World, d: Dino): boolean {
   // too far from the volcano (carried off, or dropped by the toy box): it trudges back
   const fromHome = Math.hypot(d.x - home.x, d.y - home.y);
   if (fromHome > LAVA_HOME_R * (erupting(w) ? 1.6 : 1)) {
-    march(d, home.x + (l.rng() - 0.5) * 300, home.y + (l.rng() - 0.5) * 200);
+    // (one spot, picked once: it heads straight back and sticks to it, till it's well inside its own land)
+    goHome(w, d, "far", home.x + (l.rng() - 0.5) * 300, home.y + (l.rng() - 0.5) * 200, LAVA_HOME_R * 0.5);
     return true;
   }
+  // called up to kneel before the Lava King (lavaKing.ts)
+  if (homageThink(w, d)) return true;
+  // a spearman with no shield goes to have a lava-stone one made (lavaShield.ts)
+  if (shieldThink(w, d)) return true;
+  // home: a few lie in wait in the lava spouts; at nightfall the rest go in to sleep in the fortress (lavaHome.ts)
+  if (lavaHomeThink(w, d)) return true;
+  // raising the Eye of the Volcano (lavaEye.ts), then the Lava Castle round it (lavaKingdom.ts)
+  if (eyeThink(w, d)) return true;
+  // …those not on the Eye go to have a lava suit + helmet made before they get on with the walls (lavaArmor.ts)
+  if (armorThink(w, d)) return true;
+  if (castleThink(w, d)) return true;
+  // building + living in the realm inside the walls (lavaRealm.ts)
+  if (realmThink(w, d)) return true;
   // otherwise: a swim in the lava pool, or a shuffle about its lava fields
   if (d.state === "wander" && Math.hypot(d.tx - d.x, d.ty - d.y) > 12 && d.stateT < 25) return true;
   const soaking = inTub(w, d.x, d.y);
@@ -474,7 +667,7 @@ function calm(d: Dino) {
 }
 
 /** Walk at (x, y) without restarting its route every time the target shifts a little. */
-function march(d: Dino, x: number, y: number) {
+export function march(d: Dino, x: number, y: number) {
   if (d.state !== "wander") setState(d, "wander", x, y);
   else {
     d.tx = x;
@@ -483,13 +676,14 @@ function march(d: Dino, x: number, y: number) {
   }
 }
 
-/** Ground a Lava Monster can step on: anything but water (fire + lava are home). */
+/** Ground a Lava Monster can step on: anything but water (fire + lava are home). Never through our gates or ladders. */
 export function lavaWalkable(w: World, x: number, y: number) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor(y / TILE);
   if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return false;
   const t = w.terrain.tiles[ty * MAP_W + tx] as T;
-  return !isWaterTile(t) && w.nav.passable("dino", x, y);
+  // (a lava bridge's deck is ground to it: lavaRoads.ts)
+  return (!isWaterTile(t) || w.nav.onLavaBridge(ty * MAP_W + tx)) && w.nav.passable("lavaDino", x, y);
 }
 
 const burnt = new WeakMap<object, number>();
@@ -498,6 +692,8 @@ const aimOf = new WeakMap<Dino, { dragon: number; foe: number }>();
 /** Per frame (actDino calls it): heat + cold, the touch that burns, lava balls. False = walk as usual. */
 export function lavaAct(w: World, d: Dino, dt: number): boolean {
   calm(d);
+  // on its way home: whatever's hit it or caught its eye, it doesn't turn on it (homewardThink)
+  if (homeward.has(d)) d.targetId = 0;
   if (d.speech) {
     d.speech.t -= dt;
     if (d.speech.t <= 0) d.speech = undefined;
@@ -522,7 +718,7 @@ export function lavaAct(w: World, d: Dino, dt: number): boolean {
     if (Math.hypot(h.x - d.x, h.y - d.y) > R || (burnt.get(h) ?? 0) > w.elapsed) continue;
     burnt.set(h, w.elapsed + BURN_EVERY);
     if (h.state === "hunt" || h.state === "aim") say(h, pick(l.rng, LINES), 1.4);
-    melt(w, h, 0.3 * (0.5 + heatOf(d) * 0.5), "burned up by a Lava Monster");
+    melt(w, h, 0.3 * (0.5 + heatOf(d) * 0.5), "burned up by a Lava Monster", d);
     if (w.humans.includes(h) && heatOf(d) > 0.25) setAflame(w, h, "human");
     scorch(w, h.x, h.y);
   }
@@ -576,7 +772,12 @@ export function lavaAct(w: World, d: Dino, dt: number): boolean {
     }
   }
   // lava balls (not while it's sliding)
-  if (!riding) throwTick(w, d, dt, l);
+  // (the king has his bow + flame sword instead: lavaKing.ts)
+  if (d.lavaKing) kingAct(w, d, dt);
+  // (at war with the Yetis: its lava bow or lava spear instead: lavaWar.ts)
+  else if (warPose(d)) lavaWarAct(w, d, dt);
+  // (not on its way home: it sticks to that)
+  else if (!riding && !homeward.has(d)) throwTick(w, d, dt, l);
   // embers (fewer as it cools)
   if (l.rng() < dt * 2.4 * heatOf(d) && w.inView(d.x, d.y, 100)) w.particles.spawn(P.Ember, d.x + (l.rng() - 0.5) * L * 0.5, d.y, { z: L * (0.4 + l.rng() * 0.5), vz: 40 + l.rng() * 50, vx: (l.rng() - 0.5) * 30, g: -10, size: 2 + l.rng() * 2, max: 1.1, color: l.rng() < 0.5 ? "#ffd04a" : "#ff6a1f" });
   return riding;
@@ -674,15 +875,21 @@ function cool(w: World, d: Dino, dt: number, l: Life): boolean {
   const nearHome = Math.hypot(d.x - d.homeX, d.y - d.homeY) < LAVA_HOME_R;
   const snow = Math.max(t === T.Snow || t === T.Ice ? 1 : 0, w.snow.depth[i]);
   let heat = heatOf(d);
+  // (a lava suit + helmet keep the heat in: lavaArmor.ts)
+  const ins = armorCold(d);
   if (swimming) {
     heat += dt * 0.6;
     d.health = Math.min(1, d.health + dt * 0.04);
     if (l.rng() < dt * 1.5 && w.inView(d.x, d.y, 80)) w.particles.spawn(P.Ember, d.x + (l.rng() - 0.5) * 30, d.y + 4, { z: 4, vz: 60, size: 3, max: 0.7, color: "#ffd04a" });
-  } else if (snow > 0.05) heat -= dt * 0.07 * Math.min(1, 0.4 + snow);
+  } else if (snow > 0.05) {
+    // (in the warmth of a fire beacon or a hearth it doesn't cool off: lavaRoads.ts)
+    if (roadWarm(w, d.x, d.y)) heat += dt * 0.03;
+    else heat -= dt * 0.07 * Math.min(1, 0.4 + snow) * ins;
+  }
   else if (lavaRock) heat += dt * 0.1;
   else if (nearHome) heat += dt * 0.02;
-  else heat -= dt * 0.0035;
-  if (!swimming && w.weather.rain > 0.3) heat -= dt * 0.02 * w.weather.rain;
+  else heat -= dt * 0.0035 * ins;
+  if (!swimming && w.weather.rain > 0.3) heat -= dt * 0.02 * w.weather.rain * ins;
   heat = Math.max(0, Math.min(1, heat));
   d.lavaHeat = heat;
   // snow + rain hiss off it: the snow under it melts away in clouds of steam
@@ -709,6 +916,11 @@ function cool(w: World, d: Dino, dt: number, l: Life): boolean {
   return false;
 }
 
+/** Combat interruptions keep the same lava/snow/rain temperature rules as the native lava brain. */
+export function lavaCombatClimate(w: World, d: Dino, dt: number) {
+  return cool(w, d, dt, lifeOf(w));
+}
+
 /** Cooled right down: it sets solid, into a lava-stone statue of itself (a deposit to dig). */
 function setSolid(w: World, d: Dino) {
   if (!w.flags.has("lavaFroze")) {
@@ -722,9 +934,14 @@ function setSolid(w: World, d: Dino) {
  * Cold on a Lava Monster (water, snow, a Yeti's ice, an Ice Dragon's frost): it hisses + steams and cools by
  * `amt`; cooled right down, it sets solid there and then.
  */
-export function coolLava(w: World, d: Dino, amt: number) {
+export function coolLava(w: World, d: Dino, amt: number, attacker?: CombatUnit) {
   if (!isLavaFolk(d) || !w.dinos.includes(d)) return;
+  if (attacker) rememberAttack(w, d, attacker.x, attacker.y, attacker);
   const l = lifeOf(w);
+  // the Lava King runs hotter: the cold takes twice as long to set him
+  if (d.lavaKing) amt *= KING_COLD;
+  // (its lava suit + helmet take some of it: lavaArmor.ts)
+  amt = armorSoak(w, d, amt);
   d.lavaHeat = Math.max(0, heatOf(d) - amt);
   const L = sizeOf(d);
   w.particles.burst(P.Steam, d.x, d.y, 6, 40, { z: L * 0.6, vz: 50, size: 12, max: 1.2, color: "rgba(235,235,235,0.75)" });
@@ -736,13 +953,13 @@ export function coolLava(w: World, d: Dino, amt: number) {
 }
 
 /** Hurt one of ours (it melts them): a knock-out from lava is the end (except in Calm). */
-function melt(w: World, h: Human, dmg: number, how: string) {
-  const down = hurtHuman(w, h, dmg, h.x - 1, h.y, "burn");
+export function melt(w: World, h: Human, dmg: number, how: string, attacker?: CombatUnit) {
+  const down = hurtHuman(w, h, dmg, attacker?.x ?? h.x - 1, attacker?.y ?? h.y, "burn", attacker);
   if (down && w.tribe.danger !== "calm") dies(w, h, `${h.name} was ${how}.`);
 }
 
 /** A spot it burned: a scorch + a puff. */
-function scorch(w: World, x: number, y: number) {
+export function scorch(w: World, x: number, y: number) {
   w.particles.burst(P.Ember, x, y, 5, 50, { z: 16, vz: 50, size: 3, max: 0.8, color: "#ffb03a" });
   w.particles.spawn(P.Smoke, x, y, { z: 18, vz: 30, size: 12, max: 1.2, color: "rgba(60,50,46,0.5)" });
   w.sfx("hiss", x, y, 0.6, 0.8);
@@ -751,7 +968,7 @@ function scorch(w: World, x: number, y: number) {
 /* ------------------------------ lava balls ------------------------------ */
 
 /** A dragon flying past (any dragon: wild or ours) close enough to lob a ball at. */
-function dragonNear(w: World, d: Dino): Dragon | null {
+export function dragonNear(w: World, d: Dino): Dragon | null {
   let best: Dragon | null = null;
   let bd = DRAGON_R;
   for (const dr of w.dragons.all()) {
@@ -784,7 +1001,7 @@ function throwTick(w: World, d: Dino, dt: number, l: Life) {
     if (!p) return;
     const L = sizeOf(d);
     const from = { x: d.x + d.dir * L * 0.15, y: d.y - 2, z: L * 1.15 };
-    const flight = Math.max(0.55, Math.min(1.5, Math.hypot(p.x - from.x, p.y - from.y) / 240));
+    const flight = Math.max(0.45, Math.min(1.2, Math.hypot(p.x - from.x, p.y - from.y) / 300));
     // lead a moving target a little, and aim a touch wide (it's a lump of lava, not a spear)
     const tx = p.x + (p.vx ?? 0) * flight * 0.8 + (l.rng() - 0.5) * 18;
     const ty = p.y + (p.vy ?? 0) * flight * 0.8 + (l.rng() - 0.5) * 12;
@@ -812,11 +1029,68 @@ function throwTick(w: World, d: Dino, dt: number, l: Life) {
   }
 }
 
+/**
+ * A drop of the Eye's lava rain (lavaEye.ts): a ball of lava falling straight down out of the sky somewhere
+ * within r of (x, y), from high up (thrown up by the eruption). Uses the Lava Monsters' own dice.
+ */
+export function lavaRain(w: World, x: number, y: number, r: number) {
+  const l = lifeOf(w);
+  const a = l.rng() * Math.PI * 2;
+  const d = Math.sqrt(l.rng()) * r;
+  l.balls.push({
+    x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.7, z: 420 + l.rng() * 380,
+    vx: (l.rng() - 0.5) * 20, vy: (l.rng() - 0.5) * 14, vz: -60 - l.rng() * 80,
+    t: 0, r: 7 + l.rng() * 5, dragon: 0,
+  });
+}
+
+/**
+ * A lava thrower (the Lava Kingdom's castle towers, lavaKingdom.ts) lobs a ball from (x, y, z): at a dragon
+ * flying low within r, else the nearest foe within r (the same ones the Lava Monsters go for). Returns where
+ * it aimed, or null if there was nothing to throw at.
+ */
+export function lavaLob(w: World, x: number, y: number, z: number, r: number): { x: number; y: number } | null {
+  const l = lifeOf(w);
+  let dr: Dragon | null = null;
+  let bd = r;
+  for (const o of w.dragons.all()) {
+    if (o.hp <= 0 || o.z < 20 || o.z > DRAGON_Z) continue;
+    const dist = Math.hypot(o.x - x, o.y - y);
+    if (dist < bd) {
+      bd = dist;
+      dr = o;
+    }
+  }
+  // (only what is truly in range: give the Yetis a chance)
+  const foe = dr ? null : nearestFoe(w, x, y, r, false);
+  const p = dr ?? (foe ? posOf(foe) : null);
+  if (!p) return null;
+  const dist = Math.hypot(p.x - x, p.y - y);
+  if (dist < 50) return null;
+  const flight = Math.max(0.65, Math.min(1.6, dist / 325));
+  const tx = p.x + (p.vx ?? 0) * flight * 0.8 + (l.rng() - 0.5) * 24;
+  const ty = p.y + (p.vy ?? 0) * flight * 0.8 + (l.rng() - 0.5) * 16;
+  const tz = dr ? dr.z : 0;
+  l.balls.push({
+    x, y, z,
+    vx: (tx - x) / flight, vy: (ty - y) / flight, vz: (tz - z + 0.5 * G * flight * flight) / flight,
+    t: 0, r: 9, dragon: dr?.id ?? 0,
+  });
+  w.sfx("whoosh", x, y, 0.9, 0.5);
+  return { x: p.x, y: p.y };
+}
+
 /** Every frame: the lava balls in flight; each splatters where it comes down (or on the dragon it hits). */
 export function lavaBallsTick(w: World, dt: number) {
+  // the ground burns where they walk (lavaHome.ts)
+  lavaFootprintsTick(w, dt);
   const l = lives.get(w);
   if (!l) return;
   cheerTick(w, l);
+  lavaArrowsTick(w, dt);
+  warArrowsTick(w, dt);
+  // the Yetis' ice sieges on the Lava Kingdom: icicle lances + their icicles (iceSiege.ts)
+  iceSiegeTick(w, dt);
   if (l.burning.size) burnTick(w, dt, l);
   if (l.splashes.length) splashTick(w, dt, l);
   if (!l.balls.length) return;
@@ -942,6 +1216,7 @@ const PANIC = ["I'm on fire!", "AAAH! HOT!", "Water! WATER!", "Put me out!"];
 
 /** Set it alight (a Lava Monster's touch, a lava ball): it bursts into flames, panics and runs. */
 export function setAflame(w: World, e: Human | Brute | Dino, kind: "human" | "brute" | "dino") {
+  if (kind === "brute" && ((e as Brute).orc || (e as Brute).orcCaptor)) return;
   if (kind === "dino" && isLavaFolk(e as Dino)) return;
   const l = lifeOf(w);
   const was = (e.aflame ?? 0) > 0;
@@ -1035,11 +1310,14 @@ export function aflameNow(w: World) {
 
 /** Hit by something (from tribe.hitDino): it doesn't run, it turns on whatever did it. */
 export function lavaHit(w: World, d: Dino, fx: number, fy: number) {
-  const foe = nearestFoe(w, fx, fy, 420);
+  // (on its way home it shrugs it off and keeps going: homewardThink)
+  const foe = homeward.has(d) ? null : nearestFoe(w, fx, fy, 420);
   if (foe) {
     const p = posOf(foe);
     d.targetId = p.id;
     if (!d.lavaWind) march(d, p.x, p.y);
+    // strike the king and his court comes for you
+    if (d.lavaKing) rallyToKing(w, d, p);
   }
   d.fear = 0;
   emote(d, "😡", 1.2);
@@ -1056,11 +1334,45 @@ export function coolDown(w: World, d: Dino) {
   w.colony.nodes.push(node);
   w.colony.version++;
   rides.delete(d);
+  // Fire and Ice: a fall the Yetis had a hand in teaches both sides (armsRace.ts)
+  lavaFell(w, d);
+  // one of ours killed it: that volcano stops making new ones (the ones still out there stay)
+  const vi = volcanoOf(w, d.homeX, d.homeY);
+  if (!lavaQuelled(w, vi)) {
+    w.flags.add(`lavaQuelled:${vi}`);
+    w.toast("🌋", "The volcano's fire is broken: no new Lava Monsters will climb out of it now. Clear the rest and the lava fields are ours.", d.x, d.y);
+  }
   // no bones, no body: it stands there turned to stone (until the obsidian under it is dug away)
-  lifeOf(w).statues.push({ node: node.id, x: d.x, y: d.y, L: sizeOf(d), dir: d.dir, id: d.id });
+  lifeOf(w).statues.push({ node: node.id, x: d.x, y: d.y, L: sizeOf(d), dir: d.dir, id: d.id, at: w.elapsed });
   if (!w.flags.has("lavaCooled")) {
     w.flags.add("lavaCooled");
     w.toast("🗿", "The Lava Monster has turned to stone! Lava Monsters have no bones: they set solid into a statue of dense black lava stone. Send miners to dig it: lava stone builds Lava-stone walls, the toughest walls there are (Build → Defense).", d.x, d.y);
+  }
+}
+
+/**
+ * Once a second: a statue that's stood frozen for AWAKEN seconds (and hasn't been dug away) cracks open and
+ * steps out as a Stone Person (stoneFolk.ts). The last 20 seconds it shudders and sheds grit: a warning.
+ */
+export function statuesWake(w: World) {
+  const l = lifeOf(w);
+  if (!l.statues.length) return;
+  for (const st of [...l.statues]) {
+    if (st.at === undefined) continue;
+    const node = w.colony.nodes.find((n) => n.id === st.node);
+    if (!node || node.amount <= 0) continue;
+    const left = AWAKEN - (w.elapsed - st.at);
+    if (left > 0) {
+      if (left < 20 && w.inView(st.x, st.y, 200) && l.rng() < 0.6) {
+        w.particles.burst(P.Dust, st.x, st.y, 4, 30, { size: 8, max: 0.8, color: "rgba(150,145,135,0.6)" });
+        if (l.rng() < 0.4) w.sfx("crack", st.x, st.y, 0.4, 1.4);
+      }
+      continue;
+    }
+    w.colony.nodes = w.colony.nodes.filter((n) => n !== node);
+    w.colony.version++;
+    l.statues = l.statues.filter((x) => x !== st);
+    awaken(w, st);
   }
 }
 
@@ -1069,7 +1381,7 @@ export function lavaSpeak(w: World, d: Dino) {
   if (d.speech && d.speech.t > 0.6) return;
   const l = lifeOf(w);
   const two = l.rng() < 0.5;
-  d.speech = { text: pick(l.rng, two ? LAVA_TWO : LAVA_ONE), t: two ? 2.8 : 1.8 };
+  d.speech = { text: pick(l.rng, d.lavaKing ? KING_LINES : two ? LAVA_TWO : LAVA_ONE), t: two || d.lavaKing ? 2.8 : 1.8 };
   w.sfx(two ? "lava2" : "lava1", d.x, d.y, 1, 0.9 + l.rng() * 0.2);
 }
 
@@ -1168,6 +1480,7 @@ export function lavaFightAct(w: World, h: Human, dt: number): boolean {
   const tz = sizeOf(d) * 0.55;
   const from = { x: h.x + h.dir * 6, y: h.y - 1, z: 24 };
   l.splashes.push({
+    source: h.id,
     x: from.x, y: from.y, z: from.z,
     vx: (d.x - from.x) / dur, vy: (d.y - from.y) / dur, vz: (tz - from.z + 0.5 * G * dur * dur) / dur,
     t: 0, dur, kind: ammo, target: d.id,
@@ -1234,7 +1547,7 @@ function splashTick(w: World, dt: number, l: Life) {
     const hitIt = !!d && isLavaFolk(d) && Math.hypot(d.x - s.x, d.y - s.y) < sizeOf(d) * 0.6 + 22;
     if (s.kind === "snow") w.particles.burst(P.Poof, s.x, s.y, 6, 40, { z: Math.max(0, s.z), size: 7, max: 0.6, color: "rgba(245,250,255,0.9)" });
     else w.particles.burst(P.Spark, s.x, s.y, 10, 70, { z: Math.max(0, s.z), vz: 40, g: 220, size: 3, max: 0.6, color: "#8fd0ff" });
-    if (hitIt) coolLava(w, d!, s.cool ?? COOLS[s.kind]);
+    if (hitIt) coolLava(w, d!, s.cool ?? COOLS[s.kind], s.source ? w.humans.find((h) => h.id === s.source) : undefined);
   }
   l.splashes = keep;
 }
@@ -1294,14 +1607,20 @@ export function lavaTick(w: World, dt: number) {
   l.acc = 0;
   if (!w.wildlife.enabled || w.extinction.wasteland || LM.volcano.x <= 0) return;
   warmPool(w);
+  // statues whose time is up crack open and walk as Stone People (stoneFolk.ts)
+  statuesWake(w);
+  // more than 6 on a volcano: a kingdom, with a king (lavaKingdom.ts)
+  lavaKingdomTick(w);
   // each volcano keeps its own Lava Monsters (counted by where they call home)
   const vs = w.volcanoes;
-  const counts = vs.map((v) => w.dinos.filter((d) => isLavaFolk(d) && !d.under && Math.hypot(d.homeX - v.x, d.homeY - v.y) < 900).length);
+  // (asleep in the fortress or lying in wait in a spout still counts: lavaHome.ts)
+  const counts = vs.map((v) => w.dinos.filter((d) => isLavaFolk(d) && (!d.under || lavaTucked(w, d)) && Math.hypot(d.homeX - v.x, d.homeY - v.y) < 900).length);
   if (!l.seeded) {
     // the first time round (a new world, or a save from before them): the volcanoes' people are there already
     l.seeded = true;
     l.birthAt = w.elapsed + BIRTH_EVERY;
     vs.forEach((v, vi) => {
+      if (lavaQuelled(w, vi)) return;
       for (let k = counts[vi]; k < LAVA_KEEP - 1; k++) {
         const p = birthSpot(w, l.rng, v);
         if (p) farDice(w, vi, l, () => spawnLavaFolk(w, p.x, p.y));
@@ -1311,10 +1630,15 @@ export function lavaTick(w: World, dt: number) {
   }
   if (w.elapsed < l.birthAt) return;
   // the volcano that's shortest of its people gets the next one (an erupting one keeps more)
+  const yetisAbout = w.dinos.some((d) => d.species === "yeti" && !d.owner);
   let pick = -1;
   let need = 0;
   vs.forEach((v, vi) => {
-    const keep = isErupting(v) ? LAVA_KEEP + 3 : LAVA_KEEP;
+    if (lavaQuelled(w, vi)) return;
+    // (a kingdom with Yetis about keeps a couple more under arms: they're at war)
+    // (and a fallen kingdom whose castle still stands fills back up till it can crown a new king)
+    const castle = lavaCastles(w).some((c) => c.vi === vi && c.built > 0);
+    const keep = (kingdomAt(w, vi) ? KINGDOM_KEEP + (yetisAbout ? 2 : 0) : castle ? KINGDOM_MIN : LAVA_KEEP) + (isErupting(v) ? 3 : 0);
     if (keep - counts[vi] > need) {
       need = keep - counts[vi];
       pick = vi;
@@ -1325,7 +1649,7 @@ export function lavaTick(w: World, dt: number) {
     l.birthAt = w.elapsed + (hot ? BIRTH_EVERY / 4 : BIRTH_EVERY) * 0.5;
     return;
   }
-  l.birthAt = w.elapsed + (hot ? BIRTH_EVERY / 4 : BIRTH_EVERY) * (0.7 + l.rng() * 0.6);
+  l.birthAt = w.elapsed + birthGap(need, hot) * (0.7 + l.rng() * 0.6);
   const p = birthSpot(w, l.rng, vs[pick]);
   if (!p) return;
   farDice(w, pick, l, () => spawnLavaFolk(w, p.x, p.y));

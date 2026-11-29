@@ -160,3 +160,50 @@ test('a new game (the newest map) also has small streams with rapids through the
   assert.equal(w.terrain.tileAt(LM.camp.x * TILE, LM.camp.y * TILE), T.Dirt);
   assert.equal(w.terrain.tileAt(LM.lake.x * TILE, LM.lake.y * TILE), T.Deep);
 });
+
+/* Snakes are killers: armed people who come near one kill it (a few to a snake). */
+function armed(w) {
+  for (const t of ['tools', 'axe', 'basket', 'spear']) w.camp.learned.add(t);
+  w.tribe.planT = Infinity;
+}
+
+test('an armed grown-up who comes near a giant snake goes and kills it', () => {
+  const w = quiet();
+  armed(w);
+  const s = riverside(w);
+  const snake = beast(w, 'snake', s.bank + 60, s.y);
+  const h = addHuman(w, s.bank + 260, s.y + 20, false, { role: 'gatherer' });
+  h.hp = 1;
+  assert.ok(w.tribe.weaponFor(w, h), 'armed');
+  let went = false;
+  for (let k = 0; k < 30 * 40 && w.dinos.includes(snake); k++) {
+    w.update(DT);
+    if (h.targetId === snake.id && (h.state === 'hunt' || h.state === 'aim')) went = true;
+    h.hp = Math.max(h.hp, 0.9);
+  }
+  assert.ok(went, 'went for it');
+  assert.ok(!w.dinos.includes(snake) || snake.health <= 0, 'the snake is dead');
+  assert.ok(w.humans.includes(h));
+});
+
+test('only a few go after one snake; children and the unarmed do not', () => {
+  const w = quiet();
+  armed(w);
+  const s = riverside(w);
+  const snake = beast(w, 'snake', s.bank + 60, s.y);
+  const band = [];
+  for (let i = 0; i < 6; i++) band.push(addHuman(w, s.bank + 230 + (i % 3) * 20, s.y - 20 + Math.floor(i / 3) * 40, false, { role: 'gatherer' }));
+  const kid = addHuman(w, s.bank + 240, s.y + 60, true);
+  let most = 0;
+  let kidWent = false;
+  for (let k = 0; k < 30 * 3; k++) {
+    w.update(DT);
+    snake.health = 1;
+    const on = band.filter((h) => h.targetId === snake.id && (h.state === 'hunt' || h.state === 'aim')).length;
+    most = Math.max(most, on);
+    if (kid.targetId === snake.id && (kid.state === 'hunt' || kid.state === 'aim')) kidWent = true;
+  }
+  assert.ok(most >= 2, `a few went (${most})`);
+  assert.ok(most <= rb.SNAKE_CREW, `no more than ${rb.SNAKE_CREW} (${most})`);
+  assert.ok(!kidWent, 'the child stays out of it');
+});

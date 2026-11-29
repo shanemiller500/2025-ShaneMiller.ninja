@@ -1,6 +1,7 @@
 import { PARCEL_SOURCES, normalizeParcel, type ParcelRecord, type ParcelSource } from "./parcel-sources";
 import type { BoulderLookup } from "./boulder-property";
-import type { CountyLive } from "./colorado-live";
+import type { AddressPoints, CountyLive } from "./colorado-live";
+import type { ElPasoLookup } from "./elpaso-property";
 import { validParcelGeometry, type ParcelGeometry } from "./parcel-inspection";
 import { floridaSaleClass, type SaleStatus } from "./property-history";
 
@@ -15,6 +16,17 @@ export type ParcelDetail = {
   boulder?: BoulderLookup;
   /** A county record queried live for this parcel (Denver sales, Adams values). */
   countyLive?: CountyLive;
+  /** Colorado address points inside the parcel (filled where the statewide record has no site address). */
+  addressPoints?: AddressPoints;
+  /** Where `parcel.address` came from when it is not the parcel record's own field. */
+  addressOrigin?: string;
+  /** "mapped" when `parcel.acres` was computed from the parcel polygon because the record has no area. */
+  acresOrigin?: "mapped";
+  /** El Paso County Assessor snapshot status (restricted data; local development only, see elpaso-property.ts). */
+  elPaso?: Omit<ElPasoLookup, "record">;
+  // Building facts published by county assessor files (El Paso).
+  bedrooms?: number | null; bathrooms?: number | null; rooms?: number | null; basementSqft?: number | null; finishedBasementSqft?: number | null;
+  buildingSqft?: number | null; buildingStyle?: string; improvementUse?: string;
   owners: string[];
   sales: ParcelSale[];
   assessedTotal: number | null;

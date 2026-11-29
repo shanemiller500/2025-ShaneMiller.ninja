@@ -82,8 +82,10 @@ export type BodyPlan =
   | "snake"
   // giant beavers + their dams (beavers.ts)
   | "beaver"
-  // the mountain ranges' goats + bighorn sheep (mountainLife.ts)
-  | "goat";
+  // the mountain ranges' goats + bighorn sheep (mountainLife.ts); also the plains' buffalo + deer (plainsHerds.ts)
+  | "goat"
+  // the mountain ranges' wolves (mountainLife.ts)
+  | "canine";
 
 export type SpeciesId =
   | "trex"
@@ -115,6 +117,11 @@ export type SpeciesId =
   | "mountainLion"
   | "mountainGoat"
   | "bighorn"
+  /** wolf packs that den by the ranges' passes (mountainLife.ts) */
+  | "wolf"
+  /** the migrating herds of the open plains (plainsHerds.ts) */
+  | "buffalo"
+  | "deer"
   | "yeti"
   | "snowRex"
   | "frosthorn"
@@ -122,6 +129,8 @@ export type SpeciesId =
   | "glacierback"
   /** the Lava Monsters of the volcano (lavaFolk.ts): not people, walking lumps of lava that hate everything */
   | "lavaFolk"
+  /** Stone People (stoneFolk.ts): a Lava Monster's statue come back to life as walking rock; kills what moves */
+  | "stoneFolk"
   // the river beasts (riverBeasts.ts): they eat anything
   | "croc"
   | "hippo"
@@ -129,7 +138,7 @@ export type SpeciesId =
   /** giant beavers (beavers.ts): they dam the small streams into ponds and fish them */
   | "beaver";
 
-export type SoundKind = "roar" | "bellow" | "honk" | "chirp" | "screech" | "hiss" | "grunt";
+export type SoundKind = "roar" | "bellow" | "honk" | "chirp" | "screech" | "hiss" | "grunt" | "howl";
 
 export interface DinoShape {
   /** body length multiplier for the neck (sauropods etc.) */
@@ -142,7 +151,11 @@ export interface DinoShape {
   arms?: number;
   snout?: number;
   crest?: "double" | "tube" | "ptera" | "small";
-  horns?: "trike" | "carno" | "nose" | "goat" | "ram";
+  horns?: "trike" | "carno" | "nose" | "goat" | "ram" | "bison" | "antler";
+  /** a buffalo's great shaggy shoulder hump (goat plan) */
+  hump?: boolean;
+  /** a slimmer, lighter body (goat plan: a deer), as a fraction of the usual depth */
+  slim?: number;
   frill?: boolean;
   plates?: boolean;
   club?: boolean;
@@ -262,6 +275,7 @@ export interface Emote {
 }
 
 export interface Dino extends SeedCarrier {
+  combatMemory?: import("./combatResponse").CombatMemory;
   id: number;
   kind: "dino";
   species: SpeciesId;
@@ -335,6 +349,8 @@ export interface Dino extends SeedCarrier {
   hurlCd?: number;
   /** Yetis that have met keep raiding together; the scarf marks their band. */
   yetiPack?: number;
+  /** A remote den guardian: stays in the southern highlands instead of joining the castle workforce. */
+  yetiWarden?: boolean;
   yetiScarf?: string;
   /** a captured beast living in a zoo enclosure (the building's id; zoo.ts; saved) */
   caged?: number;
@@ -345,6 +361,15 @@ export interface Dino extends SeedCarrier {
   lavaWind?: number;
   /** cheering (the volcano's erupting!) or sliding down a lava flow: seconds of it left */
   lavaJoy?: number;
+  /** the Lava King, in his crown of fire (lavaKingdom.ts; worked out again each second, not saved) */
+  lavaKing?: boolean;
+  /** a Lava Kingdom spearman's lava-stone shield: how much more it can take (lavaShield.ts; not saved, re-forged) */
+  lavaShield?: number;
+  /** a Stone Person (stoneFolk.ts): how many more hits it can take before it crumbles to a pile of rocks (not saved: full again after a load) */
+  stoneHits?: number;
+  /** a Lava Kingdom subject's lava suit + helmet: how much more each can take (lavaArmor.ts; not saved, re-made) */
+  lavaSuit?: number;
+  lavaHelm?: number;
   speech?: { text: string; t: number };
   /** netted by a capture party and being hauled home (zoo.ts; not saved) */
   netted?: boolean;
@@ -563,6 +588,7 @@ export interface Gear {
 }
 
 export interface Human extends SeedCarrier {
+  combatMemory?: import("./combatResponse").CombatMemory;
   id: number;
   kind: "human";
   name: string;
@@ -691,6 +717,8 @@ export interface Human extends SeedCarrier {
   wantTop: boolean;
   /** a wanderer who hasn't joined yet */
   stranger: boolean;
+  /** handed over to the Yeti clan as tribute: labours at their castle in white yeti fur (yetiTribute.ts) */
+  yetiThrall?: boolean;
   /** down in the mine (the surface brain leaves them alone; see sim/miners.ts) */
   under?: boolean;
   /** carried off by a Neanderthal clan (its id); 0 / missing = free */
@@ -898,6 +926,20 @@ export interface ClanTrap {
 
 /** A Neanderthal: bigger + stronger than our people, not as clever. CPU-run. */
 export interface Brute {
+  combatMemory?: import("./combatResponse").CombatMemory;
+  orcHunger?: number;
+  orcMeals?: number;
+  orcFeast?: number;
+  orcRecovering?: boolean;
+  orcTargetKind?: "human" | "brute" | "dino" | "monk";
+  /** Lava Kingdom allies, with their own brain (lavaOrcs.ts). */
+  orc?: "green" | "burnt";
+  orcCamp?: number;
+  /** A manually placed hunting pack keeps its members together independently of the native camps. */
+  orcPack?: number;
+  /** A Snow Person captured by an orc; remains a member of their original tribe. */
+  orcCaptor?: number;
+  orcPrison?: boolean;
   id: number;
   kind: "brute";
   name: string;
@@ -1455,8 +1497,12 @@ export interface Tower {
   hp: number;
   /** built (or being built) in stone: much tougher */
   stone?: boolean;
-  /** a finished wooden tower waiting to be rebuilt in stone */
+  /** a finished wooden tower waiting to be rebuilt in stone (or a stone one, in lava stone) */
   up?: boolean;
+  /** rebuilt in lava stone: a big, black, glowing tower, the toughest there is */
+  lava?: boolean;
+  /** a lookout post: a guard keeps watch from a crow's nest on top and sounds the horn (lookout.ts) */
+  watch?: boolean;
 }
 
 export type BuildingKind = "storage" | "workshop" | "blacksmith" | "foodStore" | "waterStore" | "well" | "healer" | "pen" | "post" | "trap" | "bridge" | "path" | "boneTorch" | "tannery" | "spikes" | "barricade" | "totem" | "mill" | "bakery"
@@ -1823,6 +1869,7 @@ export interface Dragon {
 export type ProjectileKind = "spear" | "arrow" | "bolt" | "scorpion" | "beam";
 
 export interface Projectile {
+  source?: number;
   x: number;
   y: number;
   z: number;

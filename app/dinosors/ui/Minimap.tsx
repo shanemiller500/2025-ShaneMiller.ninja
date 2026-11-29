@@ -50,7 +50,8 @@ export function Minimap({ engine, cardOpen, mobileOpen, onMobileToggle }: { engi
       return !o;
     });
   };
-  const place = `pointer-events-auto absolute bottom-[284px] z-20 hidden transition-[right] duration-300 ${cardOpen ? "sm:right-[362px]" : "sm:right-4"}`;
+  // down at the bottom, just left of the zoom buttons (lifted clear of the toolbar on narrower screens)
+  const place = `pointer-events-auto absolute bottom-[96px] min-[1480px]:bottom-4 z-20 hidden transition-[right] duration-300 ${cardOpen ? "sm:right-[422px]" : "sm:right-[76px]"}`;
   return (
     <>
     {open ? <div className={`${place} dl-glass rounded-2xl p-1.5 sm:block`}>

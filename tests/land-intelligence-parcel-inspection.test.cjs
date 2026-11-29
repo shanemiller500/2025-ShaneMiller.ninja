@@ -15,7 +15,7 @@ function load(file, fetchMock, loaded = new Map()) {
     : name.startsWith('node:') || (!name.startsWith('.') && !name.startsWith('@/')) ? require(name)
     : load(name.startsWith('@/') ? name.slice(2) + '.ts' : path.resolve(path.dirname(abs), name + '.ts'), fetchMock, loaded);
   const { outputText } = ts.transpileModule(fs.readFileSync(abs, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } });
-  vm.runInNewContext(outputText, { exports, require: requireLocal, fetch: fetchMock, URL, URLSearchParams, AbortSignal, AbortController, Date, Map, Math, Number, String, Array, Object, JSON, Promise, Error, RegExp, Set, Infinity, setTimeout }, { filename: abs });
+  vm.runInNewContext(outputText, { exports, require: requireLocal, fetch: fetchMock, process: { env: {}, cwd: () => process.cwd() }, URL, URLSearchParams, AbortSignal, AbortController, Date, Map, Math, Number, String, Array, Object, JSON, Promise, Error, RegExp, Set, Infinity, setTimeout }, { filename: abs });
   return exports;
 }
 
@@ -90,6 +90,9 @@ test('complete parcel results are reused briefly, while a single failed karst la
     if (String(url).includes('api.waterdata.usgs.gov/ogcapi')) return { ok: true, text: async () => JSON.stringify({ type: 'FeatureCollection', features: [] }) };
     if (String(url).includes('mrdata.usgs.gov/services/wfs/usmin')) return { ok: true, text: async () => '<gml:FeatureCollection />' };
     if (failOneKarst && String(url).includes('CONUS_Karst/FeatureServer/1/query')) throw new Error('temporary failure');
+    // Open enrichments (El Paso expansion): an empty wildfire sample set and no SDA rows are complete, cacheable answers.
+    if (String(url).includes('/getSamples')) return { ok: true, text: async () => JSON.stringify({ samples: [] }) };
+    if (String(url).includes('Tabular/post.rest')) return { ok: true, text: async () => '' };
     return { ok: true, text: async () => JSON.stringify({ type: 'FeatureCollection', features: [] }) };
   };
   const { POST } = load('app/api/land-intelligence/parcel-inspection/route.ts', fetchMock);
@@ -254,8 +257,8 @@ test('printable parcel report escapes source fields and preserves unavailable an
 test('discipline drilldown assigns every parcel source exactly once', () => {
   const { PARCEL_DISCIPLINES, parcelDisciplineSummary } = load('app/land-intelligence/parcel-analysis.ts');
   const { PARCEL_INSPECTION_GROUPS } = load('app/land-intelligence/parcel-inspection.ts');
-  assert.equal(PARCEL_DISCIPLINES.length, 12, 'all twelve subject areas must be visible');
-  assert.equal(new Set(PARCEL_DISCIPLINES.map((discipline) => discipline.icon)).size, 12, 'each area has a distinct semantic icon');
+  assert.equal(PARCEL_DISCIPLINES.length, 13, 'all thirteen subject areas must be visible');
+  assert.equal(new Set(PARCEL_DISCIPLINES.map((discipline) => discipline.icon)).size, 13, 'each area has a distinct semantic icon');
   const assigned = PARCEL_DISCIPLINES.flatMap((discipline) => discipline.groups);
   assert.deepEqual([...new Set(assigned)].sort(), [...PARCEL_INSPECTION_GROUPS.map((group) => group.id)].sort());
   assert.equal(assigned.length, PARCEL_INSPECTION_GROUPS.length, 'a source must not appear in two disciplines');

@@ -12,6 +12,8 @@ import { coloradoTankGroup, denverStormGroup, floridaSubsidenceGroup, unqueriedU
 import { coloradoBridgeGroup, coloradoLocalRoadGroup } from "./colorado-transport";
 import { coloradoWellsGroup } from "./colorado-energy";
 import { coloradoAmlGroup, mineGroup, underminedGroup } from "./underground";
+import { coloradoDistrictsGroup, expansiveSoilsGroup, schoolsGroup, structuresGroup, wildfireGroup } from "./open-enrichments";
+import { localGisGroups } from "./local-gis";
 
 export const runtime = "nodejs";
 
@@ -19,7 +21,7 @@ const reportCache = new Map<string, { expires: number; report: ParcelInspectionR
 const geometryCache = new Map<string, { expires: number; geometry: ParcelGeometry }>();
 const geometryInFlight = new Map<string, Promise<ParcelGeometry | null>>();
 const reportsInFlight = new Map<string, { promise: Promise<ParcelInspectionReport>; controller: AbortController; users: number }>();
-const INSPECTION_VERSION = "6";
+const INSPECTION_VERSION = "8";
 
 function waitForReport(promise: Promise<ParcelInspectionReport>, signal?: AbortSignal) {
   if (!signal) return promise;
@@ -155,13 +157,16 @@ export async function POST(request: NextRequest) {
 
 async function buildReport(cacheKey: string, parcelKey: string, geometry: ParcelGeometry, signal: AbortSignal): Promise<ParcelInspectionReport> {
   const isColorado = parcelKey.startsWith("co:");
-  const groups = await Promise.all([
+  const [local, ...groups] = await Promise.all([
+    localGisGroups(geometry, parcelKey, signal),
     ...(Object.keys(PROVIDER_POLICY) as SourceId[]).map((id) => landGroup(id, geometry, isColorado, signal)),
     karstGroup(geometry, signal), mineGroup(geometry, signal), underminedGroup(geometry, parcelKey, signal), coloradoAmlGroup(geometry, parcelKey, signal),
     surveyControlGroup(geometry, signal), groundwaterSitesGroup(geometry, signal),
     coloradoLocalRoadGroup(geometry, parcelKey, signal), coloradoBridgeGroup(geometry, parcelKey, signal),
     denverStormGroup(geometry, parcelKey, signal), coloradoTankGroup(geometry, parcelKey, signal), coloradoWellsGroup(geometry, parcelKey, signal), floridaSubsidenceGroup(geometry, parcelKey, signal),
-  ]);
+    structuresGroup(geometry, signal), expansiveSoilsGroup(geometry, signal), wildfireGroup(geometry, signal), coloradoDistrictsGroup(geometry, parcelKey, signal), schoolsGroup(geometry, signal),
+  ]) as [InspectionGroup[], ...InspectionGroup[]];
+  groups.push(...local);
   const checkedAt = new Date().toISOString();
   const report: ParcelInspectionReport = { parcelKey, geometry, geometrySource: "Authoritative parcel layer; full-resolution feature", checkedAt, groups: [...groups, ...unqueriedUtilityGroups()].map((group) => ({ ...group, checkedAt, coverage: group.status === "outside_coverage" ? "outside" : "unknown" })) };
   if (!signal.aborted && groups.every((group) => group.status !== "unavailable" && group.status !== "source_error" && group.status !== "partial")) {

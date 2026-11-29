@@ -4,7 +4,7 @@
 /*  peaks. Updated a strip of rows at a time so it costs ~nothing.     */
 /*  Deep snow slows walkers (via nav cost + ground speed) and chills.  */
 /* ------------------------------------------------------------------ */
-import { FROST_RIDGE } from "./terrain";
+import { FROST_RIDGE, REGION } from "./terrain";
 import { MAP_H, MAP_W, T, TILE } from "./types";
 import type { World } from "./world";
 import { seasonAt } from "./seasons";
@@ -54,7 +54,8 @@ export class Snow {
         const t = tiles[i] as T;
         const high = t === T.Mountain || t === T.Rock || t === T.Snow || t === T.Ice;
         // the snowfields + glaciers never thaw, nor does anything high enough up (the Great Peaks above the tree line)
-        const peak = t === T.Snow || t === T.Ice || (high && w.terrain.elev[i] > 0.6) || (high && y < w.terrain.mountLine(x) - 1) || (high && w.terrain.gen < 3 && distToRidge(x, y) < 4.5);
+        const ash = w.terrain.region[i] === REGION.ash;
+        const peak = !ash && (t === T.Snow || t === T.Ice || (w.terrain.region[i] === REGION.peaks && w.terrain.elev[i] > 0.7) || (high && w.terrain.elev[i] > 0.6) || (high && y < w.terrain.mountLine(x) - 1) || (high && w.terrain.gen < 3 && distToRidge(x, y) < 4.5));
         this.cap[i] = peak ? 1 : 0;
         this.depth[i] = peak ? 0.85 : 0;
       }
@@ -68,7 +69,7 @@ export class Snow {
     this.seasonIndex = current.index;
     for (let i = 0; i < NT; i++) {
       const tile = w.terrain.tiles[i] as T;
-      if (!snowLand(tile) || w.lava.heat[i] > 0.05 || w.fire.heat[i] > 0.1) this.depth[i] = 0;
+      if (w.terrain.region[i] === REGION.ash || !snowLand(tile) || w.lava.heat[i] > 0.05 || w.fire.heat[i] > 0.1) this.depth[i] = 0;
       else if (this.cap[i]) this.depth[i] = Math.max(0.75, this.depth[i]);
       else if (current.def.id === "winter") this.depth[i] = Math.max(this.depth[i], 0.55);
       else if (immediate) this.depth[i] = 0;
@@ -106,7 +107,7 @@ export class Snow {
         const i = y * MAP_W + x;
         const t = tiles[i] as T;
         let d = this.depth[i];
-        if (!snowLand(t)) {
+        if (w.terrain.region[i] === REGION.ash || !snowLand(t)) {
           d = 0;
         } else if (w.lava.heat[i] > 0.05 || w.fire.heat[i] > 0.1) {
           d = 0;

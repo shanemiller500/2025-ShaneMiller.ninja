@@ -270,3 +270,42 @@ test('a war chariot never drives through our walls: walled in, it waits; open a 
   assert.ok(out, `got there (${Math.round(c.x)},${Math.round(c.y)})`);
   assert.ok(!c.stuck);
 });
+
+test('tap a nest → Attack + clear: every chariot goes out full (even when most of the band are egg runners), and an empty nest is pulled down', () => {
+  const w = world(9131, 24);
+  for (const h of w.humans) h.role = 'guard';
+  nests.seedNests(w);
+  const n = w.dragons.nests[0];
+  n.found = true;
+  n.x = w.camp.x + 1100; n.y = w.camp.y + 60;
+  // a big clutch: lots of hands needed to carry it, so most of the band become runners
+  for (let i = 0; i < 8; i++) w.dragons.eggs.push({ id: 9000 + i, breed: n.breed, x: n.x, y: n.y, at: 'nest', nest: n.id, carrier: 0, heat: 1, progress: 0, health: 1, hatchT: 0 });
+  for (const e of w.dragons.eggs.filter((e) => e.nest === n.id)) { e.x = n.x; e.y = n.y; }
+  const cars = [0, 1].map((i) => { const c = chariot(w, w.camp.x + 260, w.camp.y + 150 + i * 90); trike(w, c.x + 80, c.y); return c; });
+  run(w, 1.2);
+  assert.equal(ch.assaultNest(w, n.id, 'ring'), null, 'the unit forms');
+  const hunt = w.colony.hunt;
+  assert.equal(hunt.nest, n.id);
+  for (const c of cars) assert.equal(hunt.crew.filter((m) => m.chariot === c.id).length, 10, 'every seat of every chariot filled');
+  assert.match(ch.assaultNest(w, n.id, 'ring'), /already/, 'a second tap does not start another unit');
+
+  // an empty nest with nobody home: they pull it down
+  const w2 = world(9132, 12);
+  for (const h of w2.humans) h.role = 'guard';
+  nests.seedNests(w2);
+  const n2 = w2.dragons.nests[0];
+  n2.found = true;
+  n2.x = w2.camp.x + 900; n2.y = w2.camp.y + 60;
+  w2.dragons.eggs = w2.dragons.eggs.filter((e) => e.nest !== n2.id);
+  for (const d of w2.dragons.list) if (d.nest === n2.id) d.nest = undefined;
+  n2.parent = 0;
+  const c2 = chariot(w2, w2.camp.x + 260, w2.camp.y + 150);
+  trike(w2, c2.x + 80, c2.y);
+  run(w2, 1.2);
+  assert.equal(ch.assaultNest(w2, n2.id, 'ring'), null);
+  let phases = new Set();
+  const gone = run(w2, 400, () => { if (w2.colony.hunt) phases.add(w2.colony.hunt.phase); return !w2.dragons.nests.some((x) => x.id === n2.id); });
+  assert.ok(gone, 'the empty nest is pulled down');
+  assert.ok(phases.has('clear'), `the unit pulled it down (phases: ${[...phases]})`);
+  assert.ok(w2.colony.hunt?.nestCleared, 'marked as cleared');
+});

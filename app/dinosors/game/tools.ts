@@ -10,6 +10,7 @@ import { CIV_TECH, LIFT, type CivTechId } from "../data/civ";
 import { BUILDINGS, HOUSING, NODES, SCORPION_TIERS, TENT_STAGES, type Cost } from "../data/colony";
 import { SHELTER_STAGES } from "../data/facts";
 import { sp } from "../data/species";
+import { adoptDam, isBeaver } from "../sim/beavers";
 import { addHuman } from "../sim/humans";
 import { MAX_CLANS } from "../sim/rivals";
 import { P } from "../sim/particles";
@@ -22,6 +23,8 @@ import { clearPlantsUnderBuilds } from "../sim/buildClear";
 import { peopleCap } from "../sim/population";
 import { isWaterTile, isWalkTile } from "../sim/terrain";
 import { placeLavaFolk } from "../sim/lavaFolk";
+import { placeOrcPack } from "../sim/lavaOrcs";
+import { awaken as awakenStoneFolk } from "../sim/stoneFolk";
 import { MAP_W, MAX_PEOPLE, T, TILE, type BuildingKind, type FarmCrop, type NodeKind, type PlantKind, type SpeciesId, type TechId, type WallKind, type WeatherKind } from "../sim/types";
 import type { World } from "../sim/world";
 import { GROUP_INFO } from "../sim/folkGroups";
@@ -30,7 +33,7 @@ export type ToolId = "hand" | "dino" | "egg" | "food" | "plant" | "land" | "fire
 export type FoodOpt = "meat" | "fish" | "fruit" | "berries";
 export type LandOpt = "water" | "rock" | "mud" | "grass" | NodeKind;
 export type DisasterOpt = "lightning" | "meteor" | "volcano" | "quake" | "raid" | "dragon" | "supervolcano";
-export type PeopleOpt = "adult" | "child" | "clan" | "treeFolk" | "seaFolk" | "sandFolk" | "snowFolk" | "lavaFolk";
+export type PeopleOpt = "adult" | "child" | "clan" | "treeFolk" | "seaFolk" | "sandFolk" | "snowFolk" | "lavaFolk" | "stoneFolk" | "orc" | "burntOrc";
 /** How Tree / Sea / Sand People arrive with the People tool: a whole camp, or a group of them (folkGroups.ts). */
 export type FolkGroupOpt = "camp" | "family" | "patrol" | "raid" | "caravan";
 export type BuildOpt = "tent" | "hut" | "wall" | "stonewall" | "polywall" | "polygate" | "lavawall" | "lavagate" | "bonegate" | "megagate" | "levitate" | "gate" | "stairs" | "pulley" | "tower" | "scorpion" | "farm" | "campfire" | "cleanMud" | BuildingKind;
@@ -134,6 +137,9 @@ export const PEOPLE_OPTS: Opt<PeopleOpt>[] = [
   { value: "sandFolk", icon: "🐪", label: "Sand People" },
   { value: "snowFolk", icon: "🏔️", label: "Snow People" },
   { value: "lavaFolk", icon: "🌋", label: "Lava Monsters" },
+  { value: "stoneFolk", icon: "🗿", label: "Stone People" },
+  { value: "orc", icon: "👹", label: "Green Orcs" },
+  { value: "burntOrc", icon: "👹", label: "Burnt Orcs" },
 ];
 /** (only for the Tree, Sea + Sand People) */
 export const FOLK_GROUP_OPTS: Opt<FolkGroupOpt>[] = [
@@ -388,13 +394,15 @@ export function applyTool(w: World, tool: ToolState, x: number, y: number, drag:
         hint(w, "🌋", "Lava Monsters are placed with the People tool.");
         return false;
       }
-      if (!w.unlocked.has(tool.species)) {
-        hint(w, "🔒", `Find a ${sp(tool.species).nick} in the world to unlock it!`);
+      // every animal can be put down by hand (placing one counts as finding it)
+      const d = w.spawnDino(tool.species, x, y, true);
+      if (!d) {
+        hint(w, "🤔", sp(tool.species).move === "swim" ? `${sp(tool.species).nick} needs deep water!` : "Can't put one there: try open ground.");
         return false;
       }
-      const d = w.spawnDino(tool.species, x, y);
-      if (!d) hint(w, "🤔", sp(tool.species).move === "swim" ? "Mosasaurus needs deep water!" : "Can't put a dino there.");
-      return !!d;
+      w.unlocked.add(tool.species);
+      if (isBeaver(d) && !adoptDam(w, d)) hint(w, "🦫", "No beaver dam near here: it'll live wild. Put beavers by a stream to have them build a dam.");
+      return true;
     }
     case "egg": {
       if (drag) return false;
@@ -408,10 +416,6 @@ export function applyTool(w: World, tool: ToolState, x: number, y: number, drag:
         w.sfx("pop", x, y, 0.7, 0.8);
         w.toast("🥚", `A ${BREEDS[tool.dragonEgg].name.toLowerCase()} egg! Keep it warm and a keeper will raise what hatches.`, x, y);
         return true;
-      }
-      if (!w.unlocked.has(tool.egg)) {
-        hint(w, "🔒", `Find a ${sp(tool.egg).nick} to unlock its eggs!`);
-        return false;
       }
       if (sp(tool.egg).move === "swim") {
         hint(w, "🐋", "Fun fact: Mosasaurs gave birth to live babies — no eggs!");
@@ -512,6 +516,21 @@ export function applyTool(w: World, tool: ToolState, x: number, y: number, drag:
     }
     case "people": {
       if (drag) return false;
+      if (tool.people === "stoneFolk") {
+        if (!isWalkTile(tile) || isWaterTile(tile) || !w.nav.passable("dino", x, y)) {
+          hint(w, "🗿", "Stone People need open, dry ground. Tap away from water, cliffs and buildings.");
+          return false;
+        }
+        awakenStoneFolk(w, { x, y, dir: 1 }, "placed");
+        return true;
+      }
+      if (tool.people === "orc" || tool.people === "burntOrc") {
+        const pack = placeOrcPack(w, x, y, tool.people === "orc" ? "green" : "burnt");
+        if (typeof pack === "string") { hint(w, "👹", pack); return false; }
+        w.toast("👹", `A pack of ${pack.length} ${tool.people === "orc" ? "green" : "burnt"} orcs is hunting here!`, x, y);
+        w.sfx("thud", x, y, 0.7, 0.7);
+        return true;
+      }
       // a few Lava Monsters where you tap: they make it their home, and hate everything round about (lavaFolk.ts)
       if (tool.people === "lavaFolk") {
         const r = placeLavaFolk(w, x, y);

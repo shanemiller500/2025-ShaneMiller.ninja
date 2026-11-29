@@ -23,6 +23,7 @@ import TopBar, { type TopPanel } from "./ui/TopBar";
 import ViewControls from "./ui/ViewControls";
 import { Minimap } from "./ui/Minimap";
 import RaidBanner from "./ui/RaidBanner";
+import YetiDemandCard from "./ui/YetiDemandCard";
 import EvolutionPanel from "./ui/EvolutionPanel";
 import CloudPanel from "./ui/CloudPanel";
 import SelectionBar from "./ui/SelectionBar";
@@ -221,6 +222,8 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
       }
     });
     engine.start();
+    // a refresh comes back to where you were looking, not the base camp
+    engine.restoreCam();
     setSnap(engine.snapshot());
     // pick up where you left off: whichever save is newest wins (this browser's save, the IndexedDB
     // overflow copy when localStorage was full, or a saved-games slot). Decide first, then load once.
@@ -252,6 +255,7 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
 
     const onHide = () => {
       if (document.visibilityState === "hidden") {
+        engine.saveCam();
         engine.save(true);
         keepLatest();
         engine.audio.suspend();
@@ -262,6 +266,7 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
       }
     };
     const onPageHide = () => {
+      engine.saveCam();
       engine.save(true);
       keepLatest();
     };
@@ -478,6 +483,7 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
             {civOpen && <CivPanel key="civilization" snap={snap} engine={engine} onClose={() => setCivOpen(false)} onChoose={() => setChoiceOpen(true)} onExtinction={() => setExtOpen(true)} onBuildStation={(kind) => { setTool({ id: "build", build: kind }); setCivOpen(false); }} />}
           </AnimatePresence>
           <RaidBanner snap={snap} engine={engine} />
+          <YetiDemandCard snap={snap} engine={engine} />
           {hatchId !== null && <HatchScene key={hatchId} engine={engine} dragonId={hatchId} onClose={() => setHatchId(null)} />}
           <CivChoice open={choiceOpen} onClose={() => setChoiceOpen(false)} engine={engine} fontClass={fontClass} />
           <ExtinctionConfirm open={extOpen} cause={extCause} onClose={() => setExtOpen(false)} snap={snap} engine={engine} fontClass={fontClass} onToast={(icon, text) => pushToast({ icon, text })} />

@@ -4,6 +4,7 @@ import { fieldMapFor, findCountyRecord, readRecord } from "@/app/land-intelligen
 import { PARCEL_KEY, queryParcelDetail } from "@/app/land-intelligence/parcel-detail";
 import { PROPERTY_FILL_SCHEMA, PROPERTY_FILL_SYSTEM, missingFields, propertyFillPrompt, sanitizePropertyFill, valueOnPage, type FillKey, type PropertyFill } from "@/app/land-intelligence/property-fill";
 import { jurisdictionAt, validPoint } from "@/app/land-intelligence/zoning-lookup";
+import { restrictedPublisher } from "@/app/land-intelligence/source-rights-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -29,9 +30,10 @@ async function fromWebSearch(detail: NonNullable<Awaited<ReturnType<typeof query
     region: detail.parcel.state, contextSize: "medium", maxTokens: 1500, timeoutMs: 50000, deterministic: true,
   }), wanted);
   const entries = Object.entries(found.fields) as [FillKey, NonNullable<Fields[FillKey]>][];
-  const urls = Array.from(new Set(entries.map(([, item]) => item.sourceUrl.split("#")[0]))).slice(0, 6);
+  const urls = Array.from(new Set(entries.filter(([, item]) => !restrictedPublisher(item.sourceUrl)).map(([, item]) => item.sourceUrl.split("#")[0]))).slice(0, 6);
   const pages = new Map(await Promise.all(urls.map(async (url) => [url, await fetchPageText(url)] as const)));
-  const fields = Object.fromEntries(entries.filter(([field, item]) => {
+  // A value read from a restricted publisher's page (e.g. the El Paso assessor's record viewer) is not republished.
+  const fields = Object.fromEntries(entries.filter(([, item]) => !restrictedPublisher(item.sourceUrl)).filter(([field, item]) => {
     const page = pages.get(item.sourceUrl.split("#")[0]);
     return page ? valueOnPage(field, item.value, page) : false;
   })) as Fields;

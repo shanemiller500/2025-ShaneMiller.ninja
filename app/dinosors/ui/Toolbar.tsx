@@ -219,15 +219,25 @@ function Toolbar({ tool, setTool, unlocked, learned = [], stock = {}, ownedBuild
                 onClick={() => press(t.id)}
                 onMouseEnter={() => setTip(t.id)}
                 onMouseLeave={() => setTip(null)}
-                aria-label={on ? `${t.label} is on: tap to turn off` : t.label}
+                aria-label={on ? (HAS_OPTIONS.has(t.id) ? `${t.label} is on: tap to change it, or the × to turn it off` : `${t.label} is on: tap to turn off`) : t.label}
                 aria-pressed={active}
-                title={on ? `${t.label} is on: tap to turn off` : t.label}
+                title={on ? (HAS_OPTIONS.has(t.id) ? `${t.label} is on: tap to change it, or the × to turn it off` : `${t.label} is on: tap to turn off`) : t.label}
                 className={cell}
               >
                 {emoji ? <span className="text-[21px] leading-none">{emoji}</span> : <Icon className="h-[22px] w-[22px] transition-transform duration-150 group-hover:scale-110" strokeWidth={1.9} />}
                 <span className={label}>{t.label}</span>
                 {on && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 text-white ring-2 ring-amber-400" aria-hidden>
+                  // the × turns the tool off, and only that: the tap stops here, so the button's menu doesn't open
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTool({ id: "hand" });
+                      setOpen(null);
+                      setTip(null);
+                    }}
+                    className="absolute -right-0.5 -top-0.5 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full bg-slate-900 text-white ring-2 ring-amber-400 before:absolute before:-inset-2 before:content-[''] hover:bg-rose-600"
+                    aria-hidden
+                  >
                     <X className="h-2.5 w-2.5" strokeWidth={3} />
                   </span>
                 )}
@@ -352,22 +362,24 @@ function Options<V extends string>({ opts, value, onPick }: { opts: Opt<V>[]; va
 
 function SpeciesGrid({ value, unlocked, egg, onPick }: { value: SpeciesId | null; unlocked: SpeciesId[]; egg: boolean; onPick: (s: SpeciesId) => void }) {
   // Lava Monsters aren't dinos: they're placed with the People tool
-  const list = SPECIES.filter((s) => s.id !== "lavaFolk" && (!egg || s.move !== "swim"));
+  const list = SPECIES.filter((s) => s.id !== "lavaFolk" && s.id !== "stoneFolk" && (!egg || s.move !== "swim"));
   return (
     <div className="dl-scroll grid max-h-[46vh] grid-cols-3 gap-1.5 overflow-y-auto sm:grid-cols-6">
       {list.map((s) => {
-        const ok = unlocked.includes(s.id);
+        // every animal can be placed; ones not met in the wild yet are just marked as new
+        const ok = true;
+        const fresh = !unlocked.includes(s.id);
         return (
           <button
             key={s.id}
             type="button"
             onClick={() => onPick(s.id)}
-            title={ok ? s.name : "Find this dino in the world to unlock it!"}
+            title={fresh ? `${s.name} (not seen in the wild yet)` : s.name}
             className={`relative flex w-[92px] flex-col items-center rounded-2xl px-1 pb-1.5 pt-1 transition active:scale-95 ${s.id === value ? "dl-btn bg-amber-400/90 text-[#0f172a]" : "bg-white/5 hover:bg-white/15"}`}
           >
             <Portrait species={s.id} locked={!ok} baby={egg} w={84} h={58} />
             <span className={`text-[12px] font-semibold ${ok ? "" : "text-white/50"}`}>{ok ? s.nick : "???"}</span>
-            {!ok && <span className="absolute right-1.5 top-1 text-sm">🔒</span>}
+            {fresh && <span className="absolute right-1.5 top-1 rounded-full bg-amber-300 px-1 text-[9px] font-bold text-slate-900">NEW</span>}
             {egg && ok && <span className="absolute left-1.5 top-1 text-sm">🥚</span>}
           </button>
         );

@@ -11,6 +11,7 @@ import { ChariotRaidCard } from "./ChariotRaidCard";
 import { GameIcon } from "./GameIcon";
 import { useClickAway } from "./useClickAway";
 import { UpgradeAllButton } from "./UpgradeAllButton";
+import { lavaWallsReady, nextWallTier, upgradeStatus, wallUpgradeHint } from "../sim/build";
 import { PriorityPicker } from "./PriorityPicker";
 
 function InspectPriorityControl({ priority, engine, wall }: { priority: NonNullable<Snapshot["inspectPrio"]>; engine: Engine; wall: boolean }) {
@@ -59,6 +60,42 @@ function RepairButton({ info, engine }: { info: InspectInfo; engine: Engine }) {
       className="mt-2 w-full rounded-xl bg-amber-400/90 py-2 text-sm font-bold text-slate-900 transition hover:bg-amber-300 active:scale-95 disabled:bg-white/10 disabled:text-white/70">
       {asked ? `🔧 Repair on the way · ${Math.round(frac * 100)}% sound` : `🔧 Repair now (${Math.round(frac * 100)}% sound)`}
     </button>
+  );
+}
+
+/**
+ * "⬆️ Upgrade all walls": on a wall piece's (or gate's) card. Every wall in the settlement, not just this one,
+ * to the best stone the tribe has (stone → polygon → lava stone). Always shown, so it's easy to find: when there's
+ * nothing to upgrade yet it says what unlocks the next tier.
+ */
+/** "🧱 Close the gaps": fill every hole in the walls, link the runs, repair + rebuild; and an Auto switch for it. */
+function WallsSeal({ engine }: { engine: Engine }) {
+  return (
+    <div className="mt-2 rounded-2xl bg-white/5 p-2">
+      <button type="button" onClick={() => engine.closeWallGaps()}
+        className="w-full rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white transition hover:bg-emerald-400 active:scale-95">
+        🧱 Close the gaps + fix the walls
+      </button>
+      <label className="mt-1.5 flex cursor-pointer items-center justify-between px-1 text-[12px]">
+        <span><span className="font-bold">Auto</span> <span className="text-white/60">· keep closing holes + fixing walls by itself</span></span>
+        <input type="checkbox" checked={engine.autoSealWalls} onChange={(e) => engine.setAutoSealWalls(e.target.checked)} className="h-4 w-4 accent-emerald-400" />
+      </label>
+    </div>
+  );
+}
+
+function WallsUpgradeAll({ engine, top = false }: { engine: Engine; top?: boolean }) {
+  const { available } = upgradeStatus(engine.world, "walls");
+  const w = engine.world;
+  // the best tier any piece is going to next (polygon walls go on to lava stone)
+  const tiers = new Set(w.tribe.walls.filter((wl) => wl.built >= 1 && wl.hp > 0 && !wl.upgrade).map((wl) => nextWallTier(w, wl)));
+  const to = tiers.has("lava") || lavaWallsReady(w) ? "lava stone" : tiers.has("polygon") || w.civ.polygonAge ? "polygon stone" : "stone";
+  const hint = wallUpgradeHint(w);
+  return (
+    <div className={top ? "mb-3" : "mt-2"}>
+      <UpgradeAllButton engine={engine} kind="walls" label={`Upgrade all walls to ${to} (${available})`} emptyLabel="Upgrade all walls" className="w-full" />
+      <p className="mt-1 text-[11px] text-white/55">{hint ?? `Every wall piece, gate + ladder in the settlement, not just this one. Builders fetch the ${to} and swap each piece over.`}</p>
+    </div>
   );
 }
 
@@ -195,6 +232,32 @@ export default function InspectPanel({ info, snap, engine }: { info: InspectInfo
         </button>
       )}
       {info.kind !== "chariot" && <RepairButton info={info} engine={engine} />}
+      {info.kind === "nest" && (
+        <>
+          <div className="flex items-center gap-3 pr-8">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-400/15 text-3xl">🪺</span>
+            <div>
+              <div className="text-lg font-bold leading-tight capitalize">{info.breed} dragon nest</div>
+              <div className="text-xs text-white/60">
+                🥚 {info.eggs} egg{info.eggs === 1 ? "" : "s"}{info.young ? ` · ${info.young} young` : ""} · {info.parent ? `${info.parent} ${info.home ? "is at home!" : "is out"}` : "nobody home"}
+              </div>
+            </div>
+          </div>
+          <div className="mt-3 rounded-2xl bg-white/5 p-3 text-[12px]">
+            <div className="font-bold">🛡️ The unit that goes</div>
+            <p className="mt-0.5 text-white/60">
+              {info.cars} war chariot{info.cars === 1 ? "" : "s"} ({info.fillers}/{info.seats} seats filled)
+              {info.dragonRiders ? ` · ${info.dragonRiders} on dragons` : ""}{info.dinoRiders ? ` · ${info.dinoRiders} on dinos` : ""}
+            </p>
+          </div>
+          <button type="button" disabled={!!info.why} onClick={() => engine.attackNest(info.id)}
+            className="mt-3 w-full rounded-2xl bg-rose-500 py-2.5 text-sm font-bold text-white transition hover:bg-rose-400 active:scale-95 disabled:bg-white/10 disabled:text-white/60">
+            {info.busy && !info.here && !info.why ? "🎯 Turn the unit to attack this nest" : "⚔️ Attack + clear the nest"}
+          </button>
+          {info.why && <p className="mt-1.5 text-[11px] text-amber-200">{info.why}</p>}
+          <p className="mt-2 text-[11px] leading-snug text-white/55">Every war chariot that can roll goes, every seat filled (fighters + egg runners), with all your dragon + dino riders. They beat the dragon, carry home every egg, then pull the nest down so nothing nests there again.</p>
+        </>
+      )}
       {info.kind === "wagon" && (
         <>
           <div className="flex items-center gap-3 pr-8">
@@ -217,7 +280,7 @@ export default function InspectPanel({ info, snap, engine }: { info: InspectInfo
           <div className="mt-3 rounded-2xl bg-white/5 p-3 text-[12px]">
             <div className="font-bold">👥 Crew {info.crew.length}/{info.crewNeed}</div>
             <p className="mt-0.5 text-white/60">{info.crew.length ? info.crew.join(", ") : "Nobody on it: a crew of 3 is called up when it's needed (firefighters first)."}</p>
-            <p className="mt-1.5 text-white/60">🗿 Lava Monsters turned to stone: <span className="font-bold text-white">{info.stoned}</span> · 🌋 about now: {info.lava} · 💧 in the stores: {info.water}</p>
+            <p className="mt-1.5 text-white/60">🗿 Lava Monsters turned to stone: <span className="font-bold text-white">{info.stoned}</span> · 🌋 near us now: {info.lava} · 💧 in the stores: {info.water}</p>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" disabled={info.lava === 0} onClick={() => engine.sendWagon(info.id)}
@@ -243,6 +306,8 @@ export default function InspectPanel({ info, snap, engine }: { info: InspectInfo
           <div className="mt-3"><Bar value={info.hp / info.maxHp} color="linear-gradient(90deg,#22c55e,#a3e635)" /></div>
           <button type="button" onClick={() => engine.toggleWallEditMode(true)} title="Pick several wall pieces and drag them somewhere else together, keeping their shape"
             className="mt-2 w-full rounded-xl bg-cyan-400/20 py-2 text-sm font-bold text-cyan-50 transition hover:bg-cyan-400/30 active:scale-95">✏️ Edit walls (move many pieces at once)</button>
+          <WallsSeal engine={engine} />
+          <WallsUpgradeAll engine={engine} />
         </div>
       )}
       {info.kind === "farm" && (
@@ -430,7 +495,9 @@ export default function InspectPanel({ info, snap, engine }: { info: InspectInfo
       )}
       {info.kind === "gate" && (
         <>
-          <div className="flex items-center gap-3 pr-8">
+          <WallsUpgradeAll engine={engine} top />
+          <WallsSeal engine={engine} />
+          <div className="mt-3 flex items-center gap-3 pr-8">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-3xl">{info.mega ? "🦈" : "🚪"}</span>
             <div>
               <div className="text-lg font-bold leading-tight">{info.material} gate</div>
@@ -512,26 +579,48 @@ export default function InspectPanel({ info, snap, engine }: { info: InspectInfo
       {info.kind === "tower" && (
         <>
           <div className="flex items-center gap-3 pr-8">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-3xl">{info.stone ? "🏰" : "🗼"}</span>
+            <span className={`flex h-14 w-14 items-center justify-center rounded-2xl text-3xl ${info.lava ? "bg-orange-500/20" : "bg-white/10"}`}>{info.lava ? "🌋" : info.stone ? "🏰" : "🗼"}</span>
             <div>
-              <div className="text-lg font-bold leading-tight">{info.stone ? "Stone tower" : "Watchtower"}</div>
-              <div className="text-xs text-white/60">{info.up ? "Being rebuilt in stone…" : info.stage >= 3 ? `${info.guards} on watch up top` : `Building (stage ${info.stage + 1}/3)`}</div>
+              <div className="text-lg font-bold leading-tight">{info.lava ? "Lava-stone tower" : info.stone ? "Stone tower" : "Watchtower"}</div>
+              <div className="text-xs text-white/60">{info.up ? (info.upTo === "lava" ? "Being rebuilt bigger, in lava stone…" : "Being rebuilt in stone…") : info.stage >= 3 ? `${info.guards} on watch up top` : `Building (stage ${info.stage + 1}/3)`}</div>
             </div>
           </div>
           {info.stage >= 3 && (
             <div className="mt-2">
-              <Bar value={info.hp / info.maxHp} color="linear-gradient(90deg,#22c55e,#a3e635)" />
+              <div className="mb-1 flex justify-between text-[11px] text-white/60"><span>Toughness</span><span>{Math.round(info.hp)} / {info.maxHp}</span></div>
+              <Bar value={info.hp / info.maxHp} color={info.lava ? "linear-gradient(90deg,#f97316,#facc15)" : "linear-gradient(90deg,#22c55e,#a3e635)"} />
             </div>
           )}
-          {info.canUpgrade && (
-            <div className="mt-2 space-y-2">
-              <button type="button" onClick={() => engine.upgradeTower(info.id)} className="w-full rounded-xl bg-white/10 py-2 text-sm font-bold transition hover:bg-white/20 active:scale-95">
-                🏰 Rebuild in stone (🪨 {info.upCost}) + 🎯 Scorpion
+          <div className="mt-2 space-y-2">
+            {info.stage >= 3 && (
+              <button type="button" onClick={() => engine.toggleLookout(info.id)} aria-pressed={info.watch}
+                className={`w-full rounded-xl py-2 text-sm font-bold transition active:scale-95 ${info.watch ? "bg-sky-500 text-white hover:bg-sky-400" : "bg-white/10 hover:bg-white/20"}`}>
+                {info.watch ? "📯 Lookout post: ON" : "📯 Make it a lookout post"}
               </button>
-              <UpgradeAllButton engine={engine} kind="towers" label="Upgrade all towers" className="w-full" />
-            </div>
-          )}
-          <p className="mt-2 text-[12px] text-white/70">{info.stone ? "Stone towers are much tougher and come with a 🎯 Scorpion on top (once it's invented)." : "Archers up here shoot further and better. Place a 🎯 Scorpion on top for dragons."} Pick people and tap the tower to send them up.</p>
+            )}
+            {info.watch && info.stage >= 3 && (
+              <p className="text-[11px] text-sky-200">
+                {info.lookout ? `🔭 ${info.lookout} is keeping watch from the crow's nest.` : "🔭 Waiting for a lookout: put someone on the Guard job (or pick people and tap the tower)."}
+              </p>
+            )}
+            {info.canUpgrade && (
+              <button type="button" onClick={() => engine.upgradeTower(info.id)}
+                className={`w-full rounded-xl py-2 text-sm font-bold transition active:scale-95 ${info.upTo === "lava" ? "bg-orange-500 text-white hover:bg-orange-400" : "bg-white/10 hover:bg-white/20"}`}>
+                {info.upTo === "lava" ? `🌋 Rebuild bigger in lava stone (🌋 ${info.upCost}) · 1600 toughness` : `🏰 Rebuild in stone (🪨 ${info.upCost}) + 🎯 Scorpion`}
+              </button>
+            )}
+            {info.up && <p className="text-[11px] text-emerald-300">Upgrade under way: builders bring {info.upNeed === "lavaStone" ? "🌋 lava stone" : "🪨 stone"} ({info.upCost}).</p>}
+            {info.locked && <p className="text-[11px] text-amber-200">{info.locked}</p>}
+            <UpgradeAllButton engine={engine} kind="towers" label="Upgrade all towers" emptyLabel="Upgrade all towers" className="w-full" />
+          </div>
+          <p className="mt-2 text-[12px] text-white/70">
+            {info.lava
+              ? "The biggest, toughest tower: black lava stone that shrugs off fire, claws and clubs, with a 🎯 Scorpion on top."
+              : info.stone
+                ? "Stone towers are much tougher and come with a 🎯 Scorpion on top. Next: rebuild it bigger in 🌋 lava stone (dig it from Lava Monster statues and the black basalt)."
+                : "Archers up here shoot further and better. Place a 🎯 Scorpion on top for dragons."}{" "}
+            Pick people and tap the tower to send them up.
+          </p>
         </>
       )}
       {info.kind === "monks" && (

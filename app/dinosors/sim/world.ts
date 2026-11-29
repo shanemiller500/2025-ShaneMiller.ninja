@@ -65,6 +65,8 @@ import { hospitalTick } from "./hospital";
 import { beastsTick } from "./beasts";
 import { zooTick } from "./zoo";
 import { lavaBallsTick, lavaTick } from "./lavaFolk";
+import { lookoutTick } from "./lookout";
+import { clanTick, loadClan, saveClan } from "./yetiClan";
 import { riverLifeTick } from "./riverBeasts";
 import { beaverTick } from "./beavers";
 import { grazeTick } from "./grazing";
@@ -83,9 +85,16 @@ import { SandFolk } from "./sandFolk";
 import { SnowFolk } from "./snowFolk";
 import { SNOW_SPECIES, SnowLife, snowMayLay } from "./snowBeasts";
 import { MOUNTAIN_SPECIES, MountainLife, mountainMayLay } from "./mountainLife";
+import { PLAINS_SPECIES, PlainsHerds, plainsMayLay } from "./plainsHerds";
 import { FolkGroups } from "./folkGroups";
 import { Hazards } from "./breath";
 import { Monks } from "./monks";
+import { prepareEasternRealms } from "./easternRealms";
+import { EASTERN_REALMS_FLAG } from "./easternRegions";
+import { saveOrcs, loadOrcs } from "./lavaOrcs";
+import { saveCombat, loadCombat, nearbyDefenseTick, combatStep } from "./combatResponse";
+import { lavaCombatClimate } from "./lavaFolk";
+import { loadExtras, saveExtras, type Extras } from "./persist";
 import { Atlas } from "./atlas";
 import { Priorities } from "./priority";
 import { denNear } from "./dinoScorpions";
@@ -104,6 +113,7 @@ import { dragonForBolt, lightningHits, meteorHits } from "./dragonPeril";
 import { strikeGround } from "./lightningStrike";
 import type { Carcass } from "./types";
 import type { Gear, ShelterPlan } from "./types";
+import { DEEP_WOODS_FLAG, growDeepWoods } from "./deepWoods";
 
 /** Save format version. v1 = before the colony upgrade (still loads). */
 export const SAVE_VERSION = 2;
@@ -247,6 +257,8 @@ export class World {
   snowLife: SnowLife;
   /** the mountain ranges' animals: mountain lions, mountain goats + bighorn sheep (mountainLife.ts) */
   mountainLife: MountainLife;
+  /** the plains' migrating herds: buffalo + deer (plainsHerds.ts) */
+  plains: PlainsHerds;
   /** how the Tree, Sea + Sand People keep together: families, patrols, raiding parties, caravans (folkGroups.ts) */
   groups = new FolkGroups();
   /** hot sand + frost left on the ground by dragon breath (breath.ts) */
@@ -322,12 +334,16 @@ export class World {
     this.snowFolk = new SnowFolk(seed);
     this.snowLife = new SnowLife(seed);
     this.mountainLife = new MountainLife(seed);
+    this.plains = new PlainsHerds(seed);
     this.monks = new Monks(seed);
     this.groups = new FolkGroups(seed);
     this.fire.initFuel(this);
     this.snow.init(this);
     for (const s of SPECIES) if (s.starter) this.unlocked.add(s.id);
-    if (populate) this.populate();
+    if (populate) {
+      this.populate();
+      if (terrainGen >= 6) prepareEasternRealms(this);
+    }
     else {
       this.wildlife.enabled = false;
       this.forest.enabled = false;
@@ -336,6 +352,7 @@ export class World {
       this.snowFolk.enabled = false;
       this.snowLife.enabled = false;
       this.mountainLife.enabled = false;
+      this.plains.enabled = false;
       this.monks.enabled = false;
     }
   }
@@ -591,6 +608,8 @@ export class World {
     if (SNOW_SPECIES.has(s)) return snowMayLay(this, s);
     // the mountain ranges' animals, up to the ranges' number (mountainLife.ts)
     if (MOUNTAIN_SPECIES.has(s)) return mountainMayLay(this, s);
+    // the plains' migrating herds, up to the herds' number (plainsHerds.ts)
+    if (PLAINS_SPECIES.has(s)) return plainsMayLay(this, s);
     let n = 0;
     for (const d of this.dinos) if (d.species === s) n++;
     for (const e of this.eggs) if (e.species === s) n++;
@@ -870,6 +889,8 @@ export class World {
     if (this.buildClearT <= 0) {
       this.buildClearT = 1;
       naturalizePlants(this);
+      // the Deep Woods grown thick + tall, once (deepWoods.ts)
+      if (this.forest.enabled && !this.flags.has(DEEP_WOODS_FLAG)) growDeepWoods(this);
       organizeCastles(this);
       clearPlantsUnderBuilds(this);
       announceEstates(this);
@@ -913,11 +934,17 @@ export class World {
       c.y /= c.n;
     });
 
+    nearbyDefenseTick(this);
     // creatures: brains are throttled, bodies move every frame
     for (let i = this.dinos.length - 1; i >= 0; i--) {
       const d = this.dinos[i];
       // pack dinosaurs down the mine are moved by packs.ts, not the surface brain
       if (!d || d.under) continue;
+      if (d.combatMemory && d.health > 0 && d.state !== "faint" && combatStep(this, d, dt, false)) {
+        if (d.species === "lavaFolk" && lavaCombatClimate(this, d, dt)) continue;
+        moveDino(this, d, dt);
+        continue;
+      }
       d.think -= dt;
       if (d.think <= 0) thinkDino(this, d);
       moveDino(this, d, dt);
@@ -934,6 +961,7 @@ export class World {
     this.trails.fade(dt);
     this.camp.update(this, dt);
     this.tribe.update(this, dt);
+    lookoutTick(this, dt);
     this.shifts.update(this, dt);
     this.colony.update(this, dt);
     this.dragons.update(this, dt);
@@ -956,7 +984,9 @@ export class World {
     this.population.update(this, dt);
     this.wildlife.update(this, dt);
     this.snowLife.update(this, dt);
+    clanTick(this, dt);
     this.mountainLife.update(this, dt);
+    this.plains.update(this, dt);
     beastsTick(this, dt);
     lavaTick(this, dt);
     lavaBallsTick(this, dt);
@@ -1152,8 +1182,9 @@ export class World {
     return this.addEgg(species, x, y, 0, 0, 14 + this.rng() * 6);
   }
 
-  spawnDino(species: SpeciesId, x: number, y: number) {
-    if (this.dinos.length >= MAX_DINOS + 20) return null;
+  /** Put an animal down (byHand: the player's Dinos tool, which may go well past the wild cap). */
+  spawnDino(species: SpeciesId, x: number, y: number, byHand = false) {
+    if (this.dinos.length >= MAX_DINOS + (byHand ? 250 : 20)) return null;
     const def = sp(species);
     const spot = findSpawnSpot(this, def, x, y, def.move === "swim" ? 400 : 60);
     if (!spot) return null;
@@ -1253,6 +1284,7 @@ export class World {
         sandTribe: d.sandTribe,
         snowTribe: d.snowTribe,
         yetiPack: d.yetiPack,
+        yetiWarden: d.yetiWarden,
         yetiScarf: d.yetiScarf,
         caged: d.caged,
         warTraining: r(d.warTraining ?? 0),
@@ -1285,6 +1317,7 @@ export class World {
         family: h.family,
         seedMeal: h.seedMeal, nextSeedMeal: h.nextSeedMeal,
         stranger: h.stranger,
+        ...(h.yetiThrall ? { yetiThrall: true } : {}),
         ...(h.under ? { under: true } : {}),
         ...(h.captive ? { captive: h.captive } : {}),
         ...(h.partner ? { partner: h.partner } : {}),
@@ -1302,8 +1335,12 @@ export class World {
       seaFolk: this.seaFolk.serialize(this),
       sandFolk: this.sandFolk.serialize(this),
       snowFolk: this.snowFolk.serialize(this),
+      lavaOrcs: saveOrcs(this),
+      combatMissions: saveCombat(this),
       snowLife: this.snowLife.serialize(),
+      yetiClan: saveClan(this),
       mountainLife: this.mountainLife.serialize(),
+      plains: this.plains.serialize(),
       groups: this.groups.serialize(),
       monks: this.monks.serialize(),
       hazards: this.hazards.serialize(),
@@ -1348,6 +1385,8 @@ export class World {
       unlocked: Array.from(this.unlocked),
       seen: Array.from(this.seen),
       flags: Array.from(this.flags).filter((flag) => flag !== "rallyDinos"),
+      // missions, orders + kit that carry on through a reload (persist.ts)
+      extras: saveExtras(this),
     };
   }
 
@@ -1400,6 +1439,7 @@ export class World {
         home: h.home ?? 0,
         family: h.family ?? 0,
         stranger: !!h.stranger,
+        ...((h as { yetiThrall?: boolean }).yetiThrall ? { yetiThrall: true } : {}),
         ...((h as { captive?: number }).captive ? { captive: (h as { captive?: number }).captive, state: "captive" as const } : {}),
         ...((h as { hung?: Human["hung"] }).hung ? { hung: { ...(h as { hung: NonNullable<Human["hung"]> }).hung } } : {}),
         ...((h as { partner?: number }).partner ? { partner: (h as { partner?: number }).partner } : {}),
@@ -1477,9 +1517,12 @@ export class World {
     w.groups.load(more.groups);
     w.sandFolk.load(w, more.sandFolk);
     w.snowFolk.load(w, more.snowFolk);
+    loadOrcs(w, data.lavaOrcs);
     w.diplomacy.load((data as { diplomacy?: ReturnType<Diplomacy["serialize"]> }).diplomacy, w);
     w.snowLife.load(more.snowLife);
+    loadClan(w, (data as { yetiClan?: Parameters<typeof loadClan>[1] }).yetiClan);
     w.mountainLife.load((data as { mountainLife?: { seeded?: boolean } }).mountainLife);
+    w.plains.load((data as { plains?: Parameters<PlainsHerds["load"]>[0] }).plains);
     w.monks.load(w, more.monks);
     w.hazards.load(more.hazards);
     w.atlas.load(more.atlas);
@@ -1510,6 +1553,10 @@ export class World {
     w.unlocked = new Set(Array.from(w.unlocked).concat(data.unlocked));
     w.seen = new Set(data.seen);
     w.flags = new Set(data.flags);
+    if (w.flags.has(EASTERN_REALMS_FLAG)) {
+      w.terrain.applyEasternRealms(undefined, false);
+      w.snow.init(w);
+    }
     // fresh fish each session
     const fishSpots: [number, number][] = [
       [LM.lake.x, LM.lake.y],
@@ -1592,6 +1639,9 @@ export class World {
       const msg = joinMessage(connectWalls(w, w.tribe.walls, 1));
       if (msg) w.toast("🧱", msg);
     }
+    // missions, orders + kit, back as they were (persist.ts)
+    loadExtras(w, (data as { extras?: Extras }).extras);
+    loadCombat(w, data.combatMissions);
     return w;
   }
 }

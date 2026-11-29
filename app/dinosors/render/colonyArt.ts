@@ -7,6 +7,7 @@
 /* ------------------------------------------------------------------ */
 import type { Building, ResNode, Scorpion, Shelter, Wall } from "../sim/types";
 import { scorpionMaxHp } from "../sim/scorpionArmor";
+import { NEST_Z, TOWER_Z } from "../sim/nav";
 import { HOUSING, NODES } from "../data/colony";
 import { shade } from "./drawDino";
 import { drawCivNode, polyBlocks } from "./civArt";
@@ -878,20 +879,21 @@ function drawStairs(c: CanvasRenderingContext2D, wl: Wall, look: WallLook, built
 
 /* ------------------------------ towers ------------------------------ */
 
-/** A 2x2-tile watchtower. Origin: bottom-centre of the footprint. */
-export function drawTower2(c: CanvasRenderingContext2D, stage: number, hpFrac: number, t: number, stoneBase: boolean, stone = false) {
+/** A 2x2-tile watchtower. Origin: bottom-centre of the footprint. `watch` = a lookout post: a crow's nest on top. */
+export function drawTower2(c: CanvasRenderingContext2D, stage: number, hpFrac: number, t: number, stoneBase: boolean, stone = false, lava = false, watch = false) {
   const W = 58;
-  const PZ = 46; // platform height (matches TOWER_Z)
+  const PZ = TOWER_Z; // platform height
   if (stage <= 0) {
     c.strokeStyle = "rgba(255,255,255,0.75)";
     c.setLineDash([4, 3]);
     c.lineWidth = 1.2;
-    c.strokeRect(-W / 2, -60, W, 56);
+    c.strokeRect(-W / 2, -PZ - 14, W, PZ + 10);
     c.setLineDash([]);
     return;
   }
   if (stone) {
-    drawStoneTower(c, stage, hpFrac, t);
+    drawStoneTower(c, stage, hpFrac, t, lava);
+    if (stage >= 3 && watch) drawNest(c, t, lava ? "lava" : "stone");
     return;
   }
   // stone footing
@@ -956,7 +958,8 @@ export function drawTower2(c: CanvasRenderingContext2D, stage: number, hpFrac: n
     c.fillStyle = "#7a5230";
     for (let i = 0; i < 8; i++) c.fillRect(-W / 2 - 2 + i * 8.2, -PZ - 16, 4.5, 11);
   }
-  if (stage >= 3) {
+  if (stage >= 3 && watch) drawNest(c, t, "wood");
+  else if (stage >= 3) {
     // roof on four corner posts
     c.strokeStyle = "#5e3f24";
     c.lineWidth = 2.5;
@@ -999,9 +1002,14 @@ export function drawTower2(c: CanvasRenderingContext2D, stage: number, hpFrac: n
 }
 
 /** The stone version: a tapering masonry keep with a battlemented top. Same footprint + platform height. */
-function drawStoneTower(c: CanvasRenderingContext2D, stage: number, hpFrac: number, t: number) {
-  const W = 58;
-  const PZ = 46;
+/** Stone tower; `lava` = the big lava-stone one: wider, black basalt blocks with glowing seams. */
+function drawStoneTower(c: CanvasRenderingContext2D, stage: number, hpFrac: number, t: number, lava = false) {
+  // the platform is at TOWER_Z (guards stand on it): "bigger" is broader + heavier
+  const W = lava ? 78 : 58;
+  const pal = lava
+    ? { body: "#3a3236", walk: "#4a4044", lip: "#2a2427", merlon: "#3a3236", course: "rgba(255,120,40,0.55)", ink: "rgba(12,8,8,0.9)" }
+    : { body: "#a39d92", walk: "#b7b1a6", lip: "#8d877c", merlon: "#a39d92", course: "rgba(60,55,48,0.45)", ink: "rgba(43,30,20,0.85)" };
+  const PZ = TOWER_Z;
   const top = stage >= 2 ? -PZ - 6 : -PZ * 0.55;
   const tw = W - 10; // narrower at the top
   // shadow + footing
@@ -1018,7 +1026,7 @@ function drawStoneTower(c: CanvasRenderingContext2D, stage: number, hpFrac: numb
     c.lineTo(W / 2, -2);
     c.closePath();
   };
-  c.fillStyle = "#a39d92";
+  c.fillStyle = pal.body;
   body();
   c.fill();
   // shade the right side
@@ -1034,8 +1042,8 @@ function drawStoneTower(c: CanvasRenderingContext2D, stage: number, hpFrac: numb
   c.save();
   body();
   c.clip();
-  c.strokeStyle = "rgba(60,55,48,0.45)";
-  c.lineWidth = 1;
+  c.strokeStyle = pal.course;
+  c.lineWidth = lava ? 1.3 : 1;
   let row = 0;
   for (let y = -2; y > top; y -= 8, row++) {
     c.beginPath();
@@ -1049,10 +1057,19 @@ function drawStoneTower(c: CanvasRenderingContext2D, stage: number, hpFrac: numb
   }
   c.restore();
   // ink outline, like the storybook art
-  c.strokeStyle = "rgba(43,30,20,0.85)";
-  c.lineWidth = 1.4;
+  c.strokeStyle = pal.ink;
+  c.lineWidth = lava ? 1.8 : 1.4;
   body();
   c.stroke();
+  if (lava) {
+    // molten glow at the foot + in the door
+    const pulse = 0.55 + Math.sin(t * 2.2) * 0.15;
+    const g = c.createRadialGradient(0, -6, 2, 0, -6, 26);
+    g.addColorStop(0, `rgba(255,150,50,${pulse})`);
+    g.addColorStop(1, "rgba(255,90,20,0)");
+    c.fillStyle = g;
+    c.fillRect(-30, -32, 60, 34);
+  }
   // arched door
   c.fillStyle = "#2b231c";
   c.beginPath();
@@ -1064,18 +1081,37 @@ function drawStoneTower(c: CanvasRenderingContext2D, stage: number, hpFrac: numb
   c.fill();
   if (stage >= 2) {
     // walkway (people stand on it at z = PZ) behind a battlemented parapet
-    c.fillStyle = "#b7b1a6";
+    const merlons = lava ? 7 : 5;
+    const step = (W + 6 - 8) / (merlons - 1);
+    c.fillStyle = pal.walk;
     c.fillRect(-W / 2 - 2, -PZ - 30, W + 4, 24);
-    c.fillStyle = "#8d877c";
+    c.fillStyle = pal.lip;
     c.fillRect(-W / 2 - 3, -PZ - 8, W + 6, 6);
-    c.fillStyle = "#a39d92";
-    for (let i = 0; i < 5; i++) c.fillRect(-W / 2 - 3 + i * 13.2, -PZ - 18, 8, 11);
-    c.strokeStyle = "rgba(60,55,48,0.4)";
+    c.fillStyle = pal.merlon;
+    for (let i = 0; i < merlons; i++) c.fillRect(-W / 2 - 3 + i * step, -PZ - 18, 8, lava ? 13 : 11);
+    c.strokeStyle = lava ? "rgba(255,120,40,0.5)" : "rgba(60,55,48,0.4)";
     c.lineWidth = 1;
-    for (let i = 0; i < 5; i++) c.strokeRect(-W / 2 - 3 + i * 13.2, -PZ - 18, 8, 11);
-    // arrow slit
+    for (let i = 0; i < merlons; i++) c.strokeRect(-W / 2 - 3 + i * step, -PZ - 18, 8, lava ? 13 : 11);
+    if (lava) {
+      // braziers on the corners
+      for (const sx of [-1, 1]) {
+        const fx = sx * (W / 2 - 2);
+        const fy = -PZ - 20 + Math.sin(t * 9 + sx) * 1.2;
+        c.fillStyle = "rgba(255,170,60,0.9)";
+        c.beginPath();
+        c.ellipse(fx, fy, 3.2, 5, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = "rgba(255,235,150,0.9)";
+        c.beginPath();
+        c.ellipse(fx, fy + 1, 1.6, 2.6, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    // arrow slits, one above the other up the tall keep
     c.fillStyle = "#2b231c";
     c.fillRect(-1.5, top + 14, 3, 10);
+    c.fillRect(-W / 4 - 1.5, top + 38, 3, 10);
+    c.fillRect(W / 4 - 1.5, top + 38, 3, 10);
   }
   if (stage >= 3) {
     // banner pole
@@ -1101,6 +1137,83 @@ function drawStoneTower(c: CanvasRenderingContext2D, stage: number, hpFrac: numb
     c.lineTo(-W / 2 + 12, -34);
     c.stroke();
   }
+}
+
+/**
+ * A lookout's crow's nest: a small lookout deck on posts above the tower's platform (NEST_Z higher), with its
+ * own little roof, a horn hung at the rail and a pennant. The lookout stands in it (humans.ts: isLookout).
+ */
+function drawNest(c: CanvasRenderingContext2D, t: number, kind: "wood" | "stone" | "lava") {
+  const PZ = TOWER_Z;
+  const floor = -PZ - 18 - NEST_Z; // where the lookout's feet are (the guard post is 18px up the footprint)
+  const w = kind === "lava" ? 40 : 34;
+  const post = kind === "wood" ? "#5e3f24" : kind === "lava" ? "#2a2427" : "#7f796f";
+  const deck = kind === "wood" ? "#9b7448" : kind === "lava" ? "#4a4044" : "#b7b1a6";
+  const rail = kind === "wood" ? "#7a5230" : kind === "lava" ? "#3a3236" : "#a39d92";
+  // posts up from the platform
+  c.strokeStyle = post;
+  c.lineWidth = kind === "wood" ? 3 : 4;
+  c.lineCap = "round";
+  c.beginPath();
+  for (const x of [-w / 2 + 3, w / 2 - 3]) {
+    c.moveTo(x, -PZ - 22);
+    c.lineTo(x, floor - 26);
+  }
+  c.stroke();
+  // cross brace between them
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.moveTo(-w / 2 + 3, -PZ - 24);
+  c.lineTo(w / 2 - 3, floor + 4);
+  c.moveTo(w / 2 - 3, -PZ - 24);
+  c.lineTo(-w / 2 + 3, floor + 4);
+  c.stroke();
+  // the deck + its rail (the lookout is drawn standing behind the rail)
+  c.fillStyle = deck;
+  c.fillRect(-w / 2 - 2, floor - 4, w + 4, 8);
+  c.fillStyle = "rgba(0,0,0,0.25)";
+  c.fillRect(-w / 2 - 2, floor + 3, w + 4, 2);
+  c.fillStyle = rail;
+  for (let i = 0; i < 5; i++) c.fillRect(-w / 2 - 1 + i * ((w - 2) / 4), floor - 14, 3, 11);
+  c.fillRect(-w / 2 - 2, floor - 15, w + 4, 3);
+  // little roof
+  c.fillStyle = kind === "wood" ? "#5f8f3a" : kind === "lava" ? "#2a2427" : "#8d877c";
+  c.beginPath();
+  c.moveTo(-w / 2 - 7, floor - 26);
+  c.lineTo(0, floor - 44);
+  c.lineTo(w / 2 + 7, floor - 26);
+  c.closePath();
+  c.fill();
+  if (kind === "lava") {
+    c.strokeStyle = "rgba(255,120,40,0.6)";
+    c.lineWidth = 1.2;
+    c.stroke();
+  }
+  // the alarm horn hung on the rail
+  c.fillStyle = "#e8dcc0";
+  c.beginPath();
+  c.moveTo(w / 2 + 1, floor - 10);
+  c.quadraticCurveTo(w / 2 + 12, floor - 13, w / 2 + 15, floor - 22);
+  c.lineTo(w / 2 + 19, floor - 19);
+  c.quadraticCurveTo(w / 2 + 13, floor - 8, w / 2 + 1, floor - 7);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = "rgba(60,40,22,0.7)";
+  c.lineWidth = 0.8;
+  c.stroke();
+  // pennant on the peak
+  c.strokeStyle = "#5a3d24";
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.moveTo(0, floor - 44);
+  c.lineTo(0, floor - 60);
+  c.stroke();
+  c.fillStyle = "#e2462d";
+  c.beginPath();
+  c.moveTo(0, floor - 60);
+  c.lineTo(13, floor - 56 + Math.sin(t * 5) * 1.5);
+  c.lineTo(0, floor - 52);
+  c.fill();
 }
 
 /* ------------------------------ homes ------------------------------ */

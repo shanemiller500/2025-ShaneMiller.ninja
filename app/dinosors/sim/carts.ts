@@ -3,7 +3,9 @@
 /*                                                                     */
 /*  Once the tribe has axes (carts are wood), anyone going out for a   */
 /*  bulky load (stone, clay, wood, ore, obsidian from the lava fields) */
-/*  pulls a two-wheeled cart: twice the load each trip.                */
+/*  pulls a two-wheeled cart: twice the load each trip. Lava stone     */
+/*  (the Lava Monsters' statues + the black basalt their lava leaves)  */
+/*  is quarried in big blocks: a cart brings back five times as much.  */
 /*                                                                     */
 /*  Who goes for what: the supplies the camp is lowest on come first,  */
 /*  and each gets a crew of two before anyone is sent for the next     */
@@ -15,7 +17,10 @@ import type { Human, Resource } from "./types";
 import type { World } from "./world";
 
 /** What's worth taking a cart out for. */
-export const BULKY = new Set<Resource>(["stone", "limestone", "clay", "wood", "iron", "gold", "silver", "copper", "obsidian", "flint", "salt", "tar", "quartz", "magnetite", "crystal", "meteorite", "coal"]);
+export const BULKY = new Set<Resource>(["stone", "limestone", "clay", "wood", "iron", "gold", "silver", "copper", "obsidian", "flint", "salt", "tar", "quartz", "magnetite", "crystal", "meteorite", "coal", "lavaStone"]);
+
+/** How much more a cart brings home than the same person without one. */
+export const cartLoad = (r: Resource | null | undefined) => (r === "lavaStone" ? 5 : 2);
 
 /** Gatherers per supply before the next-lowest gets anyone. */
 export const CREW = 2;

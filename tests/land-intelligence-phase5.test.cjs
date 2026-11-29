@@ -165,7 +165,8 @@ test('parcel detail route validates keys and queries only the selected record', 
     assert.equal(params.get('objectIds'), '8');
     assert.equal(params.get('returnGeometry'), 'false');
     assert.match(params.get('outFields'), /salePrice/);
-    return { ok: true, text: async () => JSON.stringify({ features: [{ attributes: { OBJECTID: 8, parcel_id: 'CO-8', owner: 'Example Owner', salePrice: '400000' } }] }) };
+    // With a site address and an area on the record, no polygon or address-point lookup is needed (see the El Paso suites).
+    return { ok: true, text: async () => JSON.stringify({ features: [{ attributes: { OBJECTID: 8, parcel_id: 'CO-8', owner: 'Example Owner', salePrice: '400000', situsAdd: '1 Main St', landAcres: 0.25 } }] }) };
   });
   const request = (key) => ({ nextUrl: new URL(`http://local.test/?key=${encodeURIComponent(key)}`) });
   assert.equal((await GET(request('co:8 OR 1=1'))).status, 400);

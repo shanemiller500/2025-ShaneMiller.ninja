@@ -11,7 +11,10 @@
     "resume:pdf": "node scripts/build-resume.mjs",
     "atlas:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/atlas/seed.mjs",
     "atlas:plates": "node scripts/atlas/build-plates.mjs",
-    "land:boulder:sync": "node app/land-intelligence/boulder-import.mjs"
+    "land:boulder:sync": "node app/land-intelligence/boulder-import.mjs",
+    "land:co:coverage": "node app/land-intelligence/colorado-coverage-import.mjs",
+    "land:elpaso:sync": "node --env-file=.env.local app/land-intelligence/elpaso-import.mjs",
+    "land:ecmc:sync": "node app/land-intelligence/ecmc-import.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.7.2",

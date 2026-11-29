@@ -181,6 +181,6 @@ export function raiseRanges(w: World): number {
   w.fire.initFuel(w);
   w.snow.init(w);
   w.nav.sync(w);
-  w.toast("⛰️", "The mountains have risen! Four ranges now divide the lands: Mossback Ridge, the snow-capped Sentinel Range, the red Redrock Range and the snow-capped Icefang Range. Cross them at their passes. Mountain goats, bighorn sheep + mountain lions will make them home. (Your settlement and every camp were left just as they were.)");
+  w.toast("⛰️", "The mountains have risen! Four ranges now divide the lands: Mossback Ridge, the snow-capped Sentinel Range, the red Redrock Range and the snow-capped Icefang Range. Cross them at their passes. Mountain goats, bighorn sheep, mountain lions + wolf packs will make them home. (Your settlement and every camp were left just as they were.)");
   return changed;
 }

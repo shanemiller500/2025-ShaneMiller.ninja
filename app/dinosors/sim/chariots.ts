@@ -513,6 +513,7 @@ export function startHunt(w: World, formation: HuntFormation, opts: ExpeditionOp
   const seats = new Map(cars.map((c) => [c.id, 0]));
   // their own dragons + dinos first, then every chariot seat filled, then the rest on foot
   const ordered = [...runners, ...band.filter((h) => !runners.includes(h))];
+  const walkers: { h: Human; runner: boolean }[] = [];
   for (const h of ordered) {
     const runner = runners.includes(h);
     const dr = !runner ? ownDragon(w, h) : null;
@@ -525,13 +526,24 @@ export function startHunt(w: World, formation: HuntFormation, opts: ExpeditionOp
       crew.push({ id: h.id, chariot: 0, seat: 0, runner, ride: "dino", mount: d.id });
       continue;
     }
-    const c = cars.find((x) => (seats.get(x.id) ?? 0) < SEATS && (!runner || crew.filter((m) => m.chariot === x.id && m.runner).length < 2)) ?? null;
-    if (c) {
+    walkers.push({ h, runner });
+  }
+  // seats: the runners spread out first (2 a chariot), then fighters, then any runners left over fill
+  // whatever seats are still empty, so every chariot rolls out full before anybody walks
+  const board = (pick: (x: { h: Human; runner: boolean }) => boolean, capRunners: boolean) => {
+    for (const it of walkers) {
+      if (crew.some((m) => m.id === it.h.id) || !pick(it)) continue;
+      const c = cars.find((x) => (seats.get(x.id) ?? 0) < SEATS && (!capRunners || crew.filter((m) => m.chariot === x.id && m.runner).length < 2)) ?? null;
+      if (!c) continue;
       const s = seats.get(c.id)!;
       seats.set(c.id, s + 1);
-      crew.push({ id: h.id, chariot: c.id, seat: s, runner });
-    } else crew.push({ id: h.id, chariot: 0, seat: 0, runner });
-  }
+      crew.push({ id: it.h.id, chariot: c.id, seat: s, runner: it.runner });
+    }
+  };
+  board((it) => it.runner, true);
+  board((it) => !it.runner, false);
+  board(() => true, false);
+  for (const it of walkers) if (!crew.some((m) => m.id === it.h.id)) crew.push({ id: it.h.id, chariot: 0, seat: 0, runner: it.runner });
   for (const h of band) {
     h.order = null;
     const old = w.tasks.get(h.taskId);
@@ -692,6 +704,18 @@ export function startRaid(w: World, target: RaidTarget, formation: HuntFormation
   return startHunt(w, formation, { people: unit.people, ...(target.kind === "beast" || target.kind === "beastCapture" ? { beast: target.id, capture: target.kind === "beastCapture" } : target.kind === "clan" ? { clan: target.id } : target.kind === "camp" ? { camp: target.id } : target.kind === "dragon" ? { dragon: target.id } : { nest: target.id }) });
 }
 
+/**
+ * Tapped a nest → "Attack / clear the nest": every war chariot that can roll goes, every seat filled,
+ * every dragon + dino rider along with them. A unit already out turns for this nest instead.
+ */
+export function assaultNest(w: World, nestId: number, formation: HuntFormation): string | null {
+  const nest = w.dragons.nests.find((n) => n.id === nestId);
+  if (!nest) return "That nest is gone.";
+  if (w.colony.hunt) return w.colony.hunt.nest === nestId ? "The unit is already on its way to this nest." : retargetHunt(w, { kind: "nest", id: nestId });
+  const pool = raidPool(w);
+  return startRaid(w, { kind: "nest", id: nestId }, formation, pool.dragonRiders.length, pool.dinoRiders.length);
+}
+
 const huntChariots = (w: World, hunt: DragonHunt) => w.colony.chariots.filter((c) => hunt.crew.some((m) => m.chariot === c.id));
 const person = (w: World, m: Member) => w.humans.find((h) => h.id === m.id) ?? null;
 
@@ -771,7 +795,13 @@ function huntUpdate(w: World, hunt: DragonHunt, dt: number) {
         break;
       }
       if (nest && !parent && !nestEggs(w, nest).length && alive.some((m) => { const h = person(w, m)!; return Math.hypot(h.x - nest.x, h.y - nest.y) < RING_R + 80; })) {
-        endHunt(w, hunt, "won", "The nest is unguarded.");
+        // nobody home and nothing in it: pull it down so nothing nests there again
+        hunt.result = "won";
+        hunt.phase = "clear";
+        hunt.t = 0;
+        hunt.clearWork = 0;
+        for (const c of cars) c.to = null;
+        w.toast("🪓", "The nest is unguarded: the unit pulls it down.", nest.x, nest.y);
         break;
       }
       // a dragon on the move: lay the formation out again round where it is now

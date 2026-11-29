@@ -46,6 +46,8 @@ const SQUIRT = 0.3;
 const COOL = 0.05;
 /** How far it goes after a Lava Monster (from its yard, or from camp). */
 const GUARD_R = 1100;
+/** A player's "Send out" reaches a little further, but still only Lava Monsters near us (not the far side of the map). */
+const SEND_R = 1600;
 /** Refill rate at home: from the stores, or free from a river right next to the yard. */
 const FILL = 6;
 const RIVER_FILL = 3;
@@ -59,16 +61,23 @@ const REPLAN = 3;
 
 const wagonById = (w: World, id: number) => w.colony.wagons.find((g) => g.id === id) ?? null;
 
-/** A Lava Monster worth going after: near our settlement or the wagon's yard. */
+/** Is this Lava Monster close enough to us to go after? (`far`: the longer reach a player's "Send out" gets) */
+function inReach(w: World, g: WaterWagon, d: Dino, far: boolean) {
+  const extra = far ? SEND_R - GUARD_R : 0;
+  const campR = CAMP_LEVELS[w.tribe.level].radius + 500 + extra;
+  return Math.hypot(d.x - g.homeX, d.y - g.homeY) <= GUARD_R + extra || Math.hypot(d.x - w.camp.x, d.y - w.camp.y) <= campR;
+}
+
+/** How many Lava Monsters a "Send out" could go after right now (the Inspect card's count). */
+export const lavaInReach = (w: World, g: WaterWagon) => w.dinos.filter((d) => isLavaFolk(d) && d.health > 0 && inReach(w, g, d, true)).length;
+
+/** A Lava Monster worth going after: only ones near our settlement or the wagon's yard, never across the map. */
 function lavaTarget(w: World, g: WaterWagon, far = false): Dino | null {
-  const campR = CAMP_LEVELS[w.tribe.level].radius + 500;
   let best: Dino | null = null;
   let bd = Infinity;
   for (const d of w.dinos) {
     if (!isLavaFolk(d) || d.health <= 0) continue;
-    const fromHome = Math.hypot(d.x - g.homeX, d.y - g.homeY);
-    const fromCamp = Math.hypot(d.x - w.camp.x, d.y - w.camp.y);
-    if (!far && fromHome > GUARD_R && fromCamp > campR) continue;
+    if (!inReach(w, g, d, far)) continue;
     const dist = Math.hypot(d.x - g.x, d.y - g.y);
     if (dist < bd) {
       bd = dist;
@@ -405,6 +414,10 @@ export function wagonsUpdate(w: World, dt: number) {
       }
       g.target = 0;
       target = null;
+    } else if (target && !inReach(w, g, target, true)) {
+      // it wandered off far from home: let it go rather than chase it across the map
+      g.target = 0;
+      target = null;
     }
     const moving = !!g.to;
     switch (g.mode) {
@@ -507,10 +520,10 @@ export function wagonsUpdate(w: World, dt: number) {
 
 /* ------------------------------ from the player (Inspect card) ------------------------------ */
 
-/** Send it after the nearest Lava Monster (anywhere). Returns why it can't go, or null. */
+/** Send it after the nearest Lava Monster near the settlement. Returns why it can't go, or null. */
 export function sendWagon(w: World, g: WaterWagon): string | null {
   const foe = lavaTarget(w, g, true);
-  if (!foe) return "No Lava Monsters about.";
+  if (!foe) return "No Lava Monsters near the settlement.";
   if (g.tank < 6) return "The tank is nearly dry: let it refill first.";
   g.target = foe.id;
   setMode(g, g.mode === "out" ? "out" : "muster");

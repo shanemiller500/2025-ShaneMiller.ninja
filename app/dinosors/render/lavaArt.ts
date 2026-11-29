@@ -87,11 +87,26 @@ function blob(c: Ctx, pts: [number, number][]) {
 export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
   const t = p.t;
   const stone = !!p.stone;
+  const golem = stone ? p.golem : undefined;
+  const punch = Math.max(0, Math.min(1, p.punch ?? 0));
   const heat = stone ? 0 : Math.max(0, Math.min(1, p.heat ?? 1));
   const cold = 1 - heat;
   const joy = stone ? 0 : Math.max(0, Math.min(1, p.joy ?? 0));
   const sink = Math.max(0, Math.min(1, p.sink ?? 0));
   const wind = Math.max(0, Math.min(1, p.wind ?? 0));
+  // the Lava King's arms + his throne (sim/lavaKing.ts); a subject kneeling to him
+  const king = !!p.sword && !stone;
+  // a soldier at war with the Yetis (sim/lavaWar.ts): a lava bow, or a lava spear on fire
+  const archer = !king && !stone && p.arms === "bow";
+  const spearman = !king && !stone && p.arms === "spear";
+  const thrust = Math.max(0, Math.min(1, p.thrust ?? 0));
+  const seat = Math.max(0, p.seat ?? 0);
+  const swing = Math.max(0, Math.min(1, p.swing ?? 0));
+  const point = Math.max(0, Math.min(1, p.point ?? 0));
+  const draw = Math.max(0, Math.min(1, p.draw ?? 0));
+  const heave = king ? Math.max(0, Math.min(1, p.heave ?? 0)) : 0;
+  const raise = Math.max(0, Math.min(1, p.raise ?? 0));
+  const kneel = Math.max(0, Math.min(1, p.kneel ?? 0));
   const H = L * 1.05;
   const W = L * 0.38;
   // how hot it's burning right now (a slow throb, faster with its mouth open)
@@ -142,9 +157,38 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
     c.translate(0, sink * H * 0.42 + Math.sin(t * 1.6) * L * 0.015);
   }
   c.translate(0, -bob);
+  // down on one knee before the king: low, leaning in (what's below the ground is cut off)
+  if (kneel > 0) {
+    c.save();
+    c.beginPath();
+    c.rect(-L * 2, -H * 2, L * 4, H * 2 + L * 0.03);
+    c.clip();
+    c.translate(0, H * 0.2 * kneel);
+    c.rotate(0.24 * kneel);
+  }
+  // on his throne: up on the seat, his legs over its edge
+  if (seat > 0) c.translate(0, -seat);
 
   // legs: two stumpy columns of lava with crust on the shins
   const leg = (x: number, swing: number) => {
+    if (seat > 0) {
+      // seated: a thick thigh out along the seat, the shin down over its edge to a broad foot on the step
+      const kx = x + L * 0.2;
+      const ky = -H * 0.26;
+      blob(c, [[x - L * 0.11, -H * 0.4], [kx + L * 0.1, ky - L * 0.1], [kx + L * 0.13, ky + L * 0.05], [kx + L * 0.1, seat - L * 0.06], [kx + L * 0.2, seat - L * 0.02], [kx + L * 0.18, seat + L * 0.02], [kx - L * 0.12, seat + L * 0.01], [kx - L * 0.11, ky + L * 0.12], [x - L * 0.09, -H * 0.16]]);
+      c.fillStyle = x > 0 ? molten : edge;
+      c.fill();
+      // crust on the knee + down the shin, a glowing seam round it
+      blob(c, [[kx - L * 0.08, ky - L * 0.02], [kx + L * 0.09, ky - L * 0.05], [kx + L * 0.08, ky + L * 0.2], [kx - L * 0.07, ky + L * 0.24]]);
+      c.fillStyle = crust;
+      c.fill();
+      if (heat > 0.15) {
+        c.strokeStyle = core;
+        c.lineWidth = Math.max(1, L * 0.02);
+        c.stroke();
+      }
+      return;
+    }
     const fx = x + swing * L * 0.09;
     blob(c, [[x - L * 0.08, -H * 0.3], [x + L * 0.08, -H * 0.3], [fx + L * 0.1, -L * 0.01], [fx + L * 0.02, L * 0.02], [fx - L * 0.1, -L * 0.005]]);
     c.fillStyle = edge;
@@ -157,12 +201,16 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
   leg(L * 0.12, step * p.stride);
 
   // an arm: a molten club with a crust plate on the shoulder; the near one goes up to throw
-  const arm = (side: number, swing: number, near: boolean) => {
+  const arm = (side: number, swing: number, near: boolean, to?: { x: number; y: number }) => {
     const sx = side * W * 0.85;
     const sy = -H * 0.64;
     let hx = sx + side * L * 0.1 + swing * L * 0.12;
     let hy = -H * 0.26;
-    if (joy > 0 && !(near && wind > 0)) {
+    if (to) {
+      hx = to.x;
+      hy = to.y;
+    }
+    if (joy > 0 && !(near && wind > 0) && !to) {
       // cheering: both fists up in the air, waving
       const up = joy * (0.85 + Math.sin(t * 9 + side) * 0.15);
       hx += (sx + side * L * 0.16 - hx) * up;
@@ -195,8 +243,13 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
       c.arc(hx, hy, r, 0, Math.PI * 2);
       c.fill();
     }
+    return { x: hx, y: hy + L * 0.06 };
   };
-  arm(-1, step * p.stride, false);
+  // the king's obsidian bow, slung across his back when he isn't shooting
+  if ((king || archer) && draw <= 0) obsidianBow(c, -W * 0.7, -H * 0.66, L * (king ? 0.6 : 0.5), 0.75, 0, t);
+  // the far arm: his bow arm, out in front holding the bow when he draws
+  const bowHand = (king || archer) && draw > 0 ? { x: W * 1.2 + L * 0.16, y: -H * 0.78 } : undefined;
+  const far = arm(-1, step * p.stride, false, bowHand);
 
   // the body: a lumpy hunched torso of molten rock with broad shoulders (its head sits on top, below)
   // (its outline sags and bulges: lumps on the shoulders, molten tongues drooping off the bottom edge)
@@ -265,6 +318,21 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
     c.lineWidth = Math.max(0.8, L * 0.014);
     c.lineCap = "round";
     c.stroke();
+    // a Stone Person: cracks right across it, more with every hit it's taken (sim/stoneFolk.ts)
+    if (golem !== undefined && golem > 0) {
+      c.beginPath();
+      const n = Math.ceil(golem * 6);
+      for (let k = 0; k < n; k++) {
+        const [px, py, rx] = PLATES[(k * 3) % PLATES.length];
+        c.moveTo(px * W - rx * L * 0.5, -py * H - L * 0.04);
+        c.lineTo(px * W - rx * L * 0.05, -py * H + L * 0.03);
+        c.lineTo(px * W + rx * L * 0.25, -py * H - L * 0.02);
+        c.lineTo(px * W + rx * L * 0.55, -py * H + L * 0.05);
+      }
+      c.strokeStyle = "rgba(30,28,26,0.9)";
+      c.lineWidth = Math.max(0.9, L * 0.016);
+      c.stroke();
+    }
     if (cold > 0.4) {
       c.beginPath();
       for (let k = 0; k < plates; k += 2) {
@@ -279,6 +347,11 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
     }
   }
   c.restore();
+
+  // a suit of lava armour over it: obsidian plate, gold rivets, molten seams (sim/lavaArmor.ts)
+  const suit = stone ? 0 : Math.max(0, Math.min(1, p.suit ?? 0));
+  const armorHit = Math.max(0, Math.min(1, p.armorHit ?? 0));
+  if (suit > 0) lavaSuit(c, body, W, H, L, suit, armorHit, heat, t, king);
 
   // the head: a lump of lava on its shoulders, a little forward (bobbing as it walks)
   const hr = L * 0.25;
@@ -368,7 +441,8 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
     c.ellipse(ex, fy, L * 0.045, L * 0.038 * eye, 0, 0, Math.PI * 2);
   }
   c.fill();
-  c.fillStyle = stone ? "#5c5852" : heat > 0.3 ? "#fff3b0" : mix([255, 200, 120], [160, 60, 30], cold);
+  // (a Stone Person's eyes glow a pale icy blue: something's alive in there)
+  c.fillStyle = golem !== undefined ? "#bff2ff" : stone ? "#5c5852" : heat > 0.3 ? "#fff3b0" : mix([255, 200, 120], [160, 60, 30], cold);
   c.beginPath();
   for (const ex of [fx - L * 0.07, fx + L * 0.04]) {
     c.moveTo(ex + L * 0.028, fy);
@@ -386,8 +460,73 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
   c.ellipse(fx - L * 0.01, fy + L * 0.085, L * 0.062, L * open, 0.08, 0, Math.PI * 2);
   c.fill();
 
-  // the near arm, in front
-  arm(1, -step * p.stride, true);
+  // a horned lava helmet down to its brow (sim/lavaArmor.ts; the king wears his crown instead)
+  const helm = stone || p.crown ? 0 : Math.max(0, Math.min(1, p.helm ?? 0));
+  if (helm > 0) lavaHelm(c, hcx, hcy, hr, fx, fy, L, helm, armorHit, heat, t);
+
+  // the Lava King's crown of fire, set down on his crust cap (lavaKingdom.ts)
+  // (a great one now: half as big again, flaring when he gives an order or raises his sword)
+  if (p.crown && !stone) fireCrown(c, hcx - hr * 0.05, hcy - hr * 0.7, hr * 1.5, t, heat, Math.max(joy, point, raise));
+
+  // the near arm, in front: for the king, his sword arm (or drawing the bowstring)
+  let swordHand: { x: number; y: number } | undefined;
+  let swordAng = 0;
+  if (king) {
+    const sx = W * 0.85;
+    if (heave > 0) {
+      // the heave: the near fist goes back and up over his head with the spear
+      const e = Math.min(1, heave * 1.4);
+      swordHand = { x: sx - L * 0.38 * e, y: -H * (0.7 + 0.55 * e) };
+    } else if (draw > 0) swordHand = { x: W * 1.2 + L * 0.16 - L * (0.12 + draw * 0.22), y: -H * 0.76 };
+    else if (swing > 0) {
+      // the cut: from up over his head, down and through in front
+      const s = 1 - swing;
+      const e = s < 0.35 ? s / 0.35 : 1;
+      swordHand = { x: sx - L * 0.05 + L * 0.45 * e, y: -H * 1.2 + H * 0.78 * e };
+      swordAng = -2.1 + 2.7 * e;
+    } else if (point > 0.05) {
+      swordHand = { x: sx + L * 0.42, y: -H * 0.8 };
+      swordAng = -0.12;
+    } else if (raise > 0.05) {
+      swordHand = { x: sx + L * 0.12, y: -H * 1.3 };
+      swordAng = -Math.PI / 2;
+    } else if (seat > 0) {
+      // at rest on the throne: hand on his knee, the sword held upright
+      swordHand = { x: sx + L * 0.22, y: -H * 0.42 };
+      swordAng = -1.4;
+    } else {
+      swordHand = { x: sx + L * 0.16, y: -H * 0.34 };
+      swordAng = -0.9;
+    }
+  }
+  if (archer && draw > 0) swordHand = { x: W * 1.2 + L * 0.16 - L * (0.12 + draw * 0.22), y: -H * 0.76 };
+  // the spear held level at the hip, driven forward on the thrust
+  const lunge = thrust > 0 ? Math.sin(thrust * Math.PI) : 0;
+  if (spearman) swordHand = { x: W * 0.85 + L * (0.1 + lunge * 0.3), y: -H * 0.56 };
+  // a Stone Person's rock fist, driven out at whatever it's hitting
+  if (golem !== undefined && punch > 0.05) swordHand = { x: W * 0.9 + L * (0.12 + punch * 0.32), y: -H * (0.62 - punch * 0.06) };
+  // a lava-stone shield on the far arm, held up in front of it (sim/lavaShield.ts)
+  const shield = stone ? 0 : Math.max(0, Math.min(1, p.shield ?? 0));
+  if (shield > 0) lavaShield(c, W * 0.62, -H * 0.5, L, shield, Math.max(0, Math.min(1, p.shieldHit ?? 0)), heat, t);
+  const fist = arm(1, -step * p.stride, true, swordHand);
+  if (archer && draw > 0) {
+    obsidianBow(c, far.x, far.y, L * 0.6, 0, draw, t);
+    lavaArrow(c, fist.x, fist.y, far.x + L * 0.08, far.y, L, t);
+  }
+  if (spearman) lavaSpear(c, fist.x, fist.y, -0.12 + lunge * 0.08, L * 1.1, t);
+  if (king) {
+    if (heave > 0) {
+      // a big lava spear, cocked back over his shoulder, point up and forward (the sword at his hip)
+      flameSword(c, -W * 0.3, -H * 0.32, 2.1, L * 0.45, t, false);
+      lavaSpear(c, fist.x, fist.y, -0.35 - heave * 0.15, L * (1.1 + heave * 0.35), t);
+    } else if (draw > 0) {
+      // drawing: the bow in the far fist, the string back to the near one, a lava arrow on it
+      obsidianBow(c, far.x, far.y, L * 0.7, 0, draw, t);
+      lavaArrow(c, fist.x, fist.y, far.x + L * 0.08, far.y, L, t);
+      // (his sword in its scabbard at his hip meanwhile)
+      flameSword(c, -W * 0.3, -H * 0.32, 2.1, L * 0.45, t, false);
+    } else flameSword(c, fist.x, fist.y, swordAng, L * 0.62, t, true, swing);
+  }
 
   // a dark inked edge so it reads against bright ground (one stroke)
   if (fine) {
@@ -396,6 +535,7 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
     c.lineWidth = Math.max(0.8, L * 0.013);
     c.stroke();
   }
+  if (kneel > 0) c.restore();
   c.restore();
 
   if (sink > 0) {
@@ -455,7 +595,8 @@ export function drawLavaTub(c: Ctx, rx: number, ry: number, t: number) {
     c.ellipse(0, 0, r, r * (ry / rx), 0, a, a + 1.4);
   }
   c.stroke();
-  c.fillStyle = "rgba(60,26,16,0.75)";
+  // glowing hot spots drifting round (molten, never solid: no stone survives in here)
+  c.fillStyle = "rgba(255,236,150,0.5)";
   c.beginPath();
   for (let k = 0; k < 5; k++) {
     const a = t * 0.2 + k * 1.3;
@@ -482,15 +623,15 @@ export function drawLavaTub(c: Ctx, rx: number, ry: number, t: number) {
     c.stroke();
   }
   c.restore();
-  // the rim: a ring of rounded lava rocks, the near ones bigger (the far ones half hidden)
+  // the rim: a ring of rounded lava rocks on the bank (outside the molten oval), the near ones bigger
   const n = 16;
   for (let pass = 0; pass < 2; pass++) {
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2 + 0.1;
       const front = Math.sin(a) > 0;
       if ((pass === 0) === front) continue;
-      const x = Math.cos(a) * rx * 1.04;
-      const y = Math.sin(a) * ry * 1.06;
+      const x = Math.cos(a) * (rx + 9);
+      const y = Math.sin(a) * (ry + 7);
       const s = (front ? 9 : 7) + ((k * 7) % 4);
       c.fillStyle = front ? "#3b2a26" : "#2e211e";
       c.beginPath();
@@ -510,4 +651,725 @@ export function drawLavaTub(c: Ctx, rx: number, ry: number, t: number) {
     c.ellipse((k - 1) * rx * 0.4 + Math.sin(t + k) * 6, -ph * ry * 3.2, 10 + ph * 16, 6 + ph * 9, 0, 0, Math.PI * 2);
     c.fill();
   }
+}
+
+/**
+ * The Lava King's flame sword (sim/lavaKing.ts): a hilt of black obsidian with a gold guard and pommel,
+ * and a blade of living fire (white-hot by the hilt, licking orange to its point). Held at its hilt (x, y),
+ * pointing along `ang`; `lit` = drawn (in its scabbard it's just black + gold); `swing` leaves a trail of
+ * fire behind the cut.
+ */
+function flameSword(c: Ctx, x: number, y: number, ang: number, len: number, t: number, lit: boolean, swing = 0) {
+  const prev = c.globalCompositeOperation;
+  c.save();
+  c.translate(x, y);
+  c.rotate(ang);
+  if (lit && swing > 0.1) {
+    // the fiery arc of the cut, sweeping behind the blade
+    c.globalCompositeOperation = "lighter";
+    c.fillStyle = `rgba(255,150,40,${(0.45 * swing).toFixed(3)})`;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.arc(0, 0, len * 1.02, -1.2 * swing, 0);
+    c.closePath();
+    c.fill();
+    c.globalCompositeOperation = prev;
+  }
+  const blade = lit ? len : len * 0.7;
+  if (lit) {
+    // the blade: fire, flickering along its length
+    c.globalCompositeOperation = "lighter";
+    const g = c.createLinearGradient(0, 0, blade, 0);
+    g.addColorStop(0, "rgba(255,250,210,1)");
+    g.addColorStop(0.3, "rgba(255,200,70,0.95)");
+    g.addColorStop(0.8, "rgba(255,110,30,0.85)");
+    g.addColorStop(1, "rgba(220,40,10,0)");
+    c.fillStyle = g;
+    const wv = blade * 0.075;
+    c.beginPath();
+    c.moveTo(blade * 0.08, -wv);
+    for (let k = 1; k <= 5; k++) {
+      const u = k / 5;
+      c.lineTo(blade * (0.08 + u * 0.92), -wv * (1 - u * 0.85) - Math.sin(t * 14 + k * 1.7) * wv * 0.5);
+    }
+    c.lineTo(blade * 1.08, 0);
+    for (let k = 5; k >= 1; k--) {
+      const u = k / 5;
+      c.lineTo(blade * (0.08 + u * 0.92), wv * (1 - u * 0.85) + Math.sin(t * 12 + k * 2.3) * wv * 0.4);
+    }
+    c.lineTo(blade * 0.08, wv);
+    c.closePath();
+    c.fill();
+    // a white-hot core
+    c.strokeStyle = "rgba(255,255,235,0.9)";
+    c.lineWidth = Math.max(1, wv * 0.5);
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(blade * 0.1, 0);
+    c.lineTo(blade * 0.85, 0);
+    c.stroke();
+    c.globalCompositeOperation = prev;
+  } else {
+    // in its scabbard: black, gold-tipped
+    c.fillStyle = "#1c1218";
+    c.fillRect(blade * 0.08, -blade * 0.05, blade * 0.92, blade * 0.1);
+    c.fillStyle = "#e0a42a";
+    c.fillRect(blade * 0.92, -blade * 0.055, blade * 0.08, blade * 0.11);
+  }
+  // the hilt: grip, gold cross-guard, a white-hot stone in the pommel
+  const hl = len * 0.13;
+  c.fillStyle = "#1c1218";
+  c.fillRect(-hl, -hl * 0.22, hl * 1.1, hl * 0.44);
+  c.fillStyle = "#e8b030";
+  c.fillRect(blade * 0.04, -hl * 0.75, hl * 0.32, hl * 1.5);
+  c.beginPath();
+  c.arc(-hl, 0, hl * 0.3, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#fff0a0";
+  c.beginPath();
+  c.arc(-hl, 0, hl * 0.14, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
+/**
+ * The Lava King's bow: a long recurved bow of black obsidian with gold tips and molten veins, held upright
+ * at its grip (x, y); `ang` tips it (slung across his back); `pull` 0..1 = how far the string is drawn.
+ */
+function obsidianBow(c: Ctx, x: number, y: number, len: number, ang: number, pull: number, t: number) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(ang);
+  const h = len * 0.5;
+  const bend = len * 0.16;
+  // (a gold edge round the black obsidian, so it reads against anything)
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(-bend * 0.3, -h);
+  c.quadraticCurveTo(bend * 1.4, -h * 0.5, bend * 0.2, 0);
+  c.quadraticCurveTo(bend * 1.4, h * 0.5, -bend * 0.3, h);
+  c.strokeStyle = "#e8b030";
+  c.lineWidth = Math.max(2.6, len * 0.085);
+  c.stroke();
+  c.strokeStyle = "#1c1218";
+  c.lineWidth = Math.max(1.6, len * 0.05);
+  c.stroke();
+  // molten veins along the limbs (a slow throb)
+  c.strokeStyle = `rgba(255,140,40,${(0.6 + Math.sin(t * 2.6) * 0.2).toFixed(3)})`;
+  c.lineWidth = Math.max(0.7, len * 0.02);
+  c.beginPath();
+  c.moveTo(bend * 0.4, -h * 0.75);
+  c.quadraticCurveTo(bend * 1.1, -h * 0.45, bend * 0.35, -h * 0.1);
+  c.moveTo(bend * 0.4, h * 0.75);
+  c.quadraticCurveTo(bend * 1.1, h * 0.45, bend * 0.35, h * 0.1);
+  c.stroke();
+  // gold tips
+  c.fillStyle = "#e8b030";
+  for (const s of [-1, 1]) {
+    c.beginPath();
+    c.arc(-bend * 0.3, s * h, len * 0.035, 0, Math.PI * 2);
+    c.fill();
+  }
+  // the string (pulled back to his hand)
+  c.strokeStyle = "rgba(255,220,160,0.9)";
+  c.lineWidth = Math.max(0.6, len * 0.012);
+  c.beginPath();
+  c.moveTo(-bend * 0.3, -h);
+  c.lineTo(-bend * 0.3 - pull * len * 0.55, 0);
+  c.lineTo(-bend * 0.3, h);
+  c.stroke();
+  c.restore();
+}
+
+/** A lava arrow nocked on the string: from the drawing hand (x0, y0) to its glowing head at (x1, y1). */
+function lavaArrow(c: Ctx, x0: number, y0: number, x1: number, y1: number, L: number, t: number) {
+  c.strokeStyle = "#2a1a16";
+  c.lineWidth = Math.max(1, L * 0.018);
+  c.beginPath();
+  c.moveTo(x0, y0);
+  c.lineTo(x1, y1);
+  c.stroke();
+  const prev = c.globalCompositeOperation;
+  c.globalCompositeOperation = "lighter";
+  const r = L * (0.05 + Math.sin(t * 10) * 0.008);
+  const g = c.createRadialGradient(x1, y1, 0, x1, y1, r * 2.2);
+  g.addColorStop(0, "rgba(255,240,170,0.95)");
+  g.addColorStop(0.4, "rgba(255,150,40,0.7)");
+  g.addColorStop(1, "rgba(255,80,20,0)");
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(x1, y1, r * 2.2, 0, Math.PI * 2);
+  c.fill();
+  c.globalCompositeOperation = prev;
+}
+
+/**
+ * The Lava King's crown (lavaKingdom.ts): a band of black obsidian rimmed in gold, set with a white-hot
+ * stone, and five tongues of real fire licking up off it (they flare when he raises his fists).
+ * Drawn on his head at (x, y) = the bottom of the band; hr = the head's radius.
+ */
+function fireCrown(c: Ctx, x: number, y: number, hr: number, t: number, heat: number, joy: number) {
+  const bw = hr * 1.45;
+  const bh = hr * 0.4;
+  const prev = c.globalCompositeOperation;
+  // the flames, behind the band's front: five tongues, the middle one tallest
+  const roar = (0.65 + heat * 0.35 + joy * 0.45) * 1.2;
+  c.globalCompositeOperation = "lighter";
+  for (let k = 0; k < 5; k++) {
+    const fx = x - bw * 0.42 + (k / 4) * bw * 0.84;
+    const tall = hr * (k === 2 ? 1.05 : k % 2 ? 0.78 : 0.6) * roar * (0.85 + Math.sin(t * 11 + k * 1.9) * 0.15);
+    const lean = Math.sin(t * 6 + k) * hr * 0.08;
+    const fw = hr * 0.17;
+    const g = c.createLinearGradient(fx, y - bh, fx, y - bh - tall);
+    g.addColorStop(0, "rgba(255,246,190,0.95)");
+    g.addColorStop(0.35, "rgba(255,176,48,0.9)");
+    g.addColorStop(0.75, "rgba(240,72,18,0.65)");
+    g.addColorStop(1, "rgba(200,30,10,0)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(fx - fw, y - bh * 0.6);
+    c.quadraticCurveTo(fx - fw * 1.1, y - bh - tall * 0.45, fx + lean, y - bh - tall);
+    c.quadraticCurveTo(fx + fw * 1.1, y - bh - tall * 0.45, fx + fw, y - bh * 0.6);
+    c.closePath();
+    c.fill();
+  }
+  // a halo of heat round the whole crown
+  const hg = c.createRadialGradient(x, y - bh - hr * 0.35, hr * 0.1, x, y - bh - hr * 0.35, hr * 1.3);
+  hg.addColorStop(0, `rgba(255,170,60,${(0.35 * roar).toFixed(3)})`);
+  hg.addColorStop(1, "rgba(255,90,20,0)");
+  c.fillStyle = hg;
+  c.fillRect(x - hr * 1.4, y - bh - hr * 1.7, hr * 2.8, hr * 2.6);
+  c.globalCompositeOperation = prev;
+  // the band: obsidian, with five points (one under each flame)
+  c.beginPath();
+  c.moveTo(x - bw * 0.5, y);
+  c.lineTo(x - bw * 0.5, y - bh);
+  for (let k = 0; k < 5; k++) {
+    const px = x - bw * 0.42 + (k / 4) * bw * 0.84;
+    c.lineTo(px - bw * 0.07, y - bh);
+    c.lineTo(px, y - bh - hr * (k === 2 ? 0.34 : 0.22));
+    c.lineTo(px + bw * 0.07, y - bh);
+  }
+  c.lineTo(x + bw * 0.5, y - bh);
+  c.lineTo(x + bw * 0.5, y);
+  c.closePath();
+  c.fillStyle = "#1c1218";
+  c.fill();
+  c.strokeStyle = "#f2c040";
+  c.lineWidth = Math.max(1, hr * 0.07);
+  c.lineJoin = "round";
+  c.stroke();
+  // a gold rim along the bottom, and a white-hot stone set in the front
+  c.fillStyle = "#e0a42a";
+  c.fillRect(x - bw * 0.5, y - bh * 0.32, bw, bh * 0.32);
+  c.fillStyle = "#fff4b8";
+  c.beginPath();
+  c.ellipse(x, y - bh * 0.6, hr * 0.1, hr * 0.12, 0, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#ff7a1f";
+  c.beginPath();
+  c.ellipse(x, y - bh * 0.6, hr * 0.05, hr * 0.07, 0, 0, Math.PI * 2);
+  c.fill();
+}
+
+/**
+ * The Lava King's throne (lavaKingdom.ts): a great seat of black lava stone with a tall jagged back,
+ * molten seams glowing in its cracks, a fire basin burning on each arm, and two obsidian spires either side
+ * with flames on top: the seat of the Lava Kingdom. Drawn standing on the ground at (0, 0).
+ */
+export function drawLavaThrone(c: Ctx, t: number) {
+  const prev = c.globalCompositeOperation;
+  // scorched ground under it all
+  c.fillStyle = "rgba(40,20,12,0.5)";
+  c.beginPath();
+  c.ellipse(0, 4, 120, 30, 0, 0, Math.PI * 2);
+  c.fill();
+  // an obsidian spire, flames on top
+  const spire = (sx: number, h: number) => {
+    c.fillStyle = "#1e1620";
+    c.beginPath();
+    c.moveTo(sx - 13, 0);
+    c.lineTo(sx - 8, -h * 0.55);
+    c.lineTo(sx - 4, -h);
+    c.lineTo(sx + 5, -h * 0.92);
+    c.lineTo(sx + 9, -h * 0.5);
+    c.lineTo(sx + 14, 0);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = "rgba(255,120,40,0.75)";
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(sx - 2, -h * 0.15);
+    c.lineTo(sx + 2, -h * 0.4);
+    c.lineTo(sx - 1, -h * 0.7);
+    c.stroke();
+    flame(c, sx, -h + 2, 9, 26, t + sx * 0.1);
+  };
+  spire(-92, 96);
+  spire(92, 104);
+  // the seat: a tall jagged back…
+  c.fillStyle = "#2a1f24";
+  c.beginPath();
+  c.moveTo(-40, -20);
+  c.lineTo(-44, -88);
+  c.lineTo(-30, -112);
+  c.lineTo(-16, -98);
+  c.lineTo(0, -132);
+  c.lineTo(16, -98);
+  c.lineTo(30, -112);
+  c.lineTo(44, -88);
+  c.lineTo(40, -20);
+  c.closePath();
+  c.fill();
+  // …molten seams in the back's cracks (a slow throb)
+  const glow = 0.6 + Math.sin(t * 2.2) * 0.2;
+  c.globalCompositeOperation = "lighter";
+  c.strokeStyle = `rgba(255,130,40,${glow.toFixed(3)})`;
+  c.lineWidth = 2.2;
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(0, -122);
+  c.lineTo(-6, -96);
+  c.lineTo(4, -72);
+  c.lineTo(-3, -40);
+  c.moveTo(-30, -100);
+  c.lineTo(-24, -70);
+  c.moveTo(30, -100);
+  c.lineTo(22, -66);
+  c.stroke();
+  c.globalCompositeOperation = prev;
+  // the arms + the seat block in front
+  c.fillStyle = "#3a2c30";
+  c.fillRect(-56, -44, 22, 44);
+  c.fillRect(34, -44, 22, 44);
+  c.fillStyle = "#30242a";
+  c.fillRect(-36, -30, 72, 30);
+  c.fillStyle = "#4a3a3c";
+  c.fillRect(-36, -34, 72, 6);
+  c.fillRect(-58, -48, 26, 6);
+  c.fillRect(32, -48, 26, 6);
+  // a gold-trimmed edge along the seat
+  c.fillStyle = "#d29a2a";
+  c.fillRect(-36, -29, 72, 2.5);
+  // fire basins on the arms
+  for (const ax of [-45, 45]) {
+    c.fillStyle = "#1a1216";
+    c.beginPath();
+    c.ellipse(ax, -50, 12, 4.5, 0, 0, Math.PI * 2);
+    c.fill();
+    flame(c, ax, -51, 8, 22, t * 1.1 + ax);
+  }
+  // a step of lava stone in front
+  c.fillStyle = "#241a1e";
+  c.fillRect(-48, -4, 96, 8);
+}
+
+/** A flickering tongue of fire standing on (x, y). */
+function flame(c: Ctx, x: number, y: number, w: number, h: number, t: number) {
+  const prev = c.globalCompositeOperation;
+  c.globalCompositeOperation = "lighter";
+  const tall = h * (0.85 + Math.sin(t * 9) * 0.15);
+  const lean = Math.sin(t * 5) * w * 0.4;
+  const g = c.createLinearGradient(x, y, x, y - tall);
+  g.addColorStop(0, "rgba(255,240,170,0.95)");
+  g.addColorStop(0.4, "rgba(255,160,40,0.85)");
+  g.addColorStop(1, "rgba(220,40,10,0)");
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(x - w, y);
+  c.quadraticCurveTo(x - w * 1.1, y - tall * 0.5, x + lean, y - tall);
+  c.quadraticCurveTo(x + w * 1.1, y - tall * 0.5, x + w, y);
+  c.closePath();
+  c.fill();
+  c.globalCompositeOperation = prev;
+}
+
+/**
+ * A Lava Monster's lava spear (sim/lavaWar.ts): a long black shaft held at (x, y), most of it out in front,
+ * an obsidian head with molten edges, and fire streaming back off it.
+ */
+/**
+ * A lava-stone shield, seen edge-on-ish from the side: a tall rounded slab of black basalt with a rim, a boss,
+ * glowing lava in its seams, and cracks that spread as it takes blows (left 1 = whole … near 0 = about to go).
+ */
+const ARMOR = "#1e1620";
+const ARMOR_HI = "#4a3a44";
+const ARMOR_GOLD = "#e0a42a";
+
+/**
+ * A suit of lava armour, clipped to its body: a breastplate of obsidian, banded plates over its belly, gold rivets,
+ * molten light in the seams; domed pauldrons with a spike on each shoulder. Worn (left < 1) it cracks, then loses
+ * plates; struck, it flashes. The king's is trimmed in more gold.
+ */
+function lavaSuit(c: Ctx, body: [number, number][], W: number, H: number, L: number, left: number, hit: number, heat: number, t: number, king: boolean) {
+  const seam = `rgba(255,${Math.round(110 + heat * 60)},30,${(0.45 + heat * 0.4 + Math.sin(t * 2.3) * 0.08).toFixed(3)})`;
+  const lw = Math.max(1, L * 0.018);
+  c.save();
+  blob(c, body);
+  c.clip();
+  // the breastplate
+  const g = c.createLinearGradient(-W, -H * 0.8, W * 0.8, -H * 0.3);
+  g.addColorStop(0, ARMOR_HI);
+  g.addColorStop(0.45, ARMOR);
+  g.addColorStop(1, "#0d0a10");
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(-W * 0.9, -H * 0.72);
+  c.quadraticCurveTo(W * 0.1, -H * 0.86, W * 1.0, -H * 0.7);
+  c.lineTo(W * 0.95, -H * 0.44);
+  c.quadraticCurveTo(W * 0.1, -H * 0.36, -W * 0.9, -H * 0.44);
+  c.closePath();
+  c.fill();
+  // a ridge down the middle, catching the light
+  c.strokeStyle = ARMOR_HI;
+  c.lineWidth = Math.max(1, L * 0.025);
+  c.beginPath();
+  c.moveTo(W * 0.25, -H * 0.8);
+  c.quadraticCurveTo(W * 0.32, -H * 0.6, W * 0.25, -H * 0.4);
+  c.stroke();
+  // banded plates over the belly (fewer as it's worn away)
+  const bands = left > 0.25 ? 3 : 2;
+  for (let k = 0; k < bands; k++) {
+    const y = -H * (0.42 - k * 0.075);
+    c.fillStyle = k % 2 ? "#17121a" : ARMOR;
+    c.beginPath();
+    c.moveTo(-W * 1.05, y);
+    c.quadraticCurveTo(W * 0.1, y + H * 0.05, W * 1.1, y - H * 0.01);
+    c.lineTo(W * 1.1, y + H * 0.065);
+    c.quadraticCurveTo(W * 0.1, y + H * 0.115, -W * 1.05, y + H * 0.065);
+    c.closePath();
+    c.fill();
+    // the molten seam showing between bands
+    c.strokeStyle = seam;
+    c.lineWidth = lw;
+    c.beginPath();
+    c.moveTo(-W * 1.05, y);
+    c.quadraticCurveTo(W * 0.1, y + H * 0.05, W * 1.1, y - H * 0.01);
+    c.stroke();
+  }
+  // the seam under the breastplate
+  c.beginPath();
+  c.moveTo(-W * 0.9, -H * 0.44);
+  c.quadraticCurveTo(W * 0.1, -H * 0.36, W * 0.95, -H * 0.44);
+  c.stroke();
+  // gold trim along its top edge, rivets along it
+  c.strokeStyle = ARMOR_GOLD;
+  c.lineWidth = Math.max(1, L * (king ? 0.03 : 0.018));
+  c.beginPath();
+  c.moveTo(-W * 0.9, -H * 0.72);
+  c.quadraticCurveTo(W * 0.1, -H * 0.86, W * 1.0, -H * 0.7);
+  c.stroke();
+  c.fillStyle = ARMOR_GOLD;
+  for (let k = 0; k < 5; k++) {
+    const u = (k + 0.5) / 5;
+    const x = -W * 0.8 + u * W * 1.7;
+    const y = -H * (0.52 - Math.sin(u * Math.PI) * 0.03);
+    c.beginPath();
+    c.arc(x, y, Math.max(0.8, L * 0.014), 0, Math.PI * 2);
+    c.fill();
+  }
+  if (king) {
+    // the king's: a gold sunburst on his chest
+    c.strokeStyle = ARMOR_GOLD;
+    c.lineWidth = Math.max(1, L * 0.012);
+    c.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      c.moveTo(W * 0.25 + Math.cos(a) * L * 0.03, -H * 0.62 + Math.sin(a) * L * 0.03);
+      c.lineTo(W * 0.25 + Math.cos(a) * L * 0.08, -H * 0.62 + Math.sin(a) * L * 0.08);
+    }
+    c.stroke();
+  }
+  // worn: cracks running through it, glowing
+  if (left < 0.6) {
+    c.strokeStyle = seam;
+    c.lineWidth = lw;
+    c.beginPath();
+    c.moveTo(-W * 0.4, -H * 0.76);
+    c.lineTo(-W * 0.2, -H * 0.62);
+    c.lineTo(-W * 0.35, -H * 0.5);
+    if (left < 0.35) {
+      c.moveTo(W * 0.7, -H * 0.72);
+      c.lineTo(W * 0.5, -H * 0.58);
+      c.lineTo(W * 0.75, -H * 0.47);
+    }
+    c.stroke();
+  }
+  // struck: a flash off the plate
+  if (hit > 0) {
+    c.fillStyle = `rgba(255,230,180,${(hit * 0.45).toFixed(3)})`;
+    c.fillRect(-W * 1.3, -H, W * 2.6, H * 0.8);
+  }
+  c.restore();
+  // the pauldrons, domed over each shoulder, a spike on top (the far one goes first, worn right down)
+  for (const side of left > 0.2 ? [-1, 1] : [1]) {
+    const x = side * W * 0.9;
+    const y = -H * 0.68;
+    const r = L * 0.14;
+    c.fillStyle = side > 0 ? ARMOR : "#141017";
+    c.beginPath();
+    c.ellipse(x, y, r * 1.1, r * 0.8, side * 0.25, Math.PI, Math.PI * 2);
+    c.lineTo(x + r * 1.1, y + r * 0.25);
+    c.lineTo(x - r * 1.1, y + r * 0.25);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = ARMOR_GOLD;
+    c.lineWidth = Math.max(1, L * 0.014);
+    c.beginPath();
+    c.moveTo(x - r * 1.1, y + r * 0.22);
+    c.lineTo(x + r * 1.1, y + r * 0.22);
+    c.stroke();
+    c.fillStyle = ARMOR;
+    c.beginPath();
+    c.moveTo(x - r * 0.22, y - r * 0.7);
+    c.lineTo(x + side * r * 0.25, y - r * 1.55);
+    c.lineTo(x + r * 0.22, y - r * 0.7);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = seam;
+    c.lineWidth = Math.max(0.8, L * 0.01);
+    c.beginPath();
+    c.ellipse(x, y, r * 0.75, r * 0.5, side * 0.25, Math.PI * 1.15, Math.PI * 1.85);
+    c.stroke();
+  }
+}
+
+/**
+ * A horned lava helmet down to its brow: an obsidian dome, a gold band at the brim, a nose guard between its
+ * eyes, two great curving horns, a crest of fire along the top. Worn, it cracks; struck, it flashes.
+ */
+function lavaHelm(c: Ctx, hcx: number, hcy: number, hr: number, fx: number, fy: number, L: number, left: number, hit: number, heat: number, t: number) {
+  const brim = fy - L * 0.075;
+  // the horns (behind the dome's edge)
+  for (const side of [-1, 1]) {
+    const bx = side < 0 ? hcx - hr * 0.8 : hcx + hr * 0.75;
+    const by = brim - hr * 0.35;
+    c.fillStyle = side < 0 ? "#141017" : ARMOR_HI;
+    c.beginPath();
+    c.moveTo(bx - hr * 0.16, by + hr * 0.1);
+    c.quadraticCurveTo(bx + side * hr * 0.75, by - hr * 0.05, bx + side * hr * 0.6, by - hr * 0.95);
+    c.quadraticCurveTo(bx + side * hr * 0.45, by - hr * 0.3, bx + hr * 0.14, by - hr * 0.12);
+    c.closePath();
+    c.fill();
+    // a gold tip
+    c.fillStyle = ARMOR_GOLD;
+    c.beginPath();
+    c.arc(bx + side * hr * 0.6, by - hr * 0.93, Math.max(0.8, hr * 0.07), 0, Math.PI * 2);
+    c.fill();
+  }
+  // the dome
+  const g = c.createLinearGradient(hcx - hr, hcy - hr, hcx + hr, brim);
+  g.addColorStop(0, ARMOR_HI);
+  g.addColorStop(0.5, ARMOR);
+  g.addColorStop(1, "#0d0a10");
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(hcx - hr * 1.0, brim + hr * 0.25);
+  c.quadraticCurveTo(hcx - hr * 1.05, hcy - hr * 1.1, hcx + hr * 0.1, hcy - hr * 1.08);
+  c.quadraticCurveTo(hcx + hr * 1.1, hcy - hr * 1.0, hcx + hr * 1.08, brim);
+  c.lineTo(hcx - hr * 0.4, brim + hr * 0.05);
+  c.closePath();
+  c.fill();
+  // cheek guard at the back, down past the ear
+  c.beginPath();
+  c.moveTo(hcx - hr * 0.4, brim);
+  c.lineTo(hcx - hr * 1.0, brim + hr * 0.25);
+  c.lineTo(hcx - hr * 0.85, brim + hr * 0.75);
+  c.lineTo(hcx - hr * 0.45, brim + hr * 0.6);
+  c.closePath();
+  c.fill();
+  // the nose guard, down between its eyes
+  c.beginPath();
+  c.moveTo(fx - L * 0.03, brim);
+  c.lineTo(fx - L * 0.005, brim);
+  c.lineTo(fx - L * 0.012, fy + L * 0.045);
+  c.lineTo(fx - L * 0.022, fy + L * 0.045);
+  c.closePath();
+  c.fill();
+  // gold band round the brim, rivets on it
+  c.strokeStyle = ARMOR_GOLD;
+  c.lineWidth = Math.max(1, L * 0.02);
+  c.beginPath();
+  c.moveTo(hcx - hr * 0.95, brim + hr * 0.2);
+  c.lineTo(hcx + hr * 1.08, brim);
+  c.stroke();
+  // a crest of fire along the top (it burns low as the helmet wears)
+  const prev = c.globalCompositeOperation;
+  c.globalCompositeOperation = "lighter";
+  for (let k = 0; k < 4; k++) {
+    const x = hcx - hr * 0.6 + k * hr * 0.38;
+    const y = hcy - hr * (1.02 + Math.sin((k / 3) * Math.PI) * 0.06);
+    const h = hr * (0.35 + Math.sin(t * 9 + k * 1.7) * 0.08) * (0.5 + left * 0.5) * (0.4 + heat * 0.6);
+    const fg = c.createLinearGradient(x, y, x, y - h);
+    fg.addColorStop(0, "rgba(255,220,140,0.9)");
+    fg.addColorStop(1, "rgba(230,60,10,0)");
+    c.fillStyle = fg;
+    c.beginPath();
+    c.moveTo(x - hr * 0.1, y);
+    c.quadraticCurveTo(x, y - h * 1.2, x + hr * 0.1, y);
+    c.closePath();
+    c.fill();
+  }
+  c.globalCompositeOperation = prev;
+  // worn: a glowing crack across the dome
+  if (left < 0.6) {
+    c.strokeStyle = "rgba(255,140,40,0.75)";
+    c.lineWidth = Math.max(0.8, L * 0.012);
+    c.beginPath();
+    c.moveTo(hcx - hr * 0.2, hcy - hr * 1.0);
+    c.lineTo(hcx, hcy - hr * 0.7);
+    c.lineTo(hcx - hr * 0.15, brim);
+    c.stroke();
+  }
+  if (hit > 0) {
+    c.fillStyle = `rgba(255,230,180,${(hit * 0.45).toFixed(3)})`;
+    c.beginPath();
+    c.ellipse(hcx, hcy - hr * 0.5, hr * 1.1, hr * 0.7, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+}
+
+function lavaShield(c: Ctx, x: number, y: number, L: number, left: number, hit: number, heat: number, t: number) {
+  const w = L * 0.25;
+  const h = L * 0.6;
+  c.save();
+  c.translate(x, y);
+  c.rotate(0.06);
+  // the slab
+  const g = c.createLinearGradient(-w, -h * 0.5, w, h * 0.5);
+  g.addColorStop(0, "#4a3c3d");
+  g.addColorStop(0.5, "#241b1d");
+  g.addColorStop(1, "#140e10");
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(-w * 0.8, -h * 0.5);
+  c.quadraticCurveTo(0, -h * 0.62, w * 0.8, -h * 0.5);
+  c.lineTo(w, h * 0.18);
+  c.quadraticCurveTo(w * 0.6, h * 0.5, 0, h * 0.6);
+  c.quadraticCurveTo(-w * 0.6, h * 0.5, -w, h * 0.18);
+  c.closePath();
+  c.fill();
+  c.lineWidth = Math.max(1, L * 0.022);
+  c.strokeStyle = "#0b0708";
+  c.stroke();
+  // glowing seams: a lava ring inside the rim + a cross (dimmer as it cools)
+  const glow = (0.55 + Math.sin(t * 3.1) * 0.12) * (0.35 + heat * 0.65);
+  const prev = c.globalCompositeOperation;
+  c.globalCompositeOperation = "lighter";
+  c.strokeStyle = `rgba(255,130,40,${glow.toFixed(3)})`;
+  c.lineWidth = Math.max(0.8, L * 0.014);
+  c.beginPath();
+  c.moveTo(-w * 0.62, -h * 0.36);
+  c.quadraticCurveTo(0, -h * 0.46, w * 0.62, -h * 0.36);
+  c.lineTo(w * 0.76, h * 0.14);
+  c.quadraticCurveTo(w * 0.45, h * 0.38, 0, h * 0.46);
+  c.quadraticCurveTo(-w * 0.45, h * 0.38, -w * 0.76, h * 0.14);
+  c.closePath();
+  c.moveTo(0, -h * 0.44);
+  c.lineTo(0, h * 0.44);
+  c.moveTo(-w * 0.74, -h * 0.04);
+  c.lineTo(w * 0.74, -h * 0.04);
+  c.stroke();
+  c.globalCompositeOperation = prev;
+  // the boss
+  c.fillStyle = "#3a2e30";
+  c.beginPath();
+  c.arc(0, -h * 0.04, w * 0.3, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = `rgba(255,170,70,${(glow * 0.9).toFixed(3)})`;
+  c.beginPath();
+  c.arc(0, -h * 0.04, w * 0.12, 0, Math.PI * 2);
+  c.fill();
+  // cracks: more of them the less is left
+  const cracks = Math.round((1 - left) * 4 + (left < 1 ? 1 : 0));
+  if (cracks > 0) {
+    c.strokeStyle = "rgba(10,6,6,0.95)";
+    c.lineWidth = Math.max(0.8, L * 0.012);
+    const CR = [
+      [0.1, -0.3, -0.35, -0.05, -0.55, 0.12],
+      [-0.2, 0.25, 0.25, 0.1, 0.6, 0.3],
+      [0.5, -0.4, 0.2, -0.12, 0.35, 0.18],
+      [-0.6, -0.25, -0.15, -0.2, 0.05, 0.4],
+      [0.05, 0.5, -0.3, 0.32, -0.7, 0.05],
+    ];
+    c.beginPath();
+    for (let k = 0; k < Math.min(cracks, CR.length); k++) {
+      const q = CR[k];
+      c.moveTo(q[0] * w, q[1] * h);
+      c.lineTo(q[2] * w, q[3] * h);
+      c.lineTo(q[4] * w, q[5] * h);
+    }
+    c.stroke();
+  }
+  // struck: a white-hot flash across it
+  if (hit > 0) {
+    c.globalCompositeOperation = "lighter";
+    c.fillStyle = `rgba(255,235,190,${(hit * 0.6).toFixed(3)})`;
+    c.beginPath();
+    c.ellipse(0, -h * 0.04, w * 1.1, h * 0.6, 0, 0, Math.PI * 2);
+    c.fill();
+    c.globalCompositeOperation = prev;
+  }
+  c.restore();
+}
+
+export function lavaSpear(c: Ctx, x: number, y: number, ang: number, len: number, t: number) {
+  const prev = c.globalCompositeOperation;
+  c.save();
+  c.translate(x, y);
+  c.rotate(ang);
+  const back = len * 0.3;
+  const tip = len * 0.7;
+  // the shaft
+  c.strokeStyle = "#2a1a16";
+  c.lineWidth = Math.max(1.5, len * 0.035);
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(-back, 0);
+  c.lineTo(tip - len * 0.1, 0);
+  c.stroke();
+  // glowing cracks along it
+  c.strokeStyle = "rgba(255,120,40,0.7)";
+  c.lineWidth = Math.max(0.6, len * 0.01);
+  c.beginPath();
+  c.moveTo(tip * 0.3, 0);
+  c.lineTo(tip * 0.55, 0);
+  c.stroke();
+  // the head: a leaf of black glass with a molten edge
+  const hl = len * 0.16;
+  const hw = len * 0.055;
+  c.fillStyle = "#16101a";
+  c.beginPath();
+  c.moveTo(tip - len * 0.12, 0);
+  c.quadraticCurveTo(tip - hl * 0.4, -hw, tip + hl * 0.4, 0);
+  c.quadraticCurveTo(tip - hl * 0.4, hw, tip - len * 0.12, 0);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = "#ff9a3a";
+  c.lineWidth = Math.max(0.8, len * 0.014);
+  c.stroke();
+  // on fire: flames streaming back off the head
+  c.globalCompositeOperation = "lighter";
+  for (let k = 0; k < 3; k++) {
+    const fl = len * (0.26 + k * 0.08) * (0.85 + Math.sin(t * 12 + k * 2) * 0.15);
+    const g = c.createLinearGradient(tip, 0, tip - fl, 0);
+    g.addColorStop(0, "rgba(255,240,170,0.9)");
+    g.addColorStop(0.5, "rgba(255,150,40,0.7)");
+    g.addColorStop(1, "rgba(220,40,10,0)");
+    c.fillStyle = g;
+    const off = (k - 1) * hw * 0.5 + Math.sin(t * 9 + k) * hw * 0.3;
+    c.beginPath();
+    c.moveTo(tip, off * 0.3);
+    c.quadraticCurveTo(tip - fl * 0.5, off - hw * 2.6, tip - fl, off - hw * 1.6);
+    c.quadraticCurveTo(tip - fl * 0.5, off + hw * 1.2, tip, off * 0.3);
+    c.closePath();
+    c.fill();
+  }
+  const hg = c.createRadialGradient(tip, 0, 0, tip, 0, len * 0.14);
+  hg.addColorStop(0, "rgba(255,200,90,0.75)");
+  hg.addColorStop(1, "rgba(255,90,20,0)");
+  c.fillStyle = hg;
+  c.fillRect(tip - len * 0.14, -len * 0.14, len * 0.28, len * 0.28);
+  c.globalCompositeOperation = prev;
+  c.restore();
 }

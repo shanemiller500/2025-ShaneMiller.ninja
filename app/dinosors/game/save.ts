@@ -8,6 +8,8 @@
 /*  Cloud saves (Firebase) sit on top of this, debounced, in useCloud. */
 /* ------------------------------------------------------------------ */
 import { raiseRanges } from "../sim/raiseRanges";
+import { widenWaters } from "../sim/widenWaters";
+import { prepareEasternRealms } from "../sim/easternRealms";
 import { safeSetItem } from "@/utils/storageJanitor";
 import { SAVE_VERSION, World, type SaveData } from "../sim/world";
 import type { QualityId } from "../render/quality";
@@ -43,7 +45,11 @@ export function readSave(raw: string | null): World | null {
   const w = World.deserialize(data);
   // an older world gets the mountain ranges raised into it, once, round everything it has built (raiseRanges.ts);
   // the world as it was is kept as a backup first, if there's room
-  if (raiseRanges(w) > 0) {
+  const rose = raiseRanges(w) > 0;
+  // …and its rivers + streams widened, once, the same way (widenWaters.ts)
+  const widened = widenWaters(w) > 0;
+  const eastern = prepareEasternRealms(w);
+  if (rose || widened || eastern) {
     try {
       localStorage.setItem(PRE_MOUNTAINS_KEY, raw);
     } catch {

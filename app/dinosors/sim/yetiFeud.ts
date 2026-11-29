@@ -155,7 +155,8 @@ export function feudTick(w: World, dt: number) {
       const kind = dr.sandTribe ? "sand" : breathOf(dr.breed);
       if (w.inView(y.x, y.y, 200)) w.particles.burst(kind === "frost" ? P.Spark : P.Ember, y.x, y.y, 8, 60, { z: 30, vz: 40, size: 4, max: 0.6, color: kind === "frost" ? "#e9fbff" : kind === "sand" ? "#e2b46a" : "#ff8a2a" });
       // (frost does less to a beast of the snows)
-      hurtYeti(w, y, BREATH.dmg * dragonMight(dr) * f.dLuck * (kind === "frost" ? 0.55 : 1));
+      // (fire is what kills a Yeti: frost barely touches one, and hot sand not much more)
+      hurtYeti(w, y, BREATH.dmg * dragonMight(dr) * f.dLuck * (kind === "fire" ? 2.6 : kind === "frost" ? 0.12 : 0.3));
     }
   }
 }

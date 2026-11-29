@@ -9,12 +9,15 @@ import { HELMET_BY_ID } from "../data/colony";
 import { OUTFIT_BY_ID, SHIELDS } from "../data/colony";
 import { P } from "./particles";
 import { pick } from "./rng";
+import { sp } from "../data/species";
+import { sizeOf } from "./dinos";
 import type { Human } from "./types";
 import type { World } from "./world";
 import { burnGuard, rollsClear } from "./dragonRaid";
 import { DOWN_FOR, dies, downTick, upAgain } from "./death";
 import { armorGuard, MIN_HARM } from "./gear";
 import { bedRate, claimBedAtDoor, inBed } from "./hospital";
+import { rememberAttack, type CombatUnit } from "./combatResponse";
 
 export type Condition = "healthy" | "injured" | "badly" | "down";
 
@@ -35,7 +38,8 @@ export const CONDITION_LABEL: Record<Condition, { icon: string; label: string; c
 export type HurtCause = "bite" | "burn" | "rock" | "cold" | "kick" | "club";
 
 /** Damage a person. Returns true if it knocked them out. */
-export function hurtHuman(w: World, h: Human, dmg: number, fx: number, fy: number, cause: HurtCause): boolean {
+export function hurtHuman(w: World, h: Human, dmg: number, fx: number, fy: number, cause: HurtCause, attacker?: CombatUnit): boolean {
+  if (attacker || (cause !== "burn" && cause !== "cold")) rememberAttack(w, h, fx, fy, attacker);
   if (h.stranger && cause === "cold") return false;
   const raw = dmg;
   const shield = h.gear.shield ? SHIELDS[h.gear.shield - 1] : null;
@@ -60,7 +64,7 @@ export function hurtHuman(w: World, h: Human, dmg: number, fx: number, fy: numbe
   // hurt again while they lie there: every hit takes time off what they have left (not in Calm, not the cold)
   if (h.state === "down") {
     if (cause !== "cold" && w.tribe.danger !== "calm") {
-      h.downT = (h.downT ?? 0) + dmg * 80;
+      h.downT = (h.downT ?? 0) + dmg * 40;
       if (h.downT >= DOWN_FOR) {
         dies(w, h, `${h.name} was ${cause === "burn" ? "caught in the flames" : cause === "bite" ? "attacked" : "struck"} again while they lay hurt, and didn't survive.`);
         return true;
@@ -121,7 +125,7 @@ export function knockOut(w: World, h: Human) {
     h.riding = 0;
   }
   w.particles.spawn(P.Star, h.x, h.y, { z: 14, size: 7, max: 2.2 });
-  if (!h.stranger) w.toast("😵", w.tribe.danger === "calm" ? `${h.name} is knocked out! Someone should help them up.` : `${h.name} is knocked out! Get someone to them within a minute, or they won't make it.`, h.x, h.y);
+  if (!h.stranger) w.toast("😵", w.tribe.danger === "calm" ? `${h.name} is knocked out! Someone should help them up.` : `${h.name} is knocked out! Get someone to them within two minutes, or they won't make it.`, h.x, h.y);
 }
 
 /** One tick of a friend patching someone up. Returns true once they're back on their feet. */
@@ -143,6 +147,26 @@ export function healTick(w: World, patient: Human, dt: number) {
   return patient.hp >= 0.95;
 }
 
+/** Normal danger: seconds knocked out before they can come round by themselves (if it's safe). */
+export const SELF_UP_AFTER = 45;
+/** Within this (px) of a hostile animal, Neanderthal, other people's fighter or Lava Monster: not safe to get up. */
+const SAFE_R = 400;
+
+/** Anything hostile close to someone lying hurt. */
+function threatNear(w: World, h: Human) {
+  for (const d of w.dinos) {
+    if (d.owner || d.health <= 0 || d.under || d.caged || d.netted) continue;
+    if (Math.abs(d.x - h.x) > SAFE_R || Math.abs(d.y - h.y) > SAFE_R) continue;
+    const hostile = d.raider || d.species === "lavaFolk" || d.species === "stoneFolk" || (sp(d.species).diet === "carnivore" && sizeOf(d) >= 20);
+    if (hostile && Math.hypot(d.x - h.x, d.y - h.y) < SAFE_R) return true;
+  }
+  for (const b of w.rivals.brutes) {
+    if (b.hp <= 0 || b.captive || b.hidden) continue;
+    if (Math.hypot(b.x - h.x, b.y - h.y) < SAFE_R && w.diplomacy.canTarget(w, b, h.id)) return true;
+  }
+  return false;
+}
+
 /** Slow natural recovery (faster resting, in houses, in the healing hut). */
 export function recover(w: World, h: Human, dt: number, seated = false) {
   if (h.hp >= 1) return;
@@ -159,7 +183,10 @@ export function recover(w: World, h: Human, dt: number, seated = false) {
     rate = 0.004;
     // nobody's come: the clock runs out (death.ts). Only in Calm do they come round by themselves.
     if (downTick(w, h, dt)) return;
-    if (w.tribe.danger === "calm" && h.stateT > 50 && h.hp > 0.18) {
+    // Normal: once the danger has passed (nothing hostile close by), they come round by themselves after a while.
+    // Wild keeps the old rule: only a rescuer gets them up.
+    const safeUp = w.tribe.danger === "normal" && h.stateT > SELF_UP_AFTER && !h.stranger && !threatNear(w, h);
+    if ((w.tribe.danger === "calm" && h.stateT > 50 && h.hp > 0.18) || safeUp) {
       upAgain(h);
       h.state = "idle";
       h.stateT = 0;

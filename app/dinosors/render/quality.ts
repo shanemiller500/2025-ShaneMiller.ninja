@@ -31,13 +31,15 @@ export interface QualityCfg {
   ambient: number;
   /** gradient shading + highlights on creatures, plants and people */
   shading: boolean;
+  /** creature hide detail: 0 flat colour · 1 body scales + material · 2 + tail / neck / limb scales, claws, impact effects */
+  dinoDetail: 0 | 1 | 2;
 }
 
 export const QUALITY_PRESETS: Record<QualityLevel, QualityCfg> = {
-  low: { id: "low", dprCap: 1, terrainScale: 1, lightScale: 0.25, shadows: 0, particles: 0.45, softParticles: false, water: 0, post: 0, ambient: 0, shading: false },
-  medium: { id: "medium", dprCap: 1.5, terrainScale: 1, lightScale: 0.4, shadows: 1, particles: 0.75, softParticles: true, water: 1, post: 1, ambient: 0.6, shading: true },
-  high: { id: "high", dprCap: 2, terrainScale: 2, lightScale: 0.5, shadows: 2, particles: 1, softParticles: true, water: 2, post: 2, ambient: 1, shading: true },
-  ultra: { id: "ultra", dprCap: 3, terrainScale: 2, lightScale: 0.75, shadows: 2, particles: 1.4, softParticles: true, water: 2, post: 2, ambient: 1.5, shading: true },
+  low: { id: "low", dprCap: 1, terrainScale: 1, lightScale: 0.25, shadows: 0, particles: 0.45, softParticles: false, water: 0, post: 0, ambient: 0, shading: false, dinoDetail: 0 },
+  medium: { id: "medium", dprCap: 1.5, terrainScale: 1, lightScale: 0.4, shadows: 1, particles: 0.75, softParticles: true, water: 1, post: 1, ambient: 0.6, shading: true, dinoDetail: 1 },
+  high: { id: "high", dprCap: 2, terrainScale: 2, lightScale: 0.5, shadows: 2, particles: 1, softParticles: true, water: 2, post: 2, ambient: 1, shading: true, dinoDetail: 2 },
+  ultra: { id: "ultra", dprCap: 3, terrainScale: 2, lightScale: 0.75, shadows: 2, particles: 1.4, softParticles: true, water: 2, post: 2, ambient: 1.5, shading: true, dinoDetail: 2 },
 };
 
 export const QUALITY_ORDER: QualityLevel[] = ["low", "medium", "high", "ultra"];

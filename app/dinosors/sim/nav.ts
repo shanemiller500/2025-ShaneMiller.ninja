@@ -15,16 +15,25 @@
 /*  frame — whoever runs out simply asks again next frame.             */
 /* ------------------------------------------------------------------ */
 import { BUILDINGS } from "../data/colony";
-import { isWalkTile } from "./terrain";
+import { isWalkTile, isWaterTile } from "./terrain";
 import { Trails } from "./trails";
 import { MAP_H, MAP_W, T, TILE } from "./types";
 import type { World } from "./world";
 import { hallKey, hallTiles } from "./riderHall";
 import { castleBodyTiles } from "./castleCompound";
+import { lavaDeckKey, lavaDeckTiles } from "./lavaDeck";
+import { deepWoodsMask, WOODS_COST } from "./deepWoods";
 
 export const NT = MAP_W * MAP_H;
 /** Wild large dinosaurs avoid narrow bridges; trained mounts can use them. */
-export type NavClass = "human" | "dino" | "bigDino" | "hugeDino" | "trainedHugeDino" | "rider";
+export type NavClass = "human" | "dino" | "bigDino" | "hugeDino" | "trainedHugeDino" | "rider" | "sealedDino" | "sealedBig" | "sealedHuge" | "lavaDino";
+
+/**
+ * Wild dinosaurs bigger than a Compy: like "dino" / "bigDino" / "hugeDino", but our gates (open or shut)
+ * and ladder openings are wall to them too. Only the really small ones slip through a wall line.
+ * (Our own animals, riders, chariots + water wagons keep the plain classes so they can use the gates.)
+ */
+const SEALED_BASE: Partial<Record<NavClass, NavClass>> = { sealedDino: "dino", sealedBig: "bigDino", sealedHuge: "hugeDino" };
 
 const F_TERRAIN = 1; // deep water, mountain, cliff
 const F_SOLID = 2; // walls, buildings, huts: nobody walks through
@@ -35,12 +44,18 @@ const F_STAIRS = 32; // humans climb the ladder; ground dinosaurs can cross its 
 const F_TOWER = 64; // people climb the ladder; dinos can't pass
 const F_BRIDGE = 128;
 const F_PULLEY = 256; // short, preferred route for a carrier at a ladder
+/** a Lava Kingdom's lava bridge (lavaRoads.ts): set obsidian over the water, walkable by anyone (a Lava Monster too) */
+const F_LBRIDGE = 1024;
+const F_WATER = 512; // any water (a river, a stream, the shallows; bridges + the Megalodon gate over it too): a Lava Monster's wall
 
 /** how high people stand on walls / towers (px) */
 export const WALK_Z = 28;
 /** A lava-stone wall stands taller (render: WALL_H.lava): its walkway is this much higher. */
 export const LAVA_WALK_LIFT = 12;
-export const TOWER_Z = 46;
+/** how high people stand on a tower's platform (px): towers stand well above the walls */
+export const TOWER_Z = 78;
+/** a lookout tower's crow's nest stands this much higher again (the lookout stands in it) */
+export const NEST_Z = 40;
 
 const SQ2 = Math.SQRT2;
 const DX = [1, -1, 0, 0, 1, 1, -1, -1];
@@ -126,7 +141,7 @@ export class Nav {
   /** Rebuild the grid if terrain or any structure changed. Cheap otherwise. */
   sync(w: World) {
     const tr = w.tribe;
-    const key = `${w.terrain.version}|${tr.version}|${w.colony.version}|${w.shelters.length}:${w.shelterVersion}|${w.snow.navVersion}|${w.trails.version}|${w.trails.wornVersion}|${hallKey(w)}`;
+    const key = `${w.terrain.version}|${tr.version}|${w.colony.version}|${w.shelters.length}:${w.shelterVersion}|${w.snow.navVersion}|${w.trails.version}|${w.trails.wornVersion}|${hallKey(w)}|${lavaDeckKey(w)}`;
     if (key === this.key) return;
     this.key = key;
     this.rebuild(w);
@@ -137,18 +152,22 @@ export class Nav {
     const cost = this.cost;
     const tiles = w.terrain.tiles;
     const snow = w.snow.depth;
+    const woods = deepWoodsMask(w);
     f.fill(0);
     this.top.fill(0);
     for (let i = 0; i < NT; i++) {
       const t = tiles[i] as T;
       if (!isWalkTile(t)) f[i] |= F_TERRAIN;
       if (t === T.Tar) f[i] |= F_TAR;
+      if (isWaterTile(t)) f[i] |= F_WATER;
       let c = 1;
       if (t === T.Shallow || t === T.River) c = 2.6;
       else if (t === T.Swamp) c = 1.5;
       else if (t === T.Mud) c = 1.8;
       else if (t === T.Volcano) c = 1.4;
       else if (t === T.Sand) c = 1.1;
+      // the Deep Woods: hard going for anything big, so routes go round them if they can (deepWoods.ts)
+      if (woods[i]) c = Math.max(c, WOODS_COST);
       // torch routes are the real roads; well-worn footpaths are a little easier too
       const road = w.trails.wear[i] >= 5 ? 0.78 : w.trails.worn[i] >= Trails.footpath ? 0.88 : Infinity;
       cost[i] = Math.min(c, road) + snow[i] * 0.5;
@@ -216,6 +235,12 @@ export class Nav {
     // the Dragon Riders' Colosseum: a ring of walls round the pit, in only through the great gate
     for (const i of castleBodyTiles(w)) if (i >= 0 && i < NT) f[i] |= F_SOLID;
     for (const i of hallTiles(w)) f[i] |= F_SOLID;
+    // the Lava Monsters' bridges: dry obsidian ground over the river, for everyone
+    for (const i of lavaDeckTiles(w)) {
+      if (i < 0 || i >= NT) continue;
+      f[i] = (f[i] & ~(F_TERRAIN | F_WATER)) | F_LBRIDGE;
+      cost[i] = 1;
+    }
     this.version++;
   }
 
@@ -223,6 +248,16 @@ export class Nav {
   ok(cls: NavClass, i: number) {
     const f = this.flags[i];
     if (f & (F_TERRAIN | F_SOLID)) return false;
+    // a Lava Monster never sets foot in water, nor on a bridge over it: otherwise it walks like a big wild animal
+    if (cls === "lavaDino") {
+      if (f & F_WATER) return false;
+      cls = "sealedBig";
+    }
+    const base = SEALED_BASE[cls];
+    if (base) {
+      if (f & (F_GATE | F_STAIRS)) return false;
+      cls = base;
+    }
     if (cls === "human") return !(f & F_TAR);
     if (f & F_TOWER) return false;
     if ((cls === "bigDino" || cls === "hugeDino") && f & F_BRIDGE) return false;
@@ -270,7 +305,11 @@ export class Nav {
     return (this.flags[i] & F_GATE) !== 0;
   }
   isBridge(i: number) {
-    return (this.flags[i] & F_BRIDGE) !== 0;
+    return (this.flags[i] & (F_BRIDGE | F_LBRIDGE)) !== 0;
+  }
+  /** A finished step of a lava bridge (lavaRoads.ts): water underneath, but ground to walk on. */
+  onLavaBridge(i: number) {
+    return (this.flags[i] & F_LBRIDGE) !== 0;
   }
 
   /** Extra cost of stepping into tile i right now (live fire / lava). -1 = impassable. */

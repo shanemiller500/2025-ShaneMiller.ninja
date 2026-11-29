@@ -38,6 +38,7 @@ import { P } from "./particles";
 import { pick } from "./rng";
 import { TILE, T, WORLD_H, WORLD_W, type Brute, type Dino, type Dragon, type DragonCmd, type Human, type Resource } from "./types";
 import { isWaterTile } from "./terrain";
+import { dragonFireAt } from "./yetiClan";
 import type { World } from "./world";import { dutyCmd } from "./riderDuty";
 
 
@@ -611,6 +612,8 @@ function burstTick(w: World, dr: Dragon, dt: number) {
     return;
   }
   const r = 26 + 30 * st.fire;
+  // fire burns Yetis right through their armour, and melts their castle (yetiClan.ts)
+  dragonFireAt(w, ex, ey, r, Math.max(0.6, st.fire), true);
   const tx = Math.floor(ex / TILE);
   const ty = Math.floor(ey / TILE);
   const tr = Math.ceil(r / TILE);

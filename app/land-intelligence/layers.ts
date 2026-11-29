@@ -25,8 +25,10 @@ export const LAND_OVERLAYS = [
   { id: "parcels", label: "Parcel boundaries", scope: "CO, UT, WA, FL, NC, WI public sources", source: "State and county GIS", url: "https://gis.utah.gov/products/sgid/cadastre/parcels/", layer: 0, minzoom: 14, opacity: 0.7, type: "vector" },
   { id: "parcel-value", label: "Parcel value per acre", scope: "CO, WA, FL, NC, WI statewide value fields", source: "State parcel GIS", url: "https://gis.colorado.gov/public/rest/services/Address_and_Parcel/Colorado_Public_Parcels/MapServer", layer: 0, minzoom: 14, opacity: 0.8, type: "vector" },
   { id: "contours", label: "Elevation contours", scope: "U.S. large-scale topography", source: "USGS The National Map", url: "https://carto.nationalmap.gov/arcgis/rest/services/contours/MapServer", layer: 19, minzoom: 12, opacity: 0.75 },
-  // ECMC's own status symbols (Well Status layer); MapKey shows ECMC's legend for them.
-  { id: "oil-gas-wells", label: "Oil and gas wells", scope: "Colorado · ECMC well status", source: "ECMC (Colorado)", url: "https://gisdnr.state.co.us/arcgis/rest/services/ECMC_Public/Wells_Public_ECMC/MapServer", layer: 2, minzoom: 10, opacity: 1 },
+  // CSFS asks that its data be viewed from its own services, not rehosted: these are CSFS's cached tiles (levels 0–16).
+  { id: "wildfire-wui", label: "Wildfire risk to homes (WUI)", scope: "Colorado · CSFS CO-WRA 2022", source: "Colorado State Forest Service", url: "https://tiles.arcgis.com/tiles/unh8qj8OkZd7wlfi/arcgis/rest/services/2022_Wildland_Urban_Interface_Risk_v2/MapServer", layer: 0, minzoom: 7, opacity: 0.6, type: "tiles" },
+  // ECMC withdrew its public map service in Nov 2026; Colorado DNR still publishes the well spots as vector tiles.
+  { id: "oil-gas-wells", label: "Oil and gas wells", scope: "Colorado · ECMC well locations (DNR tiles)", source: "ECMC via Colorado DNR", url: "https://gisdnr.state.co.us/arcgis/rest/services/Hosted/Wells_Tile/VectorTileServer", layer: 0, minzoom: 10, opacity: 1, type: "vector" },
   { id: "crashes", label: "Fatal crashes (2024)", scope: "U.S. mapped fatal crashes only", source: "USDOT BTS / NHTSA FARS", url: CRASH_SOURCE, layer: 0, minzoom: 8, opacity: 1, type: "vector" },
   { id: "facilities", label: "Regulated facilities", scope: "U.S. reported points", source: "EPA ECHO", url: "https://echogeo.epa.gov/arcgis/rest/services/ECHO/Facilities/MapServer", layer: 0, minzoom: 10, opacity: 0.85, type: "vector" },
   { id: "underground", label: "Underground & mines", scope: "Colorado undermined areas · U.S. historical mine symbols", source: "DRMS · USGS USMIN · CGS", url: "https://mrdata.usgs.gov/usmin/", layer: 0, minzoom: 11, opacity: 1, type: "vector" },
@@ -148,12 +150,18 @@ export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer =>
       return ["land-comps-points"];
     }
     const layerId = `land-${item.id}-raster`;
-    let tiles = arcgisExportTiles(item.url, [item.layer]);
-    // Omit the black inactive-well symbols until they have direct selection support.
-    // Keep these records available in the parcel's nearby-well findings.
     if (item.id === "oil-gas-wells") {
-      tiles += `&layerDefs=${encodeURIComponent(JSON.stringify({ [item.layer]: "wellstat NOT IN ('PA', 'AL')" }))}`;
+      // One colour: the tiles carry no status. Each well's status is in the parcel's "wells within 2,000 ft" list.
+      map.addSource(sourceId, { type: "vector", tiles: [`${item.url}/tile/{z}/{y}/{x}.pbf`], minzoom: 0, maxzoom: 19, attribution: `<a href="https://ecmc.colorado.gov/" target="_blank">ECMC</a> via Colorado DNR` });
+      map.addLayer({ id: "land-oil-gas-wells-points", type: "circle", source: sourceId, "source-layer": "Wells (API Spots)", minzoom: item.minzoom, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 2, 16, 6], "circle-color": "#dc2626", "circle-stroke-color": "#ffffff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 0.4, 16, 1.2] } });
+      return ["land-oil-gas-wells-points"];
     }
+    if (item.id === "wildfire-wui") {
+      map.addSource(sourceId, { type: "raster", tiles: [`${item.url}/tile/{z}/{y}/{x}`], tileSize: 256, minzoom: item.minzoom, maxzoom: 16, attribution: `<a href="https://csfs.colostate.edu/data/" target="_blank">${item.source}</a>` });
+      map.addLayer({ id: layerId, type: "raster", source: sourceId, minzoom: item.minzoom, paint: { "raster-opacity": item.opacity } });
+      return [layerId];
+    }
+    const tiles = arcgisExportTiles(item.url, [item.layer]);
     map.addSource(sourceId, { type: "raster", tiles: [tiles], tileSize: 256, minzoom: item.minzoom, attribution: `<a href="${item.url}" target="_blank">${item.source}</a>` });
     map.addLayer({ id: layerId, type: "raster", source: sourceId, minzoom: item.minzoom, paint: { "raster-opacity": item.opacity } });
     return [layerId];

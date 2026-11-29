@@ -515,6 +515,32 @@ export class AudioManager {
       case "hiss":
         osc("sine", 680 * p, 280 * p, 0.22, 0.1, 0.02);
         break;
+      case "howl": {
+        // a wolf's howl: a slide up, a long held note with a waver, then a fall away
+        const o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.setValueAtTime(330 * p, at);
+        o.frequency.exponentialRampToValueAtTime(560 * p, at + 0.45);
+        o.frequency.linearRampToValueAtTime(600 * p, at + 1.3);
+        o.frequency.exponentialRampToValueAtTime(380 * p, at + 1.9);
+        const vib = ctx.createOscillator();
+        vib.frequency.value = 5.5;
+        const vg = ctx.createGain();
+        vg.gain.value = 7 * p;
+        vib.connect(vg).connect(o.frequency);
+        const g = ctx.createGain();
+        this.env(g, at, 0.25, 0.32, 1.7);
+        // a breathy edge
+        const f = ctx.createBiquadFilter();
+        f.type = "lowpass";
+        f.frequency.value = 1500 * p;
+        o.connect(f).connect(g).connect(out);
+        o.start(at);
+        vib.start(at);
+        o.stop(at + 2.05);
+        vib.stop(at + 2.05);
+        break;
+      }
       case "grunt":
         osc("square", 120 * p, 80 * p, 0.25, 0.3, 0.02);
         noise("lowpass", 600, 300, 1, 0.2, 0.2);
@@ -524,8 +550,9 @@ export class AudioManager {
         break;
       }
       case "step":
-        osc("sine", 70, 38, 0.18, 0.7, 0.005);
-        noise("lowpass", 300, 120, 1, 0.12, 0.25);
+        // (pitch: below 1 a giant's deep thud with a longer rumble, above 1 a light quick pad)
+        osc("sine", 70 * p, 38 * p, 0.18 * Math.min(1.5, 1 / p), 0.7, 0.005);
+        noise("lowpass", 300 * p, 120 * p, 1, 0.12 * Math.min(1.5, 1 / p), 0.25);
         break;
       case "thud":
         osc("sine", 110, 45, 0.2, 0.6, 0.005);

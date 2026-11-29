@@ -194,7 +194,8 @@ function DinoBody({ info, engine }: { info: DinoInfo; engine: Engine }) {
           <>
             <div className="font-bold">🐾 Befriend this dino</div>
             <div className="mt-1 text-white/70">{info.tamingKnown ? "An adult can earn its trust, then train it to defend the tribe." : "Learn Taming at camp to befriend gentle dinosaurs."}</div>
-            {info.tamingKnown && def.diet === "herbivore" && <button type="button" onClick={() => engine.trainSelectedDino()} className="mt-2 rounded-xl bg-amber-400 px-3 py-2 font-bold text-slate-900">Send a person to befriend</button>}
+            {info.tamingKnown && def.diet === "herbivore" && <button type="button" onClick={() => engine.trainSelectedDino()} className="mt-2 mr-2 rounded-xl bg-amber-400 px-3 py-2 font-bold text-slate-900">Send a person to befriend</button>}
+            <button type="button" onClick={() => engine.attackSelectedWild()} className="mt-2 rounded-xl bg-rose-500 px-3 py-2 font-bold text-white hover:bg-rose-400 active:scale-95">⚔️ Attack it</button>
           </>
         )}
       </div>

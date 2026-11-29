@@ -38,6 +38,8 @@ import { holdThink, holdsTick } from "./clanHolds";
 import { ourCatapultsUpdate, seizeTick, type OurShot } from "./ourCatapults";
 import { hitScorpion } from "./factions";
 import { nationOf } from "./diplomacy";
+import { orcStep, orcHostageTick } from "./lavaOrcs";
+import { combatStep, rememberAttack, type CombatUnit } from "./combatResponse";
 
 const WORLD_W = MAP_W * TILE;
 const WORLD_H = MAP_H * TILE;
@@ -152,6 +154,7 @@ export class Rivals {
   }
   /** "Thog the Neanderthal" / "Kit of the Moss Eye Tree People" / "Nalu of the Salt Fin Sea People" */
   label(w: World, b: Brute) {
+    if (b.orc) return `${b.name}, ${b.orc === "green" ? "Green" : "Burnt"} Orc of the Lava Kingdom`;
     return b.tree ? w.forest.label(b) : b.sea ? w.seaFolk.label(b) : b.sand ? w.sandFolk.label(b) : b.snow ? w.snowFolk.label(b) : `${b.name} the Neanderthal`;
   }
   /** Any hostile Neanderthal within r of (x, y)? */
@@ -298,7 +301,9 @@ export class Rivals {
   /* ------------------------------ fighting ------------------------------ */
 
   /** Our spear / arrow / bolt (or another Neanderthal's club) lands. */
-  hit(w: World, b: Brute, dmg: number, fx: number, fy: number, byBrute = false, proj?: string) {
+  hit(w: World, b: Brute, dmg: number, fx: number, fy: number, byBrute = false, proj?: string, attacker?: CombatUnit) {
+    if (b.orc && proj === "fire") return;
+    if (proj !== "fire") rememberAttack(w, b, fx, fy, attacker);
     if (byBrute) w.diplomacy.clearPlayerStrike(b);
     if (!byBrute && proj) {
       if (!w.diplomacy.hostileUnit(b)) return;
@@ -656,7 +661,8 @@ export class Rivals {
       this.spawnClan(w);
       this.spawnClan(w);
     }
-    if (!this.started) return;
+    if (!this.started && !this.brutes.some((b) => b.orc)) return;
+    orcHostageTick(w);
     this.updateMissiles(w, dt);
     trapsUpdate(w, this, dt);
     riteUpdate(w, this, dt);
@@ -665,6 +671,7 @@ export class Rivals {
     for (let i = this.brutes.length - 1; i >= 0; i--) {
       const b = this.brutes[i];
       if (!b) continue;
+      if (b.orcCaptor) continue;
       // falling from a dragon's claws: the dragons move the body
       if (b.falling) continue;
       if (b.snatched) {
@@ -690,7 +697,7 @@ export class Rivals {
       }
       // lava + fire hurt them like anyone
       const here = tileOf(b.x, b.y);
-      if ((w.lava.heat[here] > 0.2 || w.fire.heat[here] > 0.45) && w.rng() < dt * 2) {
+      if (!b.orc && (w.lava.heat[here] > 0.2 || w.fire.heat[here] > 0.45) && w.rng() < dt * 2) {
         this.hit(w, b, 0.12, b.x, b.y - 10, true);
         if (!this.brutes.includes(b)) continue;
       }
@@ -698,7 +705,9 @@ export class Rivals {
       const ox = b.x;
       const oy = b.y;
       // the Tree, Sea + Sand People have their own brains (treeFolk.ts, seaFolk.ts, sandFolk.ts)
-      if (w.diplomacy.missionStep(w, b, dt)) { /* political expedition owns this step */ }
+      if (b.orc) orcStep(w, b, dt);
+      else if (b.combatMemory && combatStep(w, b, dt)) { /* resumes the native mission after combat and recovery */ }
+      else if (w.diplomacy.missionStep(w, b, dt)) { /* political expedition owns this step */ }
       else if (b.tree) w.forest.step(w, b, dt);
       else if (b.sea) w.seaFolk.step(w, b, dt);
       else if (b.sand) w.sandFolk.step(w, b, dt);
@@ -1062,7 +1071,8 @@ export class Rivals {
       let d = Math.hypot(h.x - b.x, h.y - b.y);
       // can't walk to it (walls): only worth it if we can throw at it
       if (d > 60 && !wp.throw && w.nav.wallBetween(b.x, b.y, h.x, h.y)) continue;
-      if (h.state === "down" && !isFemale(h)) d -= 40; // finish them
+      // somebody already lying hurt isn't worth their time: they go for whoever's still standing
+      if (h.state === "down" && !isFemale(h)) continue;
       if (d < bd) {
         bd = d;
         best = h;
@@ -1412,11 +1422,12 @@ export class Rivals {
     }
     if (h.child) return; // never club a kid
     if (h.state === "down") {
-      if (isFemale(h)) return; // they want the women alive
-      killHuman(w, h, `${h.name} was killed by ${b.name} the Neanderthal!`);
-      const r = w.tribe.raid;
-      if (r && r.by === "brute") r.took = (r.took ?? 0) + 1;
-      say(b, "HA!", 1.5);
+      // knocked out: they leave them lying (bleeding out unless someone gets to them) and look for the next one
+      if (!isFemale(h)) {
+        const r = w.tribe.raid;
+        if (r && r.by === "brute") r.took = (r.took ?? 0) + 1;
+        say(b, "HA!", 1.5);
+      }
       setB(b, "idle", b.x, b.y);
       b.think = 0;
       return;
@@ -1553,7 +1564,7 @@ export class Rivals {
       next: this.nextClan,
       arriveT: this.arriveT,
       clans: this.clans.map((c) => ({ id: c.id, name: c.name, color: c.color, x: r(c.x), y: r(c.y), food: Math.round(c.food * 10) / 10, raidT: r(c.raidT), growT: r(c.growT), smarts: c.smarts ?? 0, intel: c.intel ?? 0, style: c.style, campTier: c.campTier ?? 0, campWork: c.campWork ?? 0, sea: c.sea, fishT: c.fishT, colors: c.colors, bones: c.bones ?? 0, wood: c.wood ?? 0, builds: c.builds ?? {}, buildWork: Math.round((c.buildWork ?? 0) * 10) / 10, favor: c.favor, favorT: r(c.favorT ?? 0), riteT: c.riteT === undefined ? undefined : r(c.riteT), trapT: c.trapT === undefined ? undefined : r(c.trapT), altarBlood: c.altarBlood, science: c.science ? Math.round(c.science * 1000) / 1000 : undefined, tech: c.tech || undefined, merges: c.merges || undefined, since: c.since })),
-      brutes: this.brutes.filter((b) => !b.tree && !b.sea && !b.sand && !b.snow).map((b) => ({ clan: b.clan, name: b.name, x: r(b.x), y: r(b.y), hp: Math.round(b.hp * 100) / 100, weapon: b.weapon, age: b.age ?? GROWN_AGE, forage: b.forage ?? 0, forageKind: b.forageKind ?? "berries", tint: b.tint, skill: b.skill ? Math.round(b.skill * 100) / 100 : undefined, haul: b.haul, hold: b.hold, turned: b.turned || undefined, look: b.look })),
+      brutes: this.brutes.filter((b) => !b.orc && !b.tree && !b.sea && !b.sand && !b.snow).map((b) => ({ clan: b.clan, name: b.name, x: r(b.x), y: r(b.y), hp: Math.round(b.hp * 100) / 100, weapon: b.weapon, age: b.age ?? GROWN_AGE, forage: b.forage ?? 0, forageKind: b.forageKind ?? "berries", tint: b.tint, skill: b.skill ? Math.round(b.skill * 100) / 100 : undefined, haul: b.haul, hold: b.hold, turned: b.turned || undefined, look: b.look })),
       holds: this.holds.map((h) => ({ ...h, x: r(h.x), y: r(h.y), food: Math.round(h.food * 10) / 10, t: r(h.t) })),
       taken: this.taken.map((c) => ({ ...c, x: r(c.x), y: r(c.y), wear: Math.round(c.wear * 100) / 100, cd: 0, anim: 0 })),
       traps: this.traps.map((t) => ({ clan: t.clan, x: r(t.x), y: r(t.y), t: r(t.t), caught: t.caught })),

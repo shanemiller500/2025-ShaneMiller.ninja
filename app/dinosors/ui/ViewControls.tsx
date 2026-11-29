@@ -13,7 +13,7 @@ export default function ViewControls({ engine, followId, cardOpen, showQuickActi
   const act = (callback: () => void) => { callback(); setQuickOpen(false); };
   return (
     <>
-      <div className={`pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+96px)] z-20 flex-col gap-2 transition-[right] duration-300 sm:bottom-28 ${cardOpen ? "hidden right-2 sm:flex sm:right-[362px]" : "flex right-2 sm:right-4"}`}>
+      <div className={`pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+96px)] z-20 flex-col gap-2 transition-[right] duration-300 sm:bottom-[96px] min-[1480px]:bottom-4 ${cardOpen ? "hidden right-2 sm:flex sm:right-[362px]" : "flex right-2 sm:right-4"}`}>
         <button type="button" className={`${b} hidden sm:flex`} onClick={() => engine.zoomSmooth(1.3)} aria-label="Zoom in" title="Zoom in">
           <Plus className="h-5 w-5" />
         </button>

@@ -13,7 +13,7 @@ import { PYRAMID_STAGES } from "../data/civ";
 import { SHELTER_STAGES } from "../data/facts";
 import { WING_STAGES } from "./estate";
 import { P } from "./particles";
-import { TILE, type Resource, type Shelter, type TechId, type Tower, type Wall } from "./types";
+import { TILE, type Resource, type Shelter, type TechId, type Tower, type Wall, type WallKind } from "./types";
 import type { World } from "./world";
 
 export type SiteKind = "wall" | "tower" | "shelter" | "upgrade" | "building" | "scorpion" | "chariot";
@@ -30,7 +30,7 @@ export function upgradeStatus(w: World, kind: UpgradeKind = "all") {
   }
   if (kind === "all" || kind === "towers") for (const t of w.tribe.towers) {
     if (t.up) queued++;
-    else if (!t.stone && t.stage >= TOWER_STAGES.length && w.camp.learned.has("stonewall")) available++;
+    else if (nextTowerTier(w, t)) available++;
   }
   if (kind === "all" || kind === "scorpions") for (const s of w.colony.scorpions) {
     if (s.up) queued++;
@@ -41,13 +41,26 @@ export function upgradeStatus(w: World, kind: UpgradeKind = "all") {
   }
   if (kind === "all" || kind === "walls") for (const wall of w.tribe.walls) {
     if (wall.upgrade) queued++;
-    else if (wall.built >= 1 && wall.hp > 0 && ((lavaWallsReady(w) && lavaUpgradable(wall)) || wall.kind === "palisade" && w.camp.learned.has("stonewall") || wall.kind === "stone" && w.civ.polygonAge)) available++;
+    else if (wall.built >= 1 && wall.hp > 0 && nextWallTier(w, wall)) available++;
   }
   if (kind === "all" || kind === "chariots") for (const c of w.colony.chariots) {
     if (c.up) queued++;
     else if (!chariotUpgradeProblem(w, c)) available++;
   }
   return { available, queued };
+}
+
+/** Why there's no wall upgrade to queue right now (what unlocks the next tier), or null when there is one. */
+export function wallUpgradeHint(w: World): string | null {
+  const built = w.tribe.walls.filter((wl) => wl.built >= 1 && wl.hp > 0);
+  if (!built.length) return "Build some walls first: the Defence tab can ring the camp for you.";
+  const { available, queued } = upgradeStatus(w, "walls");
+  if (available) return null;
+  if (queued) return `${queued} wall piece${queued === 1 ? " is" : "s are"} already being upgraded: builders fetch the stone and swap them over.`;
+  if (built.some((wl) => wl.kind === "palisade") && !w.camp.learned.has("stonewall")) return "Research 🧱 Stone walls to upgrade the wooden walls.";
+  if (built.some((wl) => wl.kind === "stone") && !w.civ.polygonAge && !lavaWallsReady(w)) return "Next: 🔷 polygon stone (reach the Polygon Age) or 🌋 lava stone (hose a Lava Monster into a statue and dig it).";
+  if (!lavaWallsReady(w)) return "Next: 🌋 lava stone. Hose a Lava Monster into a statue with a water wagon, then dig it.";
+  return "Every wall is already the toughest stone there is.";
 }
 
 /** Queue one available tier per structure; builders collect materials afterward. */
@@ -71,7 +84,7 @@ export function queueUpgrades(w: World, kind: UpgradeKind = "all") {
   }
   if (kind === "all" || kind === "walls") for (const wall of w.tribe.walls) {
     if (wall.built < 1 || wall.hp <= 0 || wall.upgrade) continue;
-    const next = lavaWallsReady(w) && lavaUpgradable(wall) ? "lava" : wall.kind === "palisade" && w.camp.learned.has("stonewall") ? "stone" : wall.kind === "stone" && w.civ.polygonAge ? "polygon" : null;
+    const next = nextWallTier(w, wall);
     if (!next) continue;
     wall.upgrade = true;
     wall.upTo = next;
@@ -111,6 +124,18 @@ export const WALL_HP = { palisade: 220, stone: 600, polygon: 900, lava: 1600 } a
 export const lavaWallsReady = (w: World) => w.flags.has("lavaWalls");
 /** Is this piece one the lava-stone upgrade applies to? (not already lava, not the Megalodon water gates) */
 export const lavaUpgradable = (wl: Wall) => wl.kind !== "lava" && wl.upTo !== "lava" && !wl.mega;
+/**
+ * The next stone this piece can be rebuilt in, or null. Lava stone is the step past polygon stone: a polygon
+ * piece can always be queued for it (builders go and quarry the lava stone: the black basalt, or a Lava
+ * Monster's statue), and once the tribe has had lava stone every other piece can jump straight to it too.
+ */
+export function nextWallTier(w: World, wl: Wall): WallKind | null {
+  if (lavaUpgradable(wl) && (lavaWallsReady(w) || wl.kind === "polygon")) return "lava";
+  if (wl.kind === "palisade" && w.camp.learned.has("stonewall")) return "stone";
+  if (wl.kind === "stone" && w.civ.polygonAge) return "polygon";
+  return null;
+}
+
 /** Dressed masonry (Old Ways) toughens every stone piece. Set by the civ system each tick. */
 export const STONE_MUL = { v: 1 };
 
@@ -154,8 +179,17 @@ export const STONE_TOWER_STAGES: { need: Resource; n: number }[] = [
 ];
 /** Rebuilding a finished wooden tower in stone. */
 export const STONE_TOWER_UP = { need: "stone" as Resource, n: 6 };
+/** Rebuilding a finished stone tower, bigger, in lava stone. */
+export const LAVA_TOWER_UP = { need: "lavaStone" as Resource, n: 8 };
 export const towerStages = (t: Tower) => (t.stone ? STONE_TOWER_STAGES : TOWER_STAGES);
-export const towerMaxHp = (t: Tower) => (t.stone ? 900 : 400);
+export const towerMaxHp = (t: Tower) => (t.lava ? 1600 : t.stone ? 900 : 400);
+/** What a tower's queued (or next) rebuild costs: stone for a wooden one, lava stone for a stone one. */
+export const towerUpCost = (t: Tower) => (t.stone ? LAVA_TOWER_UP : STONE_TOWER_UP);
+/** The next rebuild a finished tower can have (wood → stone → lava stone), or null. */
+export function nextTowerTier(w: World, t: Tower): "stone" | "lava" | null {
+  if (t.lava || t.stage < towerStages(t).length || t.hp <= 0 || !w.camp.learned.has("stonewall")) return null;
+  return t.stone ? "lava" : "stone";
+}
 
 /** Stone towers come with a Scorpion: plan one on top if there isn't one yet. */
 export function armTower(w: World, t: Tower) {
@@ -202,7 +236,7 @@ export function sites(w: World): Site[] {
   for (const t of w.tribe.towers) {
     const done = t.stage >= towerStages(t).length;
     if (done && t.up) {
-      out.push({ kind: "tower", id: t.id, x: t.x, y: t.y, sx: t.x, sy: t.y + 22, need: t.have < STONE_TOWER_UP.n ? STONE_TOWER_UP.need : null, repair: false, locked: L.has("stonewall") ? null : "stonewall" });
+      out.push({ kind: "tower", id: t.id, x: t.x, y: t.y, sx: t.x, sy: t.y + 22, need: t.have < towerUpCost(t).n ? towerUpCost(t).need : null, repair: false, locked: L.has("stonewall") ? null : "stonewall" });
       continue;
     }
     const hurt = done && (t.hp < towerMaxHp(t) * 0.75 || (asked(`tower:${t.id}`) && t.hp < towerMaxHp(t)));
@@ -282,7 +316,7 @@ export function siteRemaining(w: World, s: Site): Partial<Record<Resource, numbe
     case "tower": {
       const t = w.tribe.towers.find((x) => x.id === s.id);
       if (!t) break;
-      const st = t.stage >= towerStages(t).length ? STONE_TOWER_UP : towerStages(t)[t.stage];
+      const st = t.stage >= towerStages(t).length ? towerUpCost(t) : towerStages(t)[t.stage];
       if (st && st.n > t.have) out[st.need] = st.n - t.have;
       break;
     }
@@ -355,8 +389,8 @@ export function deliver(w: World, s: Site, r: Resource, n: number, hx: number, h
     case "tower": {
       const t = w.tribe.towers.find((x) => x.id === s.id);
       if (t && t.up && t.stage >= towerStages(t).length) {
-        if (r === STONE_TOWER_UP.need) {
-          used = Math.min(n, STONE_TOWER_UP.n - t.have);
+        if (r === towerUpCost(t).need) {
+          used = Math.min(n, towerUpCost(t).n - t.have);
           t.have += used;
         }
         break;
@@ -534,15 +568,17 @@ export function work(w: World, s: Site, dt: number): "done" | "work" | "wait" {
         return t.hp >= towerMaxHp(t) ? "done" : "work";
       }
       if (t.up) {
-        // rebuild the wooden tower in stone (guards keep using it meanwhile)
-        if (!progress(w, s, dt, 6)) return "work";
+        // rebuild the wooden tower in stone, or the stone one bigger in lava stone (guards keep using it meanwhile)
+        if (!progress(w, s, dt, t.stone ? 8 : 6)) return "work";
+        const toLava = !!t.stone;
         t.up = false;
         t.stone = true;
+        if (toLava) t.lava = true;
         t.have = 0;
         t.hp = towerMaxHp(t);
         w.tribe.version++;
         w.sfx("build", t.x, t.y, 0.9);
-        w.toast("🏰", "Stone tower! Much tougher than wood.", t.x, t.y);
+        w.toast(toLava ? "🌋" : "🏰", toLava ? "Lava-stone tower! Bigger, and the toughest tower there is." : "Stone tower! Much tougher than wood.", t.x, t.y);
         armTower(w, t);
         return "done";
       }

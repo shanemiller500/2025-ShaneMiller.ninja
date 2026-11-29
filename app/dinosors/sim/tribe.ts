@@ -5,6 +5,10 @@
 /*  Kid-safe cartoon rules: downed dinos poof into drumsticks, and     */
 /*  "gobbled" cave people vanish in a dust cloud.                      */
 /* ------------------------------------------------------------------ */
+import { closeGaps } from "./wallLinks";
+import { lookoutAlert } from "./lookout";
+import { clanStruck, inClan } from "./yetiClan";
+import { clanArmor } from "./yetiArms";
 import { tendVines, vinesReady, wineThink } from "./vineyard";
 import { berryCropVariant } from "../data/berries";
 import { peopleCap } from "./population";
@@ -23,12 +27,12 @@ import { slayerDamage, slayerDrillThink } from "./dragonRaid";
 import { saddleVolley, trainerThink, trainerWork } from "./riders";
 import { SHADE, shadeNear } from "./shade";
 import { sp } from "../data/species";
-import { addDino, dinoMaxHp, emote, isBaby, setState, sizeOf } from "./dinos";
+import { addDino, dinoMaxHp, emote, isBaby, navClassOf, setState, sizeOf } from "./dinos";
 import { addHuman, go, homeArea, moveHuman, say, sourceFor } from "./humans";
 import { P } from "./particles";
 import { pick } from "./rng";
 import { isWalkTile, isWaterTile } from "./terrain";
-import { TOWER_STAGES, WALL_HP, lavaUpgradable, towerMaxHp, wallMaxHp, shelterDone } from "./build";
+import { TOWER_STAGES, WALL_HP, lavaUpgradable, nextTowerTier, queueUpgrades, towerMaxHp, upgradeStatus, wallMaxHp, shelterDone } from "./build";
 import { buildAct, buildThink } from "./tasks";
 import type { Target } from "./colony";
 import type { Brute } from "./types";
@@ -61,11 +65,14 @@ import type { World } from "./world";
 import { beastDown } from "./beasts";
 import { captureHit } from "./zoo";
 import { coolDown, isLavaFolk, lavaFightAct, lavaHit, scorpionWaterJet } from "./lavaFolk";
+import { shieldBlock } from "./lavaShield";
 import { updateZones, type Zone } from "./zones";
 import { raidGathering, raidPackSpots } from "./settlement";
 import { scorpionMaxHp, scorpionWorks } from "./scorpionArmor";
 import { season } from "./seasons";
 import { DEFAULT_JOB_GUARD, bulkProtected, type JobGuard } from "./duties";
+import { crumble, isStoneFolk, stoneStruck } from "./stoneFolk";
+import { rememberAttack, combatUnit, type CombatUnit } from "./combatResponse";
 
 /** Seconds between the projects Auto plans by itself (it used to be one a day). */
 const IMPROVE_EVERY = 75;
@@ -114,6 +121,7 @@ export class Tribe {
   raid: RaidState | null = null;
   raidTimer = 360;
   private birthT = 80;
+  private hungryToldAt = -Infinity;
   private assignT = 0;
   private levelT = 0;
   /** bumps when walls change (renderer) */
@@ -600,6 +608,34 @@ export class Tribe {
     return w.population.capacity(w);
   }
 
+  /**
+   * Whose family the next baby is born into: a well grown-up adult (not hurt, not away riding a dragon)
+   * from the family with the fewest little ones per grown-up, so births spread round the tribe instead of
+   * always landing on the same household. Couples (two or more adults in a family) come first.
+   */
+  private parentFor(w: World, adults: Human[]) {
+    const kids = new Map<number, number>();
+    const grown = new Map<number, number>();
+    for (const h of w.humans) {
+      if (h.stranger || h.captive || !h.family) continue;
+      if (h.child) kids.set(h.family, (kids.get(h.family) ?? 0) + 1);
+      else grown.set(h.family, (grown.get(h.family) ?? 0) + 1);
+    }
+    let best: Human | undefined;
+    let bestScore = Infinity;
+    for (const h of adults) {
+      if (h.state === "down" || h.hp < 0.3) continue;
+      const fam = h.family || 0;
+      const g = fam ? grown.get(fam) ?? 1 : 1;
+      const score = (fam ? kids.get(fam) ?? 0 : 0) / g + (g >= 2 ? 0 : 1.5) + (h.home ? 0 : 0.5);
+      if (score < bestScore - 1e-9 || (Math.abs(score - bestScore) < 1e-9 && best && h.id < best.id)) {
+        best = h;
+        bestScore = score;
+      }
+    }
+    return best ?? adults[0];
+  }
+
   foodTotal(w: World) {
     const s = w.camp.stock;
     return s.cooked + s.fish + s.crop + s.berries;
@@ -1020,8 +1056,8 @@ export class Tribe {
       w.sfx("whoosh", h.x, h.y, 0.5, 1.3);
       const mul = w.civ.dmgMul(w, h, wp.tier, wp.proj) * mountedDamage(w, h);
       if (d.kind === "dino" && repel) repelHit(w, d, h.x, h.y);
-      else if (d.kind === "dino") hitDino(w, d, wp.dmg * mul, h.x, h.y);
-      else if (d.kind === "brute") w.rivals.hit(w, d, wp.dmg * mul, h.x, h.y, false, "melee");
+      else if (d.kind === "dino") hitDino(w, d, wp.dmg * mul, h.x, h.y, h);
+      else if (d.kind === "brute") w.rivals.hit(w, d, wp.dmg * mul, h.x, h.y, false, "melee", h);
       else w.dragons.hit(w, d, wp.dmg * 0.5 * mul * slayerDamage(h));
       return;
     }
@@ -1035,6 +1071,7 @@ export class Tribe {
     const sz = h.z + 14;
     const tz = d.z + (d.kind === "dino" ? sizeOf(d) * 0.2 : d.kind === "brute" ? 18 : 10);
     this.projectiles.push({
+      source: h.id,
       x: h.x + h.dir * 6,
       y: h.y,
       z: sz,
@@ -1080,7 +1117,7 @@ export class Tribe {
         const dr = d ? null : w.dragons.byId(p.target);
         if (d && Math.hypot(d.x - p.x, d.y - p.y) < sizeOf(d) * 0.45 + (p.kind === "scorpion" ? 24 : 14)) {
           if (p.repel) repelHit(w, d, p.x - p.vx * 0.1, p.y - p.vy * 0.1);
-          else hitDino(w, d, p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1);
+          else hitDino(w, d, p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1, p.source ? combatUnit(w, p.source) ?? undefined : undefined);
           if (p.kind === "scorpion") w.particles.spawn(P.Ring, d.x, d.y, { z: sizeOf(d) * 0.4, size: 12, max: 0.5, color: "rgba(255,230,180,0.9)" });
           if (p.kind === "beam") {
             // a burst of light where the bolt lands
@@ -1090,7 +1127,7 @@ export class Tribe {
           }
         } else if (!d && !dr && w.rivals.byId(p.target) && Math.hypot(w.rivals.byId(p.target)!.x - p.x, w.rivals.byId(p.target)!.y - p.y) < (p.kind === "scorpion" ? 30 : 20)) {
           const b = w.rivals.byId(p.target)!;
-          w.rivals.hit(w, b, p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1, false, p.kind);
+          w.rivals.hit(w, b, p.dmg, p.x - p.vx * 0.1, p.y - p.vy * 0.1, false, p.kind, p.source ? combatUnit(w, p.source) ?? undefined : undefined);
           if (p.kind === "beam") w.particles.burst(P.Spark, b.x, b.y, 8, 75, { z: 18, vz: 45, g: 120, size: 1.6, max: 0.45, color: "#b9f8ff" });
           if (p.kind === "scorpion") w.particles.spawn(P.Ring, b.x, b.y, { z: 18, size: 12, max: 0.5, color: p.glow ? "rgba(150,240,255,0.95)" : "rgba(255,230,180,0.9)" });
         } else if (dr && Math.hypot(dr.x - p.x, dr.y - p.y) < 70) {
@@ -1132,6 +1169,11 @@ export class Tribe {
       label = "A T. rex war party";
     }
     if (this.danger === "wild") pack.push("raptor", "raptor");
+    // a small tribe faces a smaller pack: roughly one raider for every two grown-ups who could fight
+    // (the leader always comes; a big tribe gets the whole party)
+    const adults = w.humans.filter((h) => !h.child && !h.stranger && !h.captive && h.state !== "down").length;
+    const cap = Math.max(2, Math.ceil(adults / 2));
+    if (pack.length > cap) pack = pack.slice(0, cap);
     // they gather well outside the whole settlement (every zone, wall + building, not just the cave),
     // on open walkable ground away from people, lava, water + other peoples' camps (settlement.ts)
     const from = raidGathering(w, pack[0]);
@@ -1277,10 +1319,16 @@ export class Tribe {
     }
     this.birthT -= dt;
     if (this.birthT <= 0) {
+      // the tribe's own grown-ups (not visitors waiting at the edge, not captives held by a clan)
+      const residents = w.humans.filter((h) => !h.stranger && !h.captive);
+      const adults = residents.filter((h) => !h.child);
       this.birthT = 75 + w.rng() * 40;
-      const people = w.humans.length;
-      const adults = this.adults(w).length;
-      if (adults >= 2 && people < this.capacity(w) && this.foodTotal(w) >= Math.max(4, people * 0.8) && people < peopleCap(w)) {
+      const people = residents.length;
+      const room = this.capacity(w);
+      // fed enough: a few meals' worth in the stores (not one for nearly every mouth, which a
+      // working tribe eating as it goes almost never has banked)
+      const fed = this.foodTotal(w) >= Math.max(4, Math.min(people * 0.8, 10 + people * 0.2));
+      if (adults.length >= 2 && people < room && fed && people < peopleCap(w)) {
         // the feast feeds the new arrival
         let pay = 3;
         for (const r of ["cooked", "crop", "fish", "berries"] as Resource[]) {
@@ -1288,17 +1336,27 @@ export class Tribe {
           w.camp.stock[r] -= n;
           pay -= n;
         }
-        const parent = this.adults(w).find((a) => a.family) ?? this.adults(w)[0];
-        const baby = addHuman(w, w.camp.caveX + (w.rng() - 0.5) * 40, w.camp.caveY + 30, true, { family: parent?.family || parent?.id || 0 });
-        w.population.assignHomes(w);
+        // more families, more babies: after a birth the next comes sooner the bigger the tribe (a big tribe
+        // isn't stuck at one every couple of minutes, which barely outpaced the losses). A camp that can't
+        // have one (full, hungry) keeps checking at the plain pace.
+        this.birthT /= Math.max(1, Math.min(4, Math.sqrt(adults.length / 6)));
+        const parent = this.parentFor(w, adults);
+        const home = parent?.home ? w.shelters.find((s) => s.id === parent.home && shelterDone(s) && s.hp > 0) : undefined;
+        const at = home ?? { x: w.camp.caveX, y: w.camp.caveY };
+        const baby = addHuman(w, at.x + (w.rng() - 0.5) * 40, at.y + 30, true, { family: parent?.family || parent?.id || 0 });
         if (parent && !parent.family) parent.family = parent.id;
+        w.population.assignHomes(w);
         say(baby, "Waaah!", 3);
+        if (parent) say(parent, "Our baby!", 3);
         w.celebrate("A baby!");
         w.discover("baby", baby.x, baby.y);
-        w.toast("👶", `${baby.name} was born! Well-fed tribes grow.`, baby.x, baby.y);
-      } else if (people >= this.capacity(w) && !w.flags.has("needHuts")) {
-        w.flags.add("needHuts");
-        w.toast("🛖", "The camp is full! Build more huts so the tribe can grow.");
+        w.toast("👶", `${baby.name} was born${parent ? ` to ${parent.name}'s family` : ""}! Well-fed tribes grow.`, baby.x, baby.y);
+      } else if (adults.length >= 2 && people >= room) {
+        // out of beds: say so (again every few minutes while it lasts, not once ever)
+        w.population.needHomes(w, people);
+      } else if (adults.length >= 2 && !fed && people < room && w.elapsed - this.hungryToldAt > 300) {
+        this.hungryToldAt = w.elapsed;
+        w.toast("🍖", "No babies while food is short: stock up cooked meat, fish, crops or berries so families can grow.", w.camp.x, w.camp.y);
       }
     }
     this.levelT -= dt;
@@ -1450,9 +1508,9 @@ export class Tribe {
     return true;
   }
 
-  /** Queue a finished wooden tower to be rebuilt in stone. Returns false if it can't be. */
+  /** Queue a finished tower's next rebuild (wood → stone → lava stone). Returns false if it can't be. */
   upgradeTower(w: World, t: Tower) {
-    if (t.stone || t.up || t.stage < TOWER_STAGES.length || !w.camp.learned.has("stonewall")) return false;
+    if (t.up || !nextTowerTier(w, t)) return false;
     t.up = true;
     t.have = 0;
     this.version++;
@@ -1667,6 +1725,23 @@ export class Tribe {
     }
   }
 
+  /**
+   * The defences keep evolving by themselves: towers to stone, Scorpions + war chariots up a tier, as soon as
+   * the research / blacksmith allows it. One kind at a time, and only once the last batch of that kind is done,
+   * so the builders aren't buried. (Walls already upgrade in autoPlan; homes stay the player's call.)
+   */
+  private planDefenceUpgrades(w: World) {
+    for (const [kind, label] of [["towers", "watchtower → stone"], ["scorpions", "Scorpion → next tier"], ["chariots", "war chariot → next tier"]] as const) {
+      const { available, queued } = upgradeStatus(w, kind);
+      if (!available || queued) continue;
+      const n = queueUpgrades(w, kind)[kind];
+      if (!n) continue;
+      w.toast("⬆️", `Auto upgrade queued: ${label} (×${n}). Builders fetch the materials.`, w.camp.x, w.camp.y);
+      return true;
+    }
+    return false;
+  }
+
   /** day of the last "making winter gear" toast (so it doesn't nag) */
   private winterToast = 0;
 
@@ -1839,6 +1914,7 @@ export class Tribe {
       }
     }
     if (this.planShade(w, adults)) return;
+    if (this.planDefenceUpgrades(w)) return;
     if (this.planAnimals(w)) return;
     if (this.planDragons(w)) return;
     if (this.planSonic(w)) return;
@@ -1871,8 +1947,17 @@ export class Tribe {
     }
   }
 
+  /** seconds to the next automatic "close the gaps" pass (when it's switched on) */
+  private sealT = 10;
+
   update(w: World, dt: number) {
     this.wonCheer = Math.max(0, this.wonCheer - dt);
+    // walls kept whole by themselves: holes filled, run ends linked, damage repaired (switched on from a wall's card)
+    if (w.flags.has("autoSealWalls") && (this.sealT -= dt) <= 0) {
+      this.sealT = 20;
+      const r = closeGaps(w);
+      if (r.joined + r.linked) w.toast("🧱", `Auto: ${r.joined + r.linked} wall piece${r.joined + r.linked === 1 ? "" : "s"} planned to close a gap.`);
+    }
     this.assignT -= dt;
     if (this.assignT <= 0) {
       this.assignT = 3;
@@ -1971,7 +2056,7 @@ export class Tribe {
     return {
       walls: this.walls.map((wl) => [wl.tx, wl.ty, KIND_CODE[wl.kind], Math.round(wl.hp), Math.round(wl.built * 100) / 100, wl.upgrade ? (wl.upTo === "lava" ? 3 : wl.upTo === "polygon" ? 2 : 1) : 0, wl.part === "gate" ? 1 : wl.part === "stairs" ? 2 : 0, wl.open ? 1 : 0, (wl.bone ? 1 : 0) | (wl.boneUp ? 2 : 0) | (wl.mega ? 4 : 0) | (wl.pulley ? 8 : 0), wl.id] as const),
       farms: this.farms.map((f) => [Math.round(f.x), Math.round(f.y), Math.round(f.growth * 100) / 100, f.planted ? 1 : 0, f.crop ?? "wheat"] as const),
-      towers: this.towers.map((t) => [Math.round(t.x), Math.round(t.y), t.stage, Math.max(0, t.have), t.tx, t.ty, Math.round(t.hp), (t.stone ? 1 : 0) | (t.up ? 2 : 0), t.id] as const),
+      towers: this.towers.map((t) => [Math.round(t.x), Math.round(t.y), t.stage, Math.max(0, t.have), t.tx, t.ty, Math.round(t.hp), (t.stone ? 1 : 0) | (t.up ? 2 : 0) | (t.lava ? 4 : 0) | (t.watch ? 8 : 0), t.id] as const),
       level: this.level,
       danger: this.danger,
       evolution: this.evolution,
@@ -2013,7 +2098,7 @@ export class Tribe {
       const flags = row[7] ?? 0;
       const id = (row as readonly number[])[8] ?? w.nextId();
       w.reserveIds(id);
-      this.towers.push({ id, x: (tx + 1) * TILE, y: (ty + 2) * TILE - 4, tx, ty, stage, have, hp: row[6] ?? (flags & 1 ? 900 : 400), ...(flags & 1 ? { stone: true } : {}), ...(flags & 2 ? { up: true } : {}) });
+      this.towers.push({ id, x: (tx + 1) * TILE, y: (ty + 2) * TILE - 4, tx, ty, stage, have, hp: row[6] ?? (flags & 4 ? 1600 : flags & 1 ? 900 : 400), ...(flags & 1 ? { stone: true } : {}), ...(flags & 2 ? { up: true } : {}), ...(flags & 4 ? { lava: true } : {}), ...(flags & 8 ? { watch: true } : {}) });
     }
     this.level = d.level;
     this.danger = d.danger;
@@ -2035,11 +2120,19 @@ export class Tribe {
 /** A spear/arrow/bolt struck a dinosaur. */
 const KIND_CODE: Record<WallKind, number> = { palisade: 0, stone: 1, polygon: 2, lava: 3 };
 
-export function hitDino(w: World, d: Dino, dmg: number, fx: number, fy: number) {
+export function hitDino(w: World, d: Dino, dmg: number, fx: number, fy: number, attacker?: CombatUnit) {
   // in the zoo, or netted and bound: nothing more happens to it (zoo.ts)
   if (d.caged || d.netted) return;
+  rememberAttack(w, d, fx, fy, attacker);
+  // a Stone Person: every blow knocks a chunk off it, and enough break it apart (stoneFolk.ts)
+  if (isStoneFolk(d)) {
+    stoneStruck(w, d, fx, fy);
+    return;
+  }
   // a Lava Monster: weapons + teeth just melt in it (a scratch at most). Water, snow + ice are what beat it (lavaFolk.ts)
   if (isLavaFolk(d)) {
+    // a lava-stone shield turns the blow aside (lavaShield.ts)
+    if (shieldBlock(w, d, "spear", fx, fy)) return;
     d.health -= (dmg * 0.12) / dinoMaxHp(d);
     w.particles.burst(P.Ember, d.x, d.y, 4, 40, { z: sizeOf(d) * 0.5, size: 3, max: 0.6, color: "#ffb03a" });
     w.sfx("thunk", d.x, d.y, 0.7);
@@ -2049,6 +2142,11 @@ export function hitDino(w: World, d: Dino, dmg: number, fx: number, fy: number) 
   }
   const def = sp(d.species);
   const bulk = Math.max(0.6, Math.pow(sizeOf(d) / 60, 1.1));
+  // a Yeti of the clan: its armour takes half the sting out of it, and hurting one means war with the clan (yetiClan.ts)
+  if (d.species === "yeti" && inClan(w, d)) {
+    dmg *= clanArmor(w);
+    clanStruck(w, d, fx, fy);
+  }
   d.health -= dmg / dinoMaxHp(d);
   // a capture party's quarry is netted once it's worn down, never killed
   if (captureHit(w, d)) return;
@@ -2069,7 +2167,9 @@ export function hitDino(w: World, d: Dino, dmg: number, fx: number, fy: number) 
   if (d.state === "sleep" || d.state === "carried") setState(d, "idle");
   // big hungry predators turn on whoever is shooting; plant-eaters run (or charge, if they're tough)
   const shooter = nearestHuman(w, fx, fy, 400);
-  const fights = (def.diet !== "herbivore" && (sizeOf(d) > 60 || d.hunger > 0.5)) || (def.defender && d.health > 0.5);
+  // (a badly hurt hunter that isn't starving breaks off and runs instead of charging the people hurting it)
+  const spent = def.diet !== "herbivore" && d.health < 0.3 && d.hunger < 0.9;
+  const fights = (def.diet !== "herbivore" && !spent && (sizeOf(d) > 60 || d.hunger > 0.5)) || (def.defender && d.health > 0.5);
   if (fights && shooter && def.move === "walk") {
     d.targetId = shooter.id;
     setState(d, "chase", shooter.x, shooter.y);
@@ -2098,6 +2198,11 @@ function nearestHuman(w: World, x: number, y: number, r: number): Human | null {
 
 /** Down: stars, a dust poof, and a body to harvest for meat, hide, bone + teeth. */
 export function downDino(w: World, d: Dino) {
+  // a Stone Person leaves a pile of rocks (stoneFolk.ts)
+  if (isStoneFolk(d)) {
+    crumble(w, d);
+    return;
+  }
   // a Lava Monster leaves no body: it cools into obsidian (lavaFolk.ts)
   if (isLavaFolk(d)) {
     coolDown(w, d);
@@ -2144,13 +2249,19 @@ export function retreat(w: World, d: Dino) {
   d.fear = 1;
 }
 
+/** Seconds someone lies knocked out before a predator can eat them (friends' window to save them). */
+export const GOBBLE_AFTER = 45;
+
 /** A predator caught somebody: they get hurt (and knocked out if it's bad). Raiders gobble the downed. */
 export function bite(w: World, d: Dino, h: Human) {
   const def = sp(d.species);
   const eats = def.diet !== "herbivore" && w.tribe.danger !== "calm";
-  // somebody already knocked out is dinner
+  // somebody already knocked out is dinner, but only once they've lain there a while with nobody armed
+  // standing over them: that's the window for friends to drive it off and patch them up (death.ts)
   if (h.state === "down") {
-    if (eats) gobble(w, d, h);
+    const guarded = w.humans.some((o) => o !== h && !o.stranger && o.state !== "down" && Math.hypot(o.x - h.x, o.y - h.y) < 150 && !!w.tribe.weaponFor(w, o) && !o.child);
+    // (a predator that isn't hungry leaves them be; raiders came for this)
+    if (eats && (h.downT ?? 0) > GOBBLE_AFTER && !guarded && (d.raider || d.hunger > 0.5)) gobble(w, d, h);
     return;
   }
   // armed grown-ups fight back
@@ -2162,9 +2273,12 @@ export function bite(w: World, d: Dino, h: Human) {
   // big jaws hurt a lot more: a raptor nips, a T. rex can knock someone out in two bites
   const dmg = (0.16 + Math.min(0.6, sizeOf(d) / 190) + d.tier * 0.08) * (d.raider ? 1.2 : 1) * (w.tribe.danger === "wild" ? 1.2 : 1);
   const out = hurtHuman(w, h, dmg, d.x, d.y, "bite");
-  // a hungry or big predator that knocks someone out eats them on the spot
-  if (out && eats && (sizeOf(d) > 70 || d.hunger > 0.4 || d.raider)) {
-    gobble(w, d, h);
+  // knocked them out: it drops them and backs off a moment (no eating on the spot: see the down branch above)
+  if (out) {
+    emote(d, "😤", 1.5);
+    d.targetId = 0;
+    setState(d, "idle", d.x, d.y);
+    d.think = 5;
     return;
   }
   emote(d, h.hp <= 0 ? "😋" : "😤", 1.5);
@@ -2420,7 +2534,7 @@ function guardPost(w: World, h: Human): { x: number; y: number; tower?: Tower; t
   if (home && Math.hypot(home.x - c.x, home.y - c.y) > 380) {
     const localGuards = w.humans.filter((o) => !o.child && tribe.roleOf(o) === "guard" && o.home && w.shelters.some((s) => s.id === o.home && Math.hypot(s.x - home.x, s.y - home.y) < 220)).sort((a, b) => a.id - b.id);
     const nearbyTowers = tribe.towers.filter((t) => t.stage >= TOWER_STAGES.length && Math.hypot(t.x - home.x, t.y - home.y) < 220)
-      .sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y));
+      .sort((a, b) => (b.watch ? 1 : 0) - (a.watch ? 1 : 0) || Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y));
     const tower = nearbyTowers[localGuards.indexOf(h)];
     if (tower) return { x: tower.x, y: tower.y - 18, tower, top: true };
     const angle = (h.id * 2.4) % (Math.PI * 2);
@@ -2428,14 +2542,17 @@ function guardPost(w: World, h: Human): { x: number; y: number; tower?: Tower; t
   }
   const guards = w.humans.filter((o) => !o.child && tribe.roleOf(o) === "guard" && !o.order && !w.colony.scorpions.some((s) => s.crew === o.id)).sort((a, b) => a.id - b.id);
   const idx = Math.max(0, guards.indexOf(h));
-  const towers = tribe.towers.filter((t) => t.stage >= TOWER_STAGES.length);
+  // lookout towers are manned first (the lookout keeps watch from the crow's nest: lookout.ts)
+  const towers = tribe.towers.filter((t) => t.stage >= TOWER_STAGES.length).sort((a, b) => (b.watch ? 1 : 0) - (a.watch ? 1 : 0));
   if (idx < towers.length) return { x: towers[idx].x, y: towers[idx].y - 18, tower: towers[idx], top: true };
   // the rest line the walls, if there's a walkway (and stairs) to stand on
   const walk = tribe.walls.filter((x) => x.part === "wall" && x.built >= 1 && x.hp > 0);
   if (walk.length && tribe.walls.some((x) => x.part === "stairs" && x.built >= 1)) {
     // on lava-stone walls the guards patrol: each walks its stretch of the walkway, back and forth (not in a raid)
     const patrol = !tribe.raid && walk.some((x) => x.kind === "lava") ? Math.sin((w.elapsed + h.id * 37) / 9) * 0.16 : 0;
-    const base = (tribe.raid ? Math.atan2(tribe.raid.fromY - c.y, tribe.raid.fromX - c.x) : (idx * 2.4) % (Math.PI * 2)) + patrol;
+    // a raid, or whatever a lookout has sounded the horn for: the wall guards turn to face it
+    const warn = lookoutAlert(w);
+    const base = (tribe.raid ? Math.atan2(tribe.raid.fromY - c.y, tribe.raid.fromX - c.x) : warn ? Math.atan2(warn.y - c.y, warn.x - c.x) : (idx * 2.4) % (Math.PI * 2)) + patrol;
     let best = walk[0];
     let bs = Infinity;
     for (const wl of walk) {
@@ -2889,7 +3006,7 @@ export function actRaider(w: World, d: Dino, dt: number): boolean {
   }
   if (d.state === "attackWall") {
     const wl = tribe.walls.find((x) => x.id === d.targetId);
-    if (!wl || wl.hp <= 0 || wl.built < 1 || (wl.part === "gate" && wl.open)) {
+    if (!wl || wl.hp <= 0 || wl.built < 1 || (wl.part === "gate" && wl.open && w.nav.ok(navClassOf(d), wl.ty * MAP_W + wl.tx))) {
       setState(d, "raid", w.camp.pileX, w.camp.pileY);
       d.pathKey = 0;
       return true;
@@ -2925,7 +3042,8 @@ function wallAhead(w: World, d: Dino) {
   let best: Wall | null = null;
   let bd = 90;
   for (const wl of tribe.walls) {
-    if (wl.built < 1 || wl.hp <= 0 || (wl.part === "gate" && wl.open)) continue;
+    // (an open gate is no way in for a big raider either: nav.ts sealed classes. It bashes it like the rest)
+    if (wl.built < 1 || wl.hp <= 0 || (wl.part === "gate" && wl.open && w.nav.ok(navClassOf(d), wl.ty * MAP_W + wl.tx))) continue;
     const x = wl.tx * TILE + 16;
     // gates are the weak spot: raiders go for them
     const dist = Math.hypot(x - d.x, wl.ty * TILE + 16 - d.y) - (wl.part === "gate" ? 30 : 0);

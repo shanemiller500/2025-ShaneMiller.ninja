@@ -109,6 +109,25 @@ test('a Lava Monster comes near: a crew of 3 run to the wagon, roll it out and h
   assert.equal(NODES.lavaStone.gives, 'lavaStone', 'dig it for lava stone');
 });
 
+test('only Lava Monsters near us: one on the far side of the map is left alone, even on a "Send out"', () => {
+  const w = world(7109);
+  const g = wagon(w, w.camp.x + 300, w.camp.y + 150);
+  const farX = w.camp.x > 4000 ? 200 : w.camp.x + 4000;
+  const { d, hold } = pinnedLava(w, farX, w.camp.y);
+  hold();
+  assert.equal(wagons.lavaInReach(w, g), 0, 'the card does not count it');
+  assert.ok(wagons.sendWagon(w, g), 'Send out refuses: none near the settlement');
+  run(w, 10, () => { hold(); });
+  assert.equal(g.mode, 'home', 'auto never rolls out for it');
+  assert.equal(g.target, 0);
+  // a near one is still fair game
+  const near = pinnedLava(w, g.x + 600, g.y);
+  near.hold();
+  assert.equal(wagons.lavaInReach(w, g), 1);
+  assert.equal(wagons.sendWagon(w, g), null);
+  assert.equal(g.target, near.d.id, 'it goes for the near one, not the far one');
+});
+
 test('the tank runs dry: it rolls home, refills from the water stores, and the crew go back to work', () => {
   const w = world(7103);
   const g = wagon(w, w.camp.x + 300, w.camp.y + 150);

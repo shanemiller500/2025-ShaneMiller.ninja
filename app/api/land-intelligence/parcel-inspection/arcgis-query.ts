@@ -26,18 +26,23 @@ async function limited<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<
   }
 }
 
-export async function arcgisFeatures(url: string, geometry: ParcelGeometry, outFields: string, nearbyMeters = 0, signal?: AbortSignal) {
+/**
+ * `extra` adds query parameters (e.g. maxAllowableOffset to generalize very large polygons such as districts).
+ * `paged: false` sends one request without resultOffset, for very large hosted views that cannot page (USA Structures
+ * hangs ~55 s, then errors, on any offset); the server's transfer-limit flag still marks a truncated answer as capped.
+ */
+export async function arcgisFeatures(url: string, geometry: ParcelGeometry, outFields: string, nearbyMeters = 0, signal?: AbortSignal, extra: Record<string, string> = {}, { paged = true }: { paged?: boolean } = {}) {
   const body = new URLSearchParams({
     where: "1=1", geometry: JSON.stringify(esriParcelGeometry(geometry)), geometryType: "esriGeometryPolygon",
     inSR: "4326", outSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields,
-    returnGeometry: "true", resultRecordCount: String(PAGE_SIZE), f: "geojson",
+    returnGeometry: "true", f: "geojson", ...(paged ? { resultRecordCount: String(PAGE_SIZE) } : {}), ...extra,
   });
   if (nearbyMeters) { body.set("distance", String(nearbyMeters)); body.set("units", "esriSRUnit_Meter"); }
   const features: GeoJSON.Feature[] = [];
   const seen = new Set<string>();
   let rejected = 0;
   for (let offset = 0; offset < MAX_FEATURES; offset += PAGE_SIZE) {
-    body.set("resultOffset", String(offset));
+    if (paged) body.set("resultOffset", String(offset));
     const page = await limited(async () => {
       const response = await fetch(`${url}/query`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, cache: "no-store", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(11000)]) : AbortSignal.timeout(11000) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -56,7 +61,9 @@ export async function arcgisFeatures(url: string, geometry: ParcelGeometry, outF
       if (!feature.geometry || !spatialRelation(feature.geometry, geometry, nearbyMeters)) { rejected++; continue; }
       features.push(feature);
     }
-    if (page.features.length < PAGE_SIZE && !page.exceededTransferLimit && !page.properties?.exceededTransferLimit)
+    const exceeded = !!(page.exceededTransferLimit || page.properties?.exceededTransferLimit);
+    if (!paged) return { features, capped: exceeded, rejected };
+    if (page.features.length < PAGE_SIZE && !exceeded)
       return { features, capped: false, rejected };
     if (!added) return { features, capped: true, rejected };
   }

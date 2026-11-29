@@ -14,6 +14,8 @@ export type ParcelFinding = {
   recordDate: string;
   geometry: GeoJSON.Geometry;
   verification?: "official_map" | "derived" | "unverified";
+  /** Shown with the group but not counted as a constraint (e.g. a non-burnable or low wildfire class). */
+  informational?: boolean;
   positionalAccuracyMeters?: number | null;
 };
 export type InspectionGroup = {
@@ -51,6 +53,17 @@ export const PARCEL_INSPECTION_GROUPS = [
   { id: "colorado-tanks", label: "Registered tank facilities within 500 m", color: "#fb923c" },
   { id: "oil-gas-wells", label: "Oil and gas wells within 2,000 ft", color: "#ef4444" },
   { id: "florida-subsidence", label: "Florida subsidence reports within 500 m", color: "#c084fc" },
+  { id: "structures", label: "Building footprints", color: "#e2e8f0" },
+  { id: "expansive-soils", label: "Expansive (shrink-swell) soils", color: "#d97706" },
+  { id: "wildfire-hazard", label: "Wildfire hazard potential", color: "#f43f5e" },
+  { id: "colorado-districts", label: "Taxing and service districts", color: "#a78bfa" },
+  { id: "schools", label: "Nearest public schools", color: "#34d399" },
+  { id: "cos-stormwater", label: "Storm sewers and drainage basin", color: "#0ea5e9" },
+  { id: "cos-right-of-way", label: "City right-of-way", color: "#fdba74" },
+  { id: "local-surveys", label: "Survey monuments and construction plans", color: "#fde047" },
+  { id: "local-geologic-hazards", label: "Local geologic hazard maps", color: "#f472b6" },
+  { id: "cos-zoning-overlays", label: "City zoning overlays", color: "#c4b5fd" },
+  { id: "local-development", label: "Development applications and plans", color: "#86efac" },
   { id: "wet-utilities", label: "Water and sanitary sewer lines", color: "#06b6d4" },
   { id: "dry-utilities", label: "Gas, power, and telecom lines", color: "#f59e0b" },
 ] as const;

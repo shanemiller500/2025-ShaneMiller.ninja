@@ -34,9 +34,9 @@ function windup(b: Brute) {
 
 export function drawBrute(c: CanvasRenderingContext2D, b: Brute, t: number, color: string, shield = false) {
   const H = 36;
-  const skin = pickOf(SKINS, b.id);
+  const skin = b.orc === "green" ? "#728344" : b.orc === "burnt" ? "#62524b" : pickOf(SKINS, b.id);
   const hair = pickOf(HAIRS, b.id * 7);
-  const pelt = pickOf(PELTS, b.id * 3);
+  const pelt = b.orc ? "#302c2c" : pickOf(PELTS, b.id * 3);
   const st = b.state;
   // spies + ambushers crouch low in the grass, hard to spot
   const hiding = st === "lurk" || (st === "spy" && Math.hypot(b.vx, b.vy) < 2);
@@ -240,6 +240,17 @@ export function drawBrute(c: CanvasRenderingContext2D, b: Brute, t: number, colo
   {
     const mood: Mood = st === "sleep" ? "asleep" : st === "fight" || st === "bash" || st === "rally" || st === "hunt" ? "fierce" : st === "flee" ? "scared" : st === "dance" || st === "cheer" ? "happy" : "calm";
     storyFace(c, hx - 0.4, hy - 0.2, { r: 6.3, skin, brow: hair, mood, id: b.id, t, ridge: true, nose: 1.15, ink: INK });
+    if (b.orc) {
+      // The two clans share armour and tusks; cinder orcs have ember scars through charcoal skin.
+      c.fillStyle = "#ead8ae";
+      for (const dx of [-3, 4]) {
+        c.beginPath(); c.moveTo(hx + dx - 1.5, hy + 5); c.lineTo(hx + dx, hy - 1); c.lineTo(hx + dx + 2, hy + 5); c.fill();
+      }
+      c.fillStyle = b.orc === "burnt" ? "#f2983e" : "#bca56b";
+      c.fillRect(hx - 6, hy - 8, 13, 2.5);
+      c.strokeStyle = b.orc === "burnt" ? "#e97e39" : "#424c2b"; c.lineWidth = 1.1;
+      c.beginPath(); c.moveTo(hx - 4, hy - 4); c.lineTo(hx - 2, hy + 1); c.stroke();
+    }
   }
   c.restore();
 

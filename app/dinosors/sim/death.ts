@@ -18,7 +18,7 @@ import type { Human, ItemKind, Resource } from "./types";
 import type { World } from "./world";
 
 /** Seconds a knocked-out person can wait for help. */
-export const DOWN_FOR = 90;
+export const DOWN_FOR = 150;
 
 /** Take someone out of the game, letting go of everything tied to them. */
 export function removeHuman(w: World, h: Human) {

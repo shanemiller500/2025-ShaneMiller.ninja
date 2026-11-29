@@ -22,6 +22,8 @@
 /*  of the world plays out the same): rare ones never breed, the rest  */
 /*  are topped up slowly from the high ground, never in view.          */
 /* ------------------------------------------------------------------ */
+import { iceArrows, iceVsLava } from "./armsRace";
+import { siegeThink } from "./iceSiege";
 import { sp } from "../data/species";
 import { addDino, emote, findSpawnSpot, setState, sizeOf } from "./dinos";
 import { hurtHuman } from "./injury";
@@ -32,10 +34,17 @@ import { go, say } from "./humans";
 import { EAST_CAVES, REGION } from "./terrain";
 import { hitDino } from "./tribe";
 import { yetiDueling } from "./yetiFeud";
-import { coolLava } from "./lavaFolk";
+import { coolLava, isLavaFolk } from "./lavaFolk";
+import { shieldBlock } from "./lavaShield";
+import { yetiWreckThink } from "./lavaRoads";
+import { lookoutThink } from "./yetiTowers";
 import { raidChaseOk, raidOf, raidThink, raidTick } from "./yetiRaid";
+import { atWar, castleSite, clanHomeThink, clanWarThink, inClan, snowyAt, stealthy, warChaseOk, yetiKeep } from "./yetiClan";
+import { BOW, clanArcher, loose } from "./yetiArms";
 import { MAP_H, MAP_W, T, TILE, type Brute, type Dino, type Human, type SpeciesId } from "./types";
 import type { World } from "./world";
+import { SHOOT_R } from "./ranges";
+import { yetiAmbushThink } from "./yetiAmbush";
 
 const SNOW_LIST: SpeciesId[] = ["snowLeopard", "yeti", "snowRex", "frosthorn", "rimeclaw", "glacierback"];
 export const SNOW_SPECIES = new Set<SpeciesId>(SNOW_LIST);
@@ -45,6 +54,8 @@ const RARE = new Set<SpeciesId>(["yeti", "snowRex"]);
 /** …and there is only ever one Snow Rex (a few Yetis, each with its own den). */
 const ONLY_ONE = new Set<SpeciesId>(["snowRex"]);
 /** How many of each the peaks keep (SnowLife tops them up slowly; the common ones may also breed up to this). */
+/** Seconds between Yetis coming down to the peaks: when there are hardly any (under 2), and otherwise. */
+export const YETI_BACK = { few: 120, more: 200 };
 export const SNOW_KEEP: Partial<Record<SpeciesId, number>> = { snowLeopard: 3, rimeclaw: 4, frosthorn: 6, glacierback: 3, snowRex: 1, yeti: 3 };
 /** Where each lives (tiles): the high snowfields, the passes' meadows, the ice. */
 const SNOW_HOMES: Record<SpeciesId, [number, number][]> = {
@@ -59,10 +70,12 @@ const SNOW_HOMES: Record<SpeciesId, [number, number][]> = {
 
 /** The Yeti treats anything this close to its cave as an intruder (px)… */
 export const YETI_R = 330;
+/** How much further off a Yeti picks out a Lava Monster than anything else (and how far it'll chase one from its den). */
+const LAVA_HATE = 1.7;
 /** …gives up a chase this far from it… */
 const YETI_LEASH = 640;
 /** …and throws ice from this far (px). */
-const HURL = { min: 110, max: 330, cd: 4.2 };
+const HURL = { min: 110, max: SHOOT_R, cd: 4.2 };
 /** …but it lets people walk right up before it springs its ambush (px), then lunges this fast (px/s). */
 const AMBUSH_R = 150;
 const LUNGE = 125;
@@ -111,7 +124,9 @@ export function yetiDens(w: World): { x: number; y: number }[] {
   // (walkability comes from the nav grid: make sure it's been built before anything is judged by it)
   if (!w.nav.version) w.nav.sync(w);
   const t = w.terrain;
-  for (const [bx, by] of SNOW_HOMES.yeti) {
+  const homes = w.terrain.gen >= 6 || w.flags.has("easternRealms:1")
+    ? [...SNOW_HOMES.yeti, [227, 63], [268, 79], [239, 90], [282, 57]] : SNOW_HOMES.yeti;
+  for (const [bx, by] of homes) {
     let best: { x: number; y: number } | null = null;
     let bs = -Infinity;
     for (let dy = -10; dy <= 10; dy++) {
@@ -194,7 +209,8 @@ export function snowCamo(w: World, d: Dino) {
   if (!isSnowBeast(d) || d.owner) return false;
   if (d.species !== "snowLeopard" && d.species !== "snowRex" && d.species !== "rimeclaw" && d.species !== "yeti") return false;
   const still = d.state === "idle" || d.state === "stalk" || d.state === "sleep" || Math.hypot(d.vx, d.vy) < 18;
-  return still && snowGround(w, d.x, d.y);
+  // (a clan war party moving in stealth stays hidden on the snow even on the march: yetiClan.ts)
+  return (still || (d.species === "yeti" && stealthy(w, d))) && snowyAt(w, d.x, d.y);
 }
 
 /** The nearest mountain cave mouth (px), for sheltering at night / in a blizzard. */
@@ -233,13 +249,25 @@ const PLEASED_FOR = 90;
 
 function intruder(w: World, d: Dino, r: number, snowOnly = false, sparePeople = false, humanR = r): Prey | null {
   const ok = (x: number, y: number) => !snowOnly || snowPath(w, d, { x, y });
+  // a Lava Monster: their enemy above all others (fire against ice). Seen from further off, gone for first, off the snow or not
+  let foeLava: Dino | null = null;
+  let ld = r * LAVA_HATE;
+  for (const o of w.dinos) {
+    if (!isLavaFolk(o) || o.under || o.state === "faint" || o.health <= 0) continue;
+    const dd = Math.hypot(o.x - d.x, o.y - d.y);
+    if (dd < ld) {
+      ld = dd;
+      foeLava = o;
+    }
+  }
+  if (foeLava) return { kind: "dino", d: foeLava };
   let best: Prey | null = null;
   let bd = r;
   const hx = d.homeX;
   const hy = d.homeY;
   for (const h of w.humans) {
     if (Math.abs(h.x - d.x) > humanR + 40 || Math.hypot(h.x - d.x, h.y - d.y) > humanR) continue;
-    if (sparePeople || h.under || h.aloft || h.captive || h.hung || h.yetiHeld || h.state === "down" || h.state === "hide" || h.falling || !ok(h.x, h.y)) continue;
+    if (sparePeople || h.under || h.aloft || h.captive || h.hung || h.yetiHeld || h.yetiThrall || h.state === "down" || h.state === "hide" || h.falling || !ok(h.x, h.y)) continue;
     const dd = Math.hypot(h.x - hx, h.y - hy);
     if (dd < bd) {
       bd = dd;
@@ -343,6 +371,8 @@ function yetiThink(w: World, d: Dino): boolean {
   raidTick(w);
   // fighting a dragon: nothing else matters till one of them is down (yetiFeud.ts)
   if (yetiDueling(w, d)) return true;
+  // crewing an icicle lance in an ice siege on the Lava Kingdom (iceSiege.ts)
+  if (siegeThink(w, d)) return true;
   const home = { x: d.homeX, y: d.homeY };
   const fromHome = Math.hypot(d.x - home.x, d.y - home.y);
   // carrying someone off: to the hanging tree
@@ -366,18 +396,27 @@ function yetiThink(w: World, d: Dino): boolean {
     if (!best || gap < best.gap - 8) closing.set(d, { gap, t: w.elapsed });
     const stalled = !!best && w.elapsed - best.t > 5;
     // (on a raid it goes wherever the camp's people run, snow or not)
+    // (at war with the clan it goes wherever the fight goes)
+    const warring = atWar(w, d);
     const raiding = !!raidOf(w, d);
-    if (p && pp && !stalled && (raiding ? raidChaseOk(w, d, pp.x, pp.y) : snowPath(w, d, pp) && Math.hypot(pp.x - home.x, pp.y - home.y) < YETI_R * 2.2 && fromHome < YETI_LEASH)) return true;
+    // (a Lava Monster it follows off the snow, a good way from home: they're its sworn enemies)
+    const lavaFoe = p?.kind === "dino" && isLavaFolk(p.d);
+    if (p && pp && !stalled && (warring ? warChaseOk(w, d, pp.x, pp.y) : raiding ? raidChaseOk(w, d, pp.x, pp.y) : lavaFoe ? fromHome < YETI_LEASH * LAVA_HATE : snowPath(w, d, pp) && Math.hypot(pp.x - home.x, pp.y - home.y) < YETI_R * 2.2 && fromHome < YETI_LEASH)) return true;
     closing.delete(d);
     d.targetId = 0;
     setState(d, "wander", home.x, home.y);
     emote(d, "😤", 1.6);
     return true;
   }
+  // the clan at war: muster, march in formation, lie in ambush, attack together (yetiClan.ts)
+  if (clanWarThink(w, d)) return true;
   // out raiding with its band: the Snow People's camp comes first
   if (raidThink(w, d)) return true;
+  // a clan Yeti posted in an ambush tree: off to climb up and hide (yetiAmbush.ts)
+  if (yetiAmbushThink(w, d)) return true;
   // pleased with itself after hanging someone up: it leaves people be for a while (a rescue can get in)
-  const pleased = (contentUntil.get(d) ?? -1) > w.elapsed;
+  // (a hungry Yeti spares nobody: people are food)
+  const pleased = (contentUntil.get(d) ?? -1) > w.elapsed && d.hunger < HUNGRY;
   const coldSeason = winter(w);
   if (d.yetiPack) {
     const ally = w.dinos.find((o) => o.id !== d.id && o.species === "yeti" && o.yetiPack === d.yetiPack && o.targetId);
@@ -430,6 +469,14 @@ function yetiThink(w: World, d: Dino): boolean {
     }
     return true;
   }
+  // hungry, and meat lying about (a kill, a carcass, fish): over to it and eat (the shared eating code does the eating)
+  if (yetiMeal(w, d)) return true;
+  // a Lava Monster's bridge, fire beacon or hearth in sight: over to it and club it to bits (lavaRoads.ts)
+  if (yetiWreckThink(w, d, YETI_LEASH * LAVA_HATE)) return true;
+  // a lookout: up its tower, keeping watch for the Lava Kingdom (yetiTowers.ts)
+  if (lookoutThink(w, d)) return true;
+  // the clan at home: building its castle by day, sleeping in it by night (yetiClan.ts)
+  if (clanHomeThink(w, d)) return true;
   // night: back up to its cave to sleep (it howls from the mouth: beasts.ts). Winter nights it stays out, prowling.
   const den = yetiDenOf(w, d);
   if (den && w.daylight < 0.22 && !coldSeason) {
@@ -467,8 +514,11 @@ export function snowAct(w: World, d: Dino, dt: number): boolean {
   d.clawCd = Math.max(0, (d.clawCd ?? 0) - dt);
   d.strike = Math.max(0, (d.strike ?? 0) - dt * 1.4);
   // a step off the snow is a step it won't take: back onto it (except on a raid with its band)
-  const raiding = !!raidOf(w, d);
-  if (!raiding && !snowGround(w, d.x, d.y) && d.state !== "roar") {
+  const raiding = !!raidOf(w, d) || atWar(w, d) || lavaFight(w, d);
+  // food + water (they'd starve otherwise: nothing else feeds a Yeti)
+  yetiFeed(w, d, dt);
+  // (a clan Yeti crosses the bare rock between its caves + its castle: the clan's land is the whole high country)
+  if (!raiding && !inClan(w, d) && !snowGround(w, d.x, d.y) && d.state !== "roar") {
     d.x -= d.vx * dt * 1.5;
     d.y -= d.vy * dt * 1.5;
     if (!d.holding) {
@@ -487,7 +537,11 @@ export function snowAct(w: World, d: Dino, dt: number): boolean {
       h.dir = d.dir;
       if (w.rng() < dt * 0.6) say(h, pick(w.rng, ["Put me down!", "HELP!", "Aaaah!", "Not the tree!"]));
       const tree = hangTree(w, d);
-      if (Math.hypot(d.x - (tree.x - 16), d.y - (tree.y + 6)) < 26) hangUp(w, d, h, tree);
+      if (Math.hypot(d.x - (tree.x - 16), d.y - (tree.y + 6)) < 26) {
+        // (hungry: they don't get hung up, they get eaten)
+        if (d.hunger >= HUNGRY) devour(w, d, h, `${h.name} was carried off and eaten by a hungry Yeti.`);
+        else hangUp(w, d, h, tree);
+      }
       return false;
     }
   }
@@ -541,28 +595,43 @@ export function snowAct(w: World, d: Dino, dt: number): boolean {
   // Yetis throw at everyone (people, animals, the other peoples): snowballs + ice, rocks, and whole
   // uprooted trees; in winter (and on a raid) faster and further
   const fierce = coldSeason || raiding;
-  if (!d.hurlCd && dist > HURL.min * 0.55 && dist < HURL.max * (fierce ? 1.5 : 1)) {
+  // a clan archer shoots instead (ice still for a Lava Monster: arrows just burn up in one) (yetiArms.ts)
+  // (once they've learnt ice arrows they shoot those at them too: armsRace.ts)
+  const lavaFoe = p.kind === "dino" && p.d.species === "lavaFolk" && !iceArrows(w);
+  if (!d.hurlCd && !lavaFoe && dist > 50 && dist < BOW.r && clanArcher(w, d)) {
+    d.hurlCd = BOW.cd;
+    loose(w, d, { kind: p.kind, id: pp.id });
+    return false;
+  }
+  if (!d.hurlCd && dist > HURL.min * 0.55 && dist < HURL.max) {
     d.hurlCd = fierce ? 2.2 : HURL.cd;
     d.strike = 1;
     d.dir = pp.x > d.x ? 1 : -1;
     // (one of ours it's about to lunge for and carry off only gets snow + ice: it wants them whole)
-    const roll = p.kind === "human" && !fierce && dist < 260 ? 1 : w.rng();
+    // (a Lava Monster always gets ice: it cools them solid)
+    const roll = p.kind === "human" && !fierce && dist < 260 ? 1 : p.kind === "dino" && p.d.species === "lavaFolk" ? 1 : w.rng();
     if (roll < 0.3) hurlTree(w, d, p);
     else if (roll < 0.6) hurlRock(w, d, p);
     else hurlIce(w, d, p);
     return false;
   }
-  if (dist < sizeOf(d) * 0.5) {
+  // (a clan spearman reaches further with its great spear, and strikes harder)
+  const spear = inClan(w, d) && !clanArcher(w, d);
+  if (dist < sizeOf(d) * (spear ? 0.75 : 0.5)) {
     d.dir = pp.x > d.x ? 1 : -1;
     d.vx *= 0.6;
     d.vy *= 0.6;
     if (!d.clawCd) {
       d.clawCd = 1.3;
       d.strike = 0.7;
+      if (spear) w.sfx("thunk", pp.x, pp.y, 0.8, 0.7);
       if (p.kind === "human") {
         const knockedOut = hurtHuman(w, p.h, 0.48, d.x, d.y, "club");
-        if (knockedOut) dies(w, p.h, `${p.h.name} was killed by a Yeti in the snow.`);
-      } else smash(w, d, p);
+        if (knockedOut) devour(w, d, p.h, `${p.h.name} was killed and eaten by a Yeti in the snow.`);
+      } else {
+        smash(w, d, p);
+        if (spear) smash(w, d, p);
+      }
     }
   }
   if (d.stateT > 28) {
@@ -718,8 +787,89 @@ function smash(w: World, d: Dino, p: Prey) {
   if (p.kind === "human") {
     hurtHuman(w, p.h, 0.34, d.x, d.y, "club");
     p.h.fear = 1;
-  } else if (p.kind === "dino") hitDino(w, p.d, 42, d.x, d.y);
-  else w.rivals.hit(w, p.b, 0.32, d.x, d.y, true);
+  } else if (p.kind === "dino") {
+    hitDino(w, p.d, 42, d.x, d.y);
+    // (a kill is a meal; a Lava Monster isn't food)
+    if ((p.d.health <= 0 || !w.dinos.includes(p.d)) && !isLavaFolk(p.d)) {
+      d.hunger = Math.max(0, d.hunger - 0.7);
+      emote(d, "🍖", 1.6);
+    }
+  } else w.rivals.hit(w, p.b, 0.32, d.x, d.y, true);
+}
+
+/** Chasing a Lava Monster. */
+function lavaFight(w: World, d: Dino) {
+  if (!d.targetId || (d.state !== "chase" && d.state !== "roar")) return false;
+  const o = w.dinoById(d.targetId);
+  return !!o && isLavaFolk(o);
+}
+
+/**
+ * How a Yeti lives: it eats snow for water wherever it stands on it, and when it's hungry it digs up
+ * the frozen cache at its den (or the clan's stores at the castle): what it's hunted and buried under the
+ * snow. Only while it's at rest (lying in wait, idling, asleep, at work round the castle), never mid-fight.
+ */
+function yetiFeed(w: World, d: Dino, dt: number) {
+  if (snowGround(w, d.x, d.y)) d.thirst = Math.max(0, d.thirst - dt * 0.02);
+  else if (w.weather.rain > 0.2) d.thirst = Math.max(0, d.thirst - dt * 0.01);
+  // a meal once it's properly hungry, eaten right down (not a nibble each time it tips over)
+  if (!feeding.has(d) && d.hunger < HUNGRY) return;
+  // (on its way to fresh meat: it'll eat that)
+  if (toMeat.has(d) && d.state === "wander") return;
+  if (d.state === "chase" || d.state === "roar" || d.state === "flee" || d.holding) return;
+  const site = castleSite(w);
+  const atHome = Math.hypot(d.x - d.homeX, d.y - d.homeY) < 280 || (!!site && inClan(w, d) && Math.hypot(d.x - site.x, d.y - site.y) < 360);
+  if (!atHome) return;
+  feeding.add(d);
+  d.hunger = Math.max(0, d.hunger - dt * 0.05);
+  if (d.hunger < 0.08) {
+    feeding.delete(d);
+    if (w.inView(d.x, d.y, 100)) emote(d, "😋", 1.4);
+  }
+}
+const feeding = new WeakSet<Dino>();
+const toMeat = new WeakSet<Dino>();
+/** Hungry from here: it goes looking for meat, eats people, and has a meal at its den. */
+const HUNGRY = 0.55;
+
+/** One of ours (or anyone) killed by a Yeti: it eats them. */
+function devour(w: World, d: Dino, h: Human, msg: string) {
+  if (!w.humans.includes(h)) return;
+  const x = h.x, y = h.y;
+  dies(w, h, msg);
+  d.hunger = 0;
+  feeding.delete(d);
+  emote(d, "😋", 2);
+  w.sfx("chomp", x, y, 0.8);
+  w.particles.burst(P.Crumb, x, y, 8, 40, { z: 6, vz: 30, g: 150, size: 2, max: 0.6, color: "#a5463a" });
+}
+
+/** Hungry with meat lying about (a kill, a carcass, fish): over to it, then eat (the shared "eat" state does the rest). */
+function yetiMeal(w: World, d: Dino): boolean {
+  const cur = d.state === "eat" ? w.itemById(d.targetId) : null;
+  if (d.state === "eat" && (cur || d.stateT < 7)) return true;
+  if (d.hunger < HUNGRY) return false;
+  const clan = inClan(w, d);
+  let best: { id: number; x: number; y: number } | null = null;
+  let bd = 520;
+  for (const it of w.items) {
+    if (it.z > 2) continue;
+    if (it.kind === "carcass" ? !it.carcass || it.carcass.meat <= 0 : it.kind !== "meat" && it.kind !== "fish") continue;
+    const dd = Math.hypot(it.x - d.x, it.y - d.y);
+    if (dd >= bd || (!clan && !snowGround(w, it.x, it.y))) continue;
+    bd = dd;
+    best = it;
+  }
+  toMeat.delete(d);
+  if (!best) return false;
+  if (bd < 20) {
+    d.targetId = best.id;
+    setState(d, "eat", best.x, best.y);
+  } else {
+    toMeat.add(d);
+    if (d.state !== "wander" || Math.hypot(d.tx - best.x, d.ty - best.y) > 8) setState(d, "wander", best.x, best.y);
+  }
+  return true;
 }
 
 /** The ice block lands a moment later: a hit (and a chill) where it comes down. */
@@ -736,10 +886,14 @@ function hurlIce(w: World, d: Dino, p: Prey) {
   if (p.kind === "human") {
     const knockedOut = hurtHuman(w, p.h, 0.24, d.x, d.y, "rock");
     p.h.slowT = Math.max(p.h.slowT ?? 0, 2.5);
-    if (knockedOut) dies(w, p.h, `${p.h.name} was killed by a Yeti's ice boulder.`);
+    if (knockedOut) devour(w, d, p.h, `${p.h.name} was killed by a Yeti's ice boulder, and the Yeti ate them.`);
   } else if (p.kind === "dino") {
     // a block of ice on a Lava Monster: a great hiss of steam, and it cools right down (lavaFolk.ts)
-    if (p.d.species === "lavaFolk") coolLava(w, p.d, 0.35);
+    // (stronger with their ice lore, weaker against the Lava Monsters' fire-hardening: armsRace.ts)
+    if (p.d.species === "lavaFolk") {
+      // (a lava-stone shield takes it: lavaShield.ts)
+      if (!shieldBlock(w, p.d, "ice", d.x, d.y)) coolLava(w, p.d, 0.35 * iceVsLava(w), d);
+    }
     else hitDino(w, p.d, 30, d.x, d.y);
   }
   else w.rivals.hit(w, p.b, 0.22, d.x, d.y, true);
@@ -758,7 +912,7 @@ function hurlRock(w: World, d: Dino, p: Prey) {
   if (Math.hypot(pp.x - tx, pp.y - ty) > 30) return;
   if (p.kind === "human") {
     const knockedOut = hurtHuman(w, p.h, 0.4, d.x, d.y, "rock");
-    if (knockedOut) dies(w, p.h, `${p.h.name} was killed by a boulder a Yeti threw.`);
+    if (knockedOut) devour(w, d, p.h, `${p.h.name} was killed by a boulder a Yeti threw, and the Yeti ate them.`);
   } else if (p.kind === "dino") hitDino(w, p.d, 42, d.x, d.y);
   else w.rivals.hit(w, p.b, 0.34, d.x, d.y, true);
 }
@@ -777,7 +931,7 @@ function hurlTree(w: World, d: Dino, p: Prey) {
   if (p.kind === "human") {
     const knockedOut = hurtHuman(w, p.h, 0.7, d.x, d.y, "rock");
     p.h.slowT = Math.max(p.h.slowT ?? 0, 4);
-    if (knockedOut) dies(w, p.h, `${p.h.name} was killed by a Yeti's thrown snow tree.`);
+    if (knockedOut) devour(w, d, p.h, `${p.h.name} was killed by a Yeti's thrown snow tree, and the Yeti ate them.`);
   } else if (p.kind === "dino") hitDino(w, p.d, 55, d.x, d.y);
   else w.rivals.hit(w, p.b, 0.42, d.x, d.y, true);
 }
@@ -821,7 +975,11 @@ export class SnowLife {
       for (const s of SNOW_LIST) {
         const n = s === "frosthorn" ? 5 : s === "rimeclaw" ? 4 : s === "glacierback" ? 2 : s === "snowLeopard" ? 2 : 1;
         // (the Yetis come one to a den)
-        if (s === "yeti") for (let i = 0; i < (SNOW_KEEP.yeti ?? 1); i++) this.arrive(w, s, 1);
+        if (s === "yeti") {
+          const expanded = w.flags.has("easternRealms:1");
+          const have = expanded ? w.dinos.filter((d) => d.species === "yeti" && !d.owner && !d.under && !d.caged).length : 0;
+          for (let i = have; i < (expanded ? 8 : SNOW_KEEP.yeti ?? 1); i++) this.arrive(w, s, 1);
+        }
         else this.arrive(w, s, n);
       }
       return;
@@ -830,9 +988,12 @@ export class SnowLife {
       let n = 0;
       for (const d of w.dinos) if (d.species === s && !d.under && !d.caged) n++;
       for (const e of w.eggs) if (e.species === s) n++;
-      const keep = SNOW_KEEP[s] ?? 2;
+      // (more Yetis come down in deep winter, and to a Yeti clan's castle: yetiClan.ts)
+      const keep = s === "yeti" ? yetiKeep(w, w.flags.has("easternRealms:1") ? 8 : SNOW_KEEP.yeti ?? 3, winter(w)) : SNOW_KEEP[s] ?? 2;
       if (n >= (ONLY_ONE.has(s) ? 1 : s === "yeti" ? keep : Math.min(keep, 2))) continue;
-      const t = (this.backT[s] = (this.backT[s] ?? (RARE.has(s) ? 900 : 300) * (0.7 + this.rng() * 0.6)) - 5);
+      // (a Yeti comes down every few minutes, sooner when there are hardly any: they never die out)
+      const gap = s === "yeti" ? (n < 2 ? YETI_BACK.few : YETI_BACK.more) : RARE.has(s) ? 900 : 300;
+      const t = (this.backT[s] = (this.backT[s] ?? gap * (0.7 + this.rng() * 0.6)) - 5);
       if (t > 0) continue;
       this.backT[s] = undefined;
       this.arrive(w, s, RARE.has(s) ? 1 : 2);
@@ -849,6 +1010,9 @@ export class SnowLife {
     // (a Yeti moves into one of the ice caves high on the mountain)
     const spots = s === "yeti" ? yetiDens(w) : homes.map(([x, y]) => ({ x: x * TILE + TILE / 2, y: y * TILE + TILE / 2 }));
     const open = spots.filter((p) => !taken(p.x, p.y));
+    // (every cave taken: a newcomer joins the clan at its castle)
+    const castle = s === "yeti" && !open.length ? castleSite(w) : null;
+    if (castle) open.push({ x: castle.x, y: castle.y + 60 });
     if (!open.length) return [];
     const base = open[Math.floor(this.rng() * open.length)];
     const herd = def.herd > 0.3 && n > 1 ? w.nextId() : 0;
@@ -864,6 +1028,7 @@ export class SnowLife {
       if (!spot) continue;
       const home = base;
       const d = addDino(w, s, spot.x, spot.y, { growth: 1, herd, homeX: home.x, homeY: home.y, hunger: 0.25, thirst: 0.2 });
+      if (s === "yeti" && w.flags.has("easternRealms:1") && home.y > 60 * TILE) d.yetiWarden = true;
       if (RARE.has(s)) d.layT = 1e9;
       out.push(d);
     }
