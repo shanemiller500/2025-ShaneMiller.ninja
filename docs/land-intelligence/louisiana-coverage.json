@@ -26,9 +26,9 @@
  },
  "totals": {
   "parcels": {
-   "available": 2,
+   "available": 12,
    "partial": 0,
-   "permission_pending": 10,
+   "permission_pending": 0,
    "source_unavailable": 15,
    "not_published": 30,
    "not_integrated": 7
@@ -42,11 +42,11 @@
    "not_integrated": 0
   },
   "assessment": {
-   "available": 1,
+   "available": 4,
    "partial": 1,
-   "permission_pending": 9,
+   "permission_pending": 0,
    "source_unavailable": 0,
-   "not_published": 53,
+   "not_published": 59,
    "not_integrated": 0
   },
   "footprints": {
@@ -135,16 +135,16 @@
    "fips": "22001",
    "parish": "Acadia",
    "parcels": {
-    "status": "permission_pending",
-    "note": "Acadia Parish Assessor parcels (public view) publishes parcels without a stated licence; local preview only."
+    "status": "available",
+    "note": "Acadia Parish Assessor parcels (public view) (46,637 parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app."
    },
    "parcelRights": {
     "status": "permission_pending",
-    "note": "Permission request drafted, not sent."
+    "note": "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared."
    },
    "assessment": {
-    "status": "permission_pending",
-    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+    "status": "not_published",
+    "note": "The parish parcel layer carries no values; the assessor's own search site is the source."
    },
    "footprints": {
     "status": "partial",
@@ -639,16 +639,16 @@
    "fips": "22019",
    "parish": "Calcasieu",
    "parcels": {
-    "status": "permission_pending",
-    "note": "Calcasieu Parish Police Jury parcels publishes parcels without a stated licence; local preview only."
+    "status": "available",
+    "note": "Calcasieu Parish Police Jury parcels (168,029 parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app."
    },
    "parcelRights": {
     "status": "permission_pending",
-    "note": "Permission request drafted, not sent."
+    "note": "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared."
    },
    "assessment": {
-    "status": "permission_pending",
-    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+    "status": "not_published",
+    "note": "The parish parcel layer carries no values; the assessor's own search site is the source."
    },
    "footprints": {
     "status": "partial",
@@ -1143,16 +1143,16 @@
    "fips": "22037",
    "parish": "East Feliciana",
    "parcels": {
-    "status": "permission_pending",
-    "note": "East Feliciana Parish Assessor parcels (public view) publishes parcels without a stated licence; local preview only."
+    "status": "available",
+    "note": "East Feliciana Parish Assessor parcels (public view) (16,776 parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app."
    },
    "parcelRights": {
     "status": "permission_pending",
-    "note": "Permission request drafted, not sent."
+    "note": "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared."
    },
    "assessment": {
-    "status": "permission_pending",
-    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+    "status": "not_published",
+    "note": "The parish parcel layer carries no values; the assessor's own search site is the source."
    },
    "footprints": {
     "status": "partial",
@@ -1535,16 +1535,16 @@
    "fips": "22051",
    "parish": "Jefferson",
    "parcels": {
-    "status": "permission_pending",
-    "note": "Jefferson Parish Planning Department parcels publishes parcels without a stated licence; local preview only."
+    "status": "available",
+    "note": "Jefferson Parish Planning Department parcels (155,080 parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app."
    },
    "parcelRights": {
     "status": "permission_pending",
-    "note": "Permission request drafted, not sent."
+    "note": "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared."
    },
    "assessment": {
-    "status": "permission_pending",
-    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+    "status": "not_published",
+    "note": "The parish parcel layer carries no values; the assessor's own search site is the source."
    },
    "footprints": {
     "status": "partial",
@@ -1647,16 +1647,16 @@
    "fips": "22055",
    "parish": "Lafayette",
    "parcels": {
-    "status": "permission_pending",
-    "note": "Lafayette Consolidated Government serves parcels with assessment data from its own GIS server (found 2026-11-30); no licence is stated, so it is in the permission requests. The layer also carries owner and mailing fields, which would never be requested."
+    "status": "available",
+    "note": "Lafayette Consolidated Government parcels with assessment data (117,084 parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app."
    },
    "parcelRights": {
     "status": "permission_pending",
-    "note": "Permission request drafted for LCG's parcel layer (not sent)."
+    "note": "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared."
    },
    "assessment": {
-    "status": "not_published",
-    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+    "status": "available",
+    "note": "Assessed values from the parish parcel layer, shown without a stated licence (labelled)."
    },
    "footprints": {
     "status": "partial",
@@ -2095,16 +2095,16 @@
    "fips": "22071",
    "parish": "Orleans",
    "parcels": {
-    "status": "permission_pending",
-    "note": "City of New Orleans tax parcels (Orleans Parish Assessor data) publishes parcels without a stated licence; local preview only."
+    "status": "available",
+    "note": "City of New Orleans tax parcels (Orleans Parish Assessor data) (161,893 parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app."
    },
    "parcelRights": {
     "status": "permission_pending",
-    "note": "Permission request drafted, not sent."
+    "note": "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared."
    },
    "assessment": {
-    "status": "permission_pending",
-    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+    "status": "available",
+    "note": "Assessed values from the parish parcel layer, shown without a stated licence (labelled)."
    },
    "footprints": {
     "status": "available",
@@ -2112,7 +2112,7 @@
    },
    "permits": {
     "status": "available",
-    "note": "New Orleans permits (CC0, daily). Shown in site reports; parcel reports await Orleans parcel permission."
+    "note": "New Orleans permits (CC0, daily), in parcel and site reports."
    },
    "zoning": {
     "status": "available",
@@ -2151,16 +2151,16 @@
    "fips": "22073",
    "parish": "Ouachita",
    "parcels": {
-    "status": "permission_pending",
-    "note": "Ouachita Parish parcels (City of Monroe GIS) publishes parcels without a stated licence; local preview only."
+    "status": "available",
+    "note": "Ouachita Parish parcels (City of Monroe GIS) (92,073 parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app."
    },
    "parcelRights": {
     "status": "permission_pending",
-    "note": "Permission request drafted, not sent."
+    "note": "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared."
    },
    "assessment": {
-    "status": "permission_pending",
-    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+    "status": "not_published",
+    "note": "The parish parcel layer carries no values; the assessor's own search site is the source."
    },
    "footprints": {
     "status": "partial",
@@ -2543,16 +2543,16 @@
    "fips": "22087",
    "parish": "St. Bernard",
    "parcels": {
-    "status": "permission_pending",
-    "note": "St. Bernard Parish Government parcels publishes parcels without a stated licence; local preview only."
+    "status": "available",
+    "note": "St. Bernard Parish Government parcels (21,779 parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app."
    },
    "parcelRights": {
     "status": "permission_pending",
-    "note": "Permission request drafted, not sent."
+    "note": "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared."
    },
    "assessment": {
-    "status": "permission_pending",
-    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+    "status": "available",
+    "note": "Assessed values from the parish parcel layer, shown without a stated licence (labelled)."
    },
    "footprints": {
     "status": "partial",
@@ -2991,16 +2991,16 @@
    "fips": "22103",
    "parish": "St. Tammany",
    "parcels": {
-    "status": "permission_pending",
-    "note": "St. Tammany Parish Assessor 2025 parcels publishes parcels without a stated licence; local preview only."
+    "status": "available",
+    "note": "St. Tammany Parish Assessor 2025 parcels (135,083 parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app."
    },
    "parcelRights": {
     "status": "permission_pending",
-    "note": "Permission request drafted, not sent."
+    "note": "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared."
    },
    "assessment": {
-    "status": "permission_pending",
-    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+    "status": "not_published",
+    "note": "The parish parcel layer carries no values; the assessor's own search site is the source."
    },
    "footprints": {
     "status": "partial",
@@ -3159,16 +3159,16 @@
    "fips": "22109",
    "parish": "Terrebonne",
    "parcels": {
-    "status": "permission_pending",
-    "note": "Terrebonne Parish Consolidated Government assessor parcels publishes parcels without a stated licence; local preview only."
+    "status": "available",
+    "note": "Terrebonne Parish Consolidated Government assessor parcels (55,544 parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app."
    },
    "parcelRights": {
     "status": "permission_pending",
-    "note": "Permission request drafted, not sent."
+    "note": "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared."
    },
    "assessment": {
-    "status": "permission_pending",
-    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+    "status": "not_published",
+    "note": "The parish parcel layer carries no values; the assessor's own search site is the source."
    },
    "footprints": {
     "status": "partial",

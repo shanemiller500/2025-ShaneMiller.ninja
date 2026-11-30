@@ -1,5 +1,5 @@
 import { normalizeParcel, objectIdField, parcelSourceById, type ParcelRecord, type ParcelSource, type StatewideParcelSource } from "./parcel-sources";
-import { isLaSource, laDetailFields, laSourceCleared, normalizeLaDetail } from "./louisiana-parishes";
+import { isLaSource, laDetailFields, laSourceCleared, laSourceUnlicensed, normalizeLaDetail } from "./louisiana-parishes";
 import type { LaPropertyHistory } from "./louisiana-property";
 import type { BoulderLookup } from "./boulder-property";
 import type { AddressPoints, CountyLive } from "./colorado-live";
@@ -70,7 +70,7 @@ export type ParcelDetail = {
   /** Louisiana parish layer: which parish publisher answered, its rights state and its further published facts. */
   louisiana?: {
     parish: string; fips: string; source: string; sourceUrl: string; idLabel: string; assessmentNumber: string;
-    rights: "cleared" | "preview"; rightsBasis: string; attribution: string; evidenceUrl: string; caution?: string;
+    rights: "cleared" | "unlicensed" | "preview"; rightsBasis: string; attribution: string; evidenceUrl: string; caution?: string;
     taxesOwed: number | null; extra: { label: string; value: string }[];
     /** Value history and recorded transfers from parish rolls (EBR tax roll; Tangipahoa assessment in preview). */
     history?: LaPropertyHistory[];
@@ -222,7 +222,7 @@ export function normalizeParcelDetail(source: ParcelSource, a: Record<string, un
     detail.valueNote = "Values are the parish publisher's figures, shown as published. In Louisiana the assessed value is a set percentage of fair market value by property class, and the homestead exemption reduces the taxable amount; the parish assessor and tax collector have the bill.";
     detail.louisiana = {
       parish: source.parish, fips: source.fips, source: source.source, sourceUrl: source.url, idLabel: la.idLabel, assessmentNumber: la.assessmentNumber,
-      rights: laSourceCleared(source) ? "cleared" : "preview", rightsBasis: source.rights.basis, attribution: source.rights.attribution, evidenceUrl: source.rights.evidenceUrl,
+      rights: laSourceCleared(source) ? "cleared" : laSourceUnlicensed(source) ? "unlicensed" : "preview", rightsBasis: source.rights.basis, attribution: source.rights.attribution, evidenceUrl: source.rights.evidenceUrl,
       ...(source.caution ? { caution: source.caution } : {}), taxesOwed: la.taxesOwed, extra: la.extra,
     };
     return detail;

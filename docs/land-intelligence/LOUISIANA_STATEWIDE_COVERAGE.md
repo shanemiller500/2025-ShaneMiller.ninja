@@ -1,6 +1,8 @@
 # Louisiana statewide coverage
 
-Coverage as checked on 2026-11-30, in the production configuration. In this configuration, sources whose reuse rights are pending count as "Permission pending" and never as "Available".
+Coverage as checked on 2026-11-30, in the production configuration.
+
+**Update (2026-11-30, owner decision):** the ten parishes whose official parcel layers are public but state no reuse licence (Orleans, Jefferson, St. Tammany, Calcasieu, Ouachita, Terrebonne, Acadia, St. Bernard, East Feliciana and Lafayette) are now shown in full, owner of record included. Every parcel panel, parish record and printable report labels them: "Official parish data shown without a stated reuse licence; not endorsed by the parish." Their reuse permission stays "Permission pending" while the requests are prepared.
 
 **What "statewide" means here.** A user can research any location in Louisiana, in any of the 64 parishes, with a site report. It does **not** mean every parish publishes parcel, assessment, permit or zoning records.
 
@@ -26,9 +28,9 @@ Coverage as checked on 2026-11-30, in the production configuration. In this conf
 
 | Dimension | Available | Partial | Permission pending | Source unavailable | Not published | Not integrated |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Parcel boundaries | 2 | | 10 | 15 | 30 | 7 |
+| Parcel boundaries | 12 | | | 15 | 30 | 7 |
 | Parcel reuse permission | 2 | | 10 | 15 | 37 | |
-| Property assessment | 1 | 1 | 9 | | 53 | |
+| Property assessment | 4 | 1 | | | 59 | |
 | Building footprints | 2 | 62 | | | | |
 | Building permits | 2 | | | | 62 | |
 | Zoning | 2 | | 2 | | 60 | |

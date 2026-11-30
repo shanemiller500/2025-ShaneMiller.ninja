@@ -144,14 +144,17 @@ test('coverage registry: 64 parishes x 13 dimensions with explicit statuses; sit
   assert.equal(by('22033').distressed.status, 'available');
   assert.equal(by('22033').parcels.status, 'available');
   assert.equal(by('22071').distressed.status, 'available');
-  assert.equal(by('22071').parcels.status, 'permission_pending');
-  assert.equal(by('22055').parcels.status, 'permission_pending', 'Lafayette LCG parcels found in L3');
+  assert.equal(by('22071').parcels.status, 'available');
+  assert.match(by('22071').parcels.note, /without a stated reuse licence/);
+  assert.equal(by('22071').parcelRights.status, 'permission_pending', 'shown, but reuse permission is not claimed');
+  assert.equal(by('22055').parcels.status, 'available', 'Lafayette LCG parcels (unlicensed, labelled)');
   assert.equal(by('22017').distressed.status, 'permission_pending');
   const totals = c.laCoverageTotals();
   assert.equal(totals.siteReport.available, 64);
   assert.equal(totals.taxSales.not_published, 64, 'no parish publishes tax sales as open map data');
   assert.equal(totals.foreclosures.not_published, 64);
-  assert.equal(totals.parcels.available, 2, 'only East Baton Rouge and Tangipahoa are cleared');
+  assert.equal(totals.parcels.available, 12, 'two licensed and ten shown without a stated licence');
+  assert.equal(totals.parcelRights.available, 2, 'only East Baton Rouge and Tangipahoa are licensed');
 });
 
 test('site study geometry: closed clockwise circle at the requested radius; invalid sites are refused', async () => {
@@ -235,4 +238,38 @@ test('boundary precision: distances use WGS84 scales, so a feature 499.3 m away 
   assert.equal(sm.spatialRelation({ type: 'Point', coordinates: north }, parcel, 500, true)?.relationship, 'nearby', 'included at 499.3 m');
   assert.equal(sm.spatialRelation({ type: 'Point', coordinates: [-90.07, 30.4005 + 500.8 / ky] }, parcel, 500, true), null, 'excluded at 500.8 m');
   assert.ok(Math.abs(sm.linesToParcelMeters([[[east[0], 30.399], [east[0], 30.401]]], parcel) - 29.7) < 0.05, 'line distance on the same scales');
+});
+
+test('parcel colours: parish land use first, then Planning Commission land use, building use, zoning; each colour names its source', () => {
+  const lu = load('app/land-intelligence/louisiana-landuse.ts');
+  assert.deepEqual(json(lu.ebrLandUse('LDR, UND')), { category: 'residential', label: 'Low-density residential' });
+  assert.equal(lu.ebrLandUse('INST').category, 'public');
+  assert.equal(lu.ebrLandUse('UND').category, 'vacant', 'undeveloped is the only vacant signal');
+  assert.equal(lu.ebrLandUse('XYZ'), null);
+  assert.equal(lu.buildingUse('Residential'), 'residential');
+  assert.equal(lu.buildingUse('Education'), 'public');
+  assert.equal(lu.buildingUse('Unclassified'), null, 'an unclassified building says nothing');
+  assert.equal(lu.jeffersonZoning('C2/R1A'), 'commercial');
+  assert.equal(lu.jeffersonZoning('R1A/C2'), 'residential');
+  assert.equal(lu.jeffersonZoning('IL/ILF'), 'industrial');
+  assert.equal(lu.jeffersonZoning('U1S'), null, 'unknown codes are not guessed');
+  assert.equal(lu.zoningText('(A1) AGRIGULTURAL'), 'agricultural', 'parish misspellings tolerated');
+  assert.equal(lu.zoningText('(C2) GENERAL COMMERICAL'), 'commercial');
+  assert.equal(lu.zoningText('Historic Urban Two-Family Residential District'), 'residential');
+  assert.equal(lu.zoningText('(CITY) ZONED BY LOCAL MUNICIPALITY'), null);
+  const la = load('app/land-intelligence/louisiana-parishes.ts');
+  const sources = load('app/land-intelligence/parcel-sources.ts');
+  const src = (fips) => la.LA_PARCEL_SOURCES.find((s) => s.fips === fips);
+  const jeff = sources.normalizeParcel(src('22051'), { OBJECTID: 1, SITE_ID: '9', PRIMARY_ZONING: 'BC2' });
+  assert.equal(jeff.category, 'commercial');
+  assert.equal(jeff.categorySource, 'zoning');
+  const laf = sources.normalizeParcel(src('22055'), { OBJECTID: 1, ASSMT_NUM: 'PAR-1', LAND_USE_DESC: 'Office, ' });
+  assert.equal(laf.categorySource, 'parish land use');
+  assert.equal(laf.useLabel, 'Office');
+  const aj = sources.normalizeParcel(src('22033'), { ID: 1, ASSESSMENT_NUM: '9', STATUS: 'AJ', SUM_HOMESTEAD_EXEMPTION: 7500 });
+  assert.equal(aj.category, 'other');
+  assert.equal(aj.categorySource, 'adjudicated', 'adjudicated parcels are never recoloured');
+  const calc = sources.normalizeParcel(src('22019'), { OBJECTID_12: 1, PIN: '1', Zn_Descr: '(CITY) ZONED BY LOCAL MUNICIPALITY' });
+  assert.equal(calc.category, 'other');
+  assert.equal(calc.categorySource, undefined, 'left for the map view to colour from building use');
 });

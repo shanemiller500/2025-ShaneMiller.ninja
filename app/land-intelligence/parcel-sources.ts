@@ -1,3 +1,4 @@
+import { jeffersonZoning, zoningText } from "./louisiana-landuse";
 import { isLaSource, LA_PARCEL_SOURCES, laSourceActive, normalizeLaParcel, type LaParcelSource } from "./louisiana-parishes";
 
 export type ParcelCategory ="residential" | "commercial" | "agricultural" | "industrial" | "public" | "vacant" | "other";
@@ -5,6 +6,8 @@ export type ParcelRecord = {
   id: string; state: string; county: string; address: string; acres: number | null;
   zoning: string; landUse: string; ownerType: string; landValue: number | null;
   received: string; source: string; sourceUrl: string; recordUrl: string; category: ParcelCategory;
+  /** Louisiana: where the map colour came from ("parish land use", "planning land use", "building use", "zoning", ...) and what it said. */
+  categorySource?: string; useLabel?: string;
   /** `<state>:<county>:<parcel number>`; stays the same when the source republishes and renumbers OBJECTIDs. Empty when the record has no parcel number. */
   propertyId: string;
   /** Total value published by the statewide layer (definition differs by state; see `valueBasis`), for the value-density map. */
@@ -118,9 +121,14 @@ export function floridaUse(code: string) {
 export function normalizeParcel(source: ParcelSource, a: Record<string, unknown>): ParcelRecord {
   if (isLaSource(source)) {
     const { categoryHint, status, totalValue: total, valueBasis, ...record } = normalizeLaParcel(source, a);
-    const category = status === "AJ" ? "other" : categoryHint ?? parcelCategory(record.landUse, "", record.zoning);
+    // Colour source, recorded so the map key and panel can say where a colour came from (louisiana-landuse.ts adds
+    // Planning Commission land use and building use for the rest at the map-view level).
+    const fromUse = record.landUse ? parcelCategory(record.landUse, "", "") : "other";
+    const fromZoning = record.zoning ? (source.fips === "22051" ? jeffersonZoning(record.zoning) : null) ?? zoningText(record.zoning) : null;
+    const [category, categorySource]: [ParcelCategory, string] = status === "AJ" ? ["other", "adjudicated"] : categoryHint ? [categoryHint, "homestead"]
+      : fromUse !== "other" ? [fromUse, "parish land use"] : fromZoning ? [fromZoning, "zoning"] : ["other", ""];
     const parcelNumber = record.id.trim().toUpperCase().replace(/\s+/g, "");
-    return { ...record, state: source.state, source: source.source, sourceUrl: source.url, category, propertyId: parcelNumber ? `la:${source.fips}:${parcelNumber}` : "", totalValue: total, valueBasis };
+    return { ...record, state: source.state, source: source.source, sourceUrl: source.url, category, ...(categorySource ? { categorySource, useLabel: categorySource === "zoning" ? record.zoning : categorySource === "homestead" ? "Homestead exemption (owner-occupied home)" : categorySource === "parish land use" ? record.landUse : "Adjudicated property" } : {}), propertyId: parcelNumber ? `la:${source.fips}:${parcelNumber}` : "", totalValue: total, valueBasis };
   }
   let record: Omit<ParcelRecord, "state" | "source" | "sourceUrl" | "category" | "propertyId">;
   if (source.id === "co") record = { id: value(a.parcel_id), county: value(a.countyName), address: siteAddress(value(a.situsAdd), value(a.sitAddCty)), acres: numeric(a.landAcres), zoning: value(a.zoningDesc) || value(a.zoningCode), landUse: value(a.landUseDsc), ownerType: "", landValue: null, received: value(a.dateReceived), recordUrl: safeUrl(a.URL) };

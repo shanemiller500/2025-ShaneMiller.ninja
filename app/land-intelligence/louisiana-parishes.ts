@@ -3,16 +3,17 @@
 // Louisiana has no statewide parcel layer, so each parish service is pinned here after a live check. Nothing for
 // Louisiana is found by catalog search: consultants' copies, test accounts and Regrid-derived layers look official there.
 //
-// Rights (decision D1, 2026-11-29): a source is shown only when its publisher licenses it explicitly or the grant is
-// otherwise defensibly clear. Attribution alone is not permission. Sources whose rights are unresolved stay "pending":
-// never queried in production, and queried locally only when LAND_LA_PREVIEW_PARISHES lists the parish (local testing).
-// Owner of record is read only where the publisher licenses it (D2); mailing and contact fields are never requested.
+// Rights. "cleared": the publisher licenses reuse (decision D1, 2026-11-29). "unlicensed": the publisher's own official
+// layer is public but states no reuse licence; by the site owner's decision of 2026-11-30 it is shown in full (owner of
+// record included), always labelled "official parish data shown without a stated reuse licence; not endorsed by the
+// parish", while permission requests are pending. "pending": not shown; queried locally only when
+// LAND_LA_PREVIEW_PARISHES lists the parish. Mailing addresses, contact fields and transaction lists are never requested.
 //
 // Pure and client-safe. Server-only behaviour (the preview flag) reads `env`, which defaults to process.env.
 
 export type LaBounds = [number, number, number, number];
 export type ParishCoverage = "active" | "pending" | "restricted" | "failed" | "unverified" | "copy_only" | "none";
-export type LaRights = { status: "cleared" | "pending"; basis: string; attribution: string; evidenceUrl: string; reviewed: string };
+export type LaRights = { status: "cleared" | "unlicensed" | "pending"; basis: string; attribution: string; evidenceUrl: string; reviewed: string };
 export type LaParish = { fips: string; name: string; bbox: LaBounds; coverage: Exclude<ParishCoverage, "active" | "pending"> | "source"; note: string };
 
 /** Field names in one parish layer. Every field listed here is requested; none holds a mailing address or contact detail. */
@@ -84,7 +85,7 @@ export const LA_PARISHES: LaParish[] = [
   P("22049", "Jackson", [-92.822, 32.146, -92.311, 32.497], "none", NONE),
   P("22051", "Jefferson", [-90.281, 29.094, -89.899, 30.19], "source", ""),
   P("22053", "Jefferson Davis", [-93.132, 30.037, -92.583, 30.489], "none", NONE),
-  P("22055", "Lafayette", [-92.285, 30.037, -91.905, 30.382], "failed", "The assessor's parcel service timed out (2026-11-29) and the only other copy is Regrid-derived (not used). Lafayette Consolidated Government's own parcel layer (found 2026-11-30) states no licence, so it awaits permission."),
+  P("22055", "Lafayette", [-92.285, 30.037, -91.905, 30.382], "source", ""),
   P("22057", "Lafourche", [-91.007, 28.995, -89.999, 29.922], "unverified", "A 2020 parcel copy is held by a levee district, not the assessor; publisher and licence unclear, not used."),
   P("22059", "LaSalle", [-92.385, 31.323, -92.005, 31.928], "none", NONE),
   P("22061", "Lincoln", [-92.881, 32.453, -92.415, 32.76], "restricted", TOKEN),
@@ -127,9 +128,11 @@ export const LA_PARISHES: LaParish[] = [
 // Reviewed parish parcel services. Every URL, ID field and field name was checked live on 2026-11-29.
 
 const REVIEWED = "2026-11-29";
-const PENDING = (publisher: string, evidence: string): Omit<LaRights, "attribution" | "evidenceUrl"> => ({
-  status: "pending", reviewed: REVIEWED,
-  basis: `${publisher} publishes this layer publicly but states no licence for reuse (${evidence}). Attribution alone is not permission, so it is not shown until the publisher clears it (decision D1).`,
+/** Official, public layer with no stated reuse licence: shown and labelled (owner decision 2026-11-30). */
+export const UNLICENSED_DECIDED = "2026-11-30";
+const UNLICENSED = (publisher: string, evidence: string): Omit<LaRights, "attribution" | "evidenceUrl"> => ({
+  status: "unlicensed", reviewed: REVIEWED,
+  basis: `${publisher} publishes this official layer publicly (${evidence}) but states no reuse licence. It is shown as official parish data without a stated licence (site owner's decision, ${UNLICENSED_DECIDED}); it is not endorsed by the publisher. Permission to reuse has been requested.`,
 });
 const parish = (fips: string) => LA_PARISHES.find((item) => item.fips === fips)!;
 const S = (fips: string, rest: Omit<LaParcelSource, "id" | "state" | "fips" | "parish" | "bounds" | "fields" | "detailFields"> & { mapFields: string[]; detail: string[] }): LaParcelSource => {
@@ -161,7 +164,7 @@ export const LA_PARCEL_SOURCES: LaParcelSource[] = [
     mapFields: ["OBJECTID", "PARCELID", "SITEADDRESS", "USEDSCRP", "CNTASSDVAL"],
     detail: ["OWNERNME1", "OWNERNME2", "TAXBILLID", "CLASSDSCRP", "LNDVALUE", "CNTTXBLVAL", "TOTCNTTXOD", "RESFLRAREA", "RESYRBLT", "LOT", "SQUARE", "LASTUPDATE"],
     map: { id: ["PARCELID"], idLabel: "Parcel ID", address: ["SITEADDRESS"], landUse: ["USEDSCRP", "CLASSDSCRP"], owner: ["OWNERNME1", "OWNERNME2"], assessed: "CNTASSDVAL", land: "LNDVALUE", taxable: "CNTTXBLVAL", taxesOwed: "TOTCNTTXOD", yearBuilt: "RESYRBLT", livingArea: "RESFLRAREA", lotNo: "LOT", block: "SQUARE", received: "LASTUPDATE", extra: [["Tax bill ID", "TAXBILLID"]] },
-    rights: { ...PENDING("The City of New Orleans", "the parcel items carry a general-information disclaimer only; the open-data Parcels dataset has no licence, unlike the city's CC0 datasets"), attribution: "Tax parcels: City of New Orleans and the Orleans Parish Assessor.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=273cc01f8dae4765b2924ba5de028c27" },
+    rights: { ...UNLICENSED("The City of New Orleans", "the parcel items carry a general-information disclaimer only; the open-data Parcels dataset has no licence, unlike the city's CC0 datasets"), attribution: "Tax parcels: City of New Orleans and the Orleans Parish Assessor.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=273cc01f8dae4765b2924ba5de028c27" },
     caution: "The current assessed value is published as is; its basis (market or assessed percentage) is not stated in the layer.",
   }),
   S("22051", {
@@ -169,7 +172,7 @@ export const LA_PARCEL_SOURCES: LaParcelSource[] = [
     mapFields: ["OBJECTID", "SITE_ID", "SUBDIVISION", "SQUARE", "LOT", "PRIMARY_ZONING"],
     detail: ["SECTION", "OVERLAY", "FLOOD_ZONE", "BFE", "LEVEE_BUFFER_ZONE", "FRONTAGE"],
     map: { id: ["SITE_ID"], idLabel: "Planning site ID", zoning: ["PRIMARY_ZONING"], subdivision: "SUBDIVISION", lotNo: "LOT", block: "SQUARE", extra: [["Zoning overlay", "OVERLAY"], ["Flood zone (planning field)", "FLOOD_ZONE"], ["Base flood elevation (planning field)", "BFE"], ["Levee buffer zone", "LEVEE_BUFFER_ZONE"], ["Frontage", "FRONTAGE"]] },
-    rights: { ...PENDING("Jefferson Parish", "no licence on the service or its catalog item; the layer is described as created for planning purposes"), attribution: "Parcels: Jefferson Parish Planning Department.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=d734a0d056e8447698eb5b4076cc87ba" },
+    rights: { ...UNLICENSED("Jefferson Parish", "no licence on the service or its catalog item; the layer is described as created for planning purposes"), attribution: "Parcels: Jefferson Parish Planning Department.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=d734a0d056e8447698eb5b4076cc87ba" },
     caution: "Planning layer: no owner, value or site address. Boundaries are general and not survey quality.",
   }),
   S("22019", {
@@ -177,33 +180,33 @@ export const LA_PARCEL_SOURCES: LaParcelSource[] = [
     mapFields: ["OBJECTID_12", "PIN", "ASSESSMENT", "PHYSICALAD", "ZONE", "Zn_Descr"],
     detail: ["NAME", "WARD", "ORD_NO"],
     map: { id: ["PIN", "ASSESSMENT"], idLabel: "PIN", assessment: "ASSESSMENT", address: ["PHYSICALAD"], zoning: ["Zn_Descr", "ZONE"], owner: ["NAME"], extra: [["Ward", "WARD"], ["Zoning ordinance", "ORD_NO"]] },
-    rights: { ...PENDING("Calcasieu Parish Police Jury", "no licence on the service or its catalog item"), attribution: "Parcels: Calcasieu Parish Police Jury GIS.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=569fd92b26b54edaab1b4e6f573906db" },
+    rights: { ...UNLICENSED("Calcasieu Parish Police Jury", "no licence on the service or its catalog item"), attribution: "Parcels: Calcasieu Parish Police Jury GIS.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=569fd92b26b54edaab1b4e6f573906db" },
   }),
   S("22103", {
     url: "https://services6.arcgis.com/qTudxJc3aZ26vKe6/arcgis/rest/services/STP_Parcels_2025/FeatureServer/0", source: "St. Tammany Parish Assessor 2025 parcels", oid: "OBJECTID", records: 135083,
     mapFields: ["OBJECTID", "REID", "Assessment", "Physical_A", "PARCEL_ID"], detail: ["LegacyID"],
     map: { id: ["Assessment", "REID"], idLabel: "Assessment number", assessment: "Assessment", address: ["Physical_A"], extra: [["Legacy ID", "LegacyID"]] },
-    rights: { ...PENDING("The St. Tammany Parish Assessor's Office", "its notice says the data is \"provided as required under the public records law\" and disclaims other uses, but grants no reuse licence"), attribution: "Parcels: St. Tammany Parish Assessor's Office and St. Tammany Parish Government GIS.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=6ab0f5b358f74e0f9be639ca32953316" },
+    rights: { ...UNLICENSED("The St. Tammany Parish Assessor's Office", "its notice says the data is \"provided as required under the public records law\" and disclaims other uses, but grants no reuse licence"), attribution: "Parcels: St. Tammany Parish Assessor's Office and St. Tammany Parish Government GIS.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=6ab0f5b358f74e0f9be639ca32953316" },
   }),
   S("22073", {
     url: "https://services7.arcgis.com/MwglueBMxIOHOjKe/arcgis/rest/services/Public_Parcels/FeatureServer/0", source: "Ouachita Parish parcels (City of Monroe GIS)", oid: "FID", records: 92073,
     mapFields: ["FID", "Parcel_ID", "RPID"], detail: [],
     map: { id: ["Parcel_ID"], idLabel: "Parcel ID", extra: [["RPID", "RPID"]] },
-    rights: { ...PENDING("The City of Monroe GIS", "the service is described as \"Ouachita Parish parcels for public consumption\" without a licence"), attribution: "Parcels: Ouachita Parish, City of Monroe GIS.", evidenceUrl: "https://services7.arcgis.com/MwglueBMxIOHOjKe/arcgis/rest/services/Public_Parcels/FeatureServer" },
+    rights: { ...UNLICENSED("The City of Monroe GIS", "the service is described as \"Ouachita Parish parcels for public consumption\" without a licence"), attribution: "Parcels: Ouachita Parish, City of Monroe GIS.", evidenceUrl: "https://services7.arcgis.com/MwglueBMxIOHOjKe/arcgis/rest/services/Public_Parcels/FeatureServer" },
     caution: "Boundaries and identifiers only.",
   }),
   S("22109", {
     url: "https://gis.tpcg.org/server/rest/services/Assessor/Parcel/FeatureServer/0", source: "Terrebonne Parish Consolidated Government assessor parcels", oid: "OBJECTID", records: 55544,
     mapFields: ["OBJECTID", "ACCT_NUM", "ACCT_NUMBER", "parishProp", "last_edited_date"], detail: [],
     map: { id: ["ACCT_NUM", "ACCT_NUMBER"], idLabel: "Assessor account", received: "last_edited_date", extra: [["Parish property flag", "parishProp"]] },
-    rights: { ...PENDING("Terrebonne Parish Consolidated Government", "no licence on the service; no catalog item registers it"), attribution: "Parcels: Terrebonne Parish Consolidated Government GIS.", evidenceUrl: "https://gis.tpcg.org/server/rest/services/Assessor/Parcel/FeatureServer" },
+    rights: { ...UNLICENSED("Terrebonne Parish Consolidated Government", "no licence on the service; no catalog item registers it"), attribution: "Parcels: Terrebonne Parish Consolidated Government GIS.", evidenceUrl: "https://gis.tpcg.org/server/rest/services/Assessor/Parcel/FeatureServer" },
     caution: "Boundaries and assessor account numbers only.",
   }),
   S("22001", {
     url: "https://services3.arcgis.com/cWVjJ3EL88oVeYPk/arcgis/rest/services/CAMA_Parcels_Public_View/FeatureServer/0", source: "Acadia Parish Assessor parcels (public view)", oid: "OBJECTID", records: 46637,
     mapFields: ["OBJECTID", "PARCEL_NO", "ASSESSMENT_NO", "ACREAGE"], detail: ["primary_owner", "WARD"],
     map: { id: ["PARCEL_NO", "ASSESSMENT_NO"], idLabel: "Parcel number", assessment: "ASSESSMENT_NO", acres: "ACREAGE", owner: ["primary_owner"], extra: [["Ward", "WARD"]] },
-    rights: { ...PENDING("The Acadia Parish Assessor", "no licence on the service or its catalog item"), attribution: "Parcels: Acadia Parish Assessor.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=c984dbe1c59c43f999ad038f1bdd7efc" },
+    rights: { ...UNLICENSED("The Acadia Parish Assessor", "no licence on the service or its catalog item"), attribution: "Parcels: Acadia Parish Assessor.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=c984dbe1c59c43f999ad038f1bdd7efc" },
     caution: "No site address is published in this layer.",
   }),
   S("22087", {
@@ -211,15 +214,26 @@ export const LA_PARCEL_SOURCES: LaParcelSource[] = [
     mapFields: ["OBJECTID", "ParcelNumber", "Address_Number", "Street_Name", "Assessed_Value"],
     detail: ["Owner_Name", "Subdivision", "Lot", "Block", "Section", "Township", "Range", "Legal_Description", "HomesteadValue", "SalesPrice", "SaleDate", "Qualified", "Book", "Page", "DeedNumber", "Ward", "LTCStatus", "hyperlink"],
     map: { id: ["ParcelNumber"], idLabel: "Parcel number", address: ["Address_Number", "Street_Name"], owner: ["Owner_Name"], assessed: "Assessed_Value", homestead: "HomesteadValue", legal: "Legal_Description", subdivision: "Subdivision", lotNo: "Lot", block: "Block", salePrice: "SalesPrice", saleDate: "SaleDate", saleQualified: "Qualified", book: "Book", page: "Page", deed: "DeedNumber", recordUrl: "hyperlink", extra: [["Ward", "Ward"], ["Tax Commission status code", "LTCStatus"], ["Section / township / range", "Section|Township|Range"]] },
-    rights: { ...PENDING("St. Bernard Parish Government", "the layer is \"provided for public information only\" with no reuse licence"), attribution: "Parcels: St. Bernard Parish Government GIS.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=7d8d0f1453d347b480fd45fc92fae636" },
+    rights: { ...UNLICENSED("St. Bernard Parish Government", "the layer is \"provided for public information only\" with no reuse licence"), attribution: "Parcels: St. Bernard Parish Government GIS.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=7d8d0f1453d347b480fd45fc92fae636" },
     caution: "Some recorded prices are nominal (for example $1,205), so a price is a market sale only where the parish marks it qualified.",
   }),
   S("22037", {
     url: "https://services6.arcgis.com/KLV8PjHx4dhS4u83/arcgis/rest/services/EFAOParcelsPV/FeatureServer/0", source: "East Feliciana Parish Assessor parcels (public view)", oid: "OBJECTID", records: 16776,
     mapFields: ["OBJECTID", "PIN_Number", "Lot_Number"], detail: ["Zone_Reque"],
     map: { id: ["PIN_Number"], idLabel: "PIN", extra: [["Lot", "Lot_Number"], ["Zoning request", "Zone_Reque"]] },
-    rights: { ...PENDING("The East Feliciana Parish Assessor", "no licence on the service or its catalog item"), attribution: "Parcels: East Feliciana Parish Assessor.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=c7aba3ae197247debda8d72c05c976db" },
+    rights: { ...UNLICENSED("The East Feliciana Parish Assessor", "no licence on the service or its catalog item"), attribution: "Parcels: East Feliciana Parish Assessor.", evidenceUrl: "https://www.arcgis.com/home/item.html?id=c7aba3ae197247debda8d72c05c976db" },
     caution: "Boundaries, PIN and lot only.",
+  }),
+  S("22055", {
+    url: "https://maps.lafayettela.gov/arcgis/rest/services/BaseLayers/LCG_Parcels_withCAMA_Data/MapServer/0", source: "Lafayette Consolidated Government parcels with assessment data", oid: "OBJECTID", records: 117084,
+    mapFields: ["OBJECTID", "ASSMT_NUM", "PROPERTY_LOCATION", "LAND_USE_DESC", "PRIMARY_USE", "TOT_ASSESSED_VALUE", "TOT_HOMESTEAD", "last_edited_date"],
+    // Mailing-address fields (MAIL_*) and the PROPERTY_TRANSACTIONS list are never requested.
+    detail: ["OWNERS", "PARCEL_STATUS", "TAX_DISTRICT", "PROPERTY_TYPE", "PROPERTY_DESCRIPTION", "SUBDIVISION", "SECTION_TOWNSHIP_RANGE", "TOT_TAXABLE_VALUE", "TOT_EXEMPT", "BLD_TYPE_DESCR", "BLD_STYLE_DESC"],
+    map: { id: ["ASSMT_NUM"], idLabel: "Assessment number", assessment: "ASSMT_NUM", address: ["PROPERTY_LOCATION"], landUse: ["LAND_USE_DESC", "PRIMARY_USE"], owner: ["OWNERS"],
+      assessed: "TOT_ASSESSED_VALUE", taxable: "TOT_TAXABLE_VALUE", homestead: "TOT_HOMESTEAD", legal: "PROPERTY_DESCRIPTION", subdivision: "SUBDIVISION", received: "last_edited_date",
+      extra: [["Account status", "PARCEL_STATUS"], ["Property type", "PROPERTY_TYPE"], ["Primary use", "PRIMARY_USE"], ["Tax district", "TAX_DISTRICT"], ["Section / township / range", "SECTION_TOWNSHIP_RANGE"], ["Building type", "BLD_TYPE_DESCR"], ["Building style", "BLD_STYLE_DESC"], ["Exempt value", "TOT_EXEMPT"]] },
+    rights: { ...UNLICENSED("Lafayette Consolidated Government", "served from LCG's own GIS server with no licence, terms or copyright text"), attribution: "Parcels and assessment data: Lafayette Consolidated Government and the Lafayette Parish Assessor.", evidenceUrl: "https://maps.lafayettela.gov/arcgis/rest/services/BaseLayers/LCG_Parcels_withCAMA_Data/MapServer/0" },
+    caution: "Assessed and taxable values are the Assessor's (Louisiana assesses at a percentage of market value). A parcel can list several site addresses.",
   }),
 ];
 
@@ -238,13 +252,17 @@ export function laPreviewParishes(env: Env = runtimeEnv()): Set<string> {
   return new Set(raw.split(/[\s,;]+/).map((part) => part.replace(/^la-/i, "")).filter((part) => /^22\d{3}$/.test(part)));
 }
 export const laSourceCleared = (source: LaParcelSource) => source.rights.status === "cleared";
-/** A source is queried only when cleared, or when its parish is listed for local preview. */
+/** Shown without a stated licence (owner decision 2026-11-30): live, always labelled. */
+export const laSourceUnlicensed = (source: LaParcelSource) => source.rights.status === "unlicensed";
+/** Served on the public site: licensed, or official-but-unlicensed (labelled). */
+export const laSourceLive = (source: LaParcelSource) => laSourceCleared(source) || laSourceUnlicensed(source);
+/** A source is queried when live, or when its parish is listed for local preview. */
 export function laSourceActive(source: LaParcelSource, env: Env = runtimeEnv()) {
-  return laSourceCleared(source) || laPreviewParishes(env).has(source.fips);
+  return laSourceLive(source) || laPreviewParishes(env).has(source.fips);
 }
-/** Property-record fields to request: owner fields only where the publisher licenses them (D2: collect nothing unneeded). */
+/** Property-record fields to request: owner fields only for live sources (never for local previews). */
 export function laDetailFields(source: LaParcelSource) {
-  const owner = new Set(laSourceCleared(source) ? [] : source.map.owner ?? []);
+  const owner = new Set(laSourceLive(source) ? [] : source.map.owner ?? []);
   return source.detailFields.split(",").filter((field) => !owner.has(field)).join(",");
 }
 export const laSourceById = (id: string) => LA_PARCEL_SOURCES.find((source) => source.id === id);
@@ -266,6 +284,7 @@ export function parishCoverage(fips: string, env: Env = runtimeEnv()): { coverag
   const source = LA_PARCEL_SOURCES.find((entry) => entry.fips === fips);
   if (!source) return { coverage: item.coverage as ParishCoverage, note: item.note, preview: false };
   if (laSourceCleared(source)) return { coverage: "active", note: source.rights.attribution, source, preview: false };
+  if (laSourceUnlicensed(source)) return { coverage: "active", note: `${source.rights.attribution} ${LA_UNLICENSED_LABEL}`, source, preview: false };
   const preview = laPreviewParishes(env).has(fips);
   return { coverage: "pending", note: preview ? `Local preview only: ${source.rights.basis}` : `Parcels are published by ${source.source}, but rights are not yet cleared for display. ${source.rights.basis}`, source, preview };
 }
@@ -282,8 +301,12 @@ export function laCoverageNotes([west, south, east, north]: LaBounds, env: Env =
   });
 }
 
-/** Parishes whose parcels are shown publicly (rights cleared). Client-safe: does not depend on the preview flag. */
+/** Parishes whose publisher licenses reuse. Client-safe: does not depend on the preview flag. */
 export const LA_CLEARED_PARISHES = LA_PARCEL_SOURCES.filter((source) => source.rights.status === "cleared");
+/** Every parish shown on the public site: licensed, or official data without a stated licence (labelled). */
+export const LA_LIVE_PARISHES = LA_PARCEL_SOURCES.filter(laSourceLive);
+/** The label shown wherever unlicensed parish data appears. */
+export const LA_UNLICENSED_LABEL = "Official parish data shown without a stated reuse licence; not endorsed by the parish. Verify with the parish before relying on it.";
 
 type CoverageNote = { parish: string; coverage: ParishCoverage; preview: boolean; label: string };
 /** One status line for the map: Louisiana parishes in view that are not connected (or are a local preview). */
@@ -305,7 +328,7 @@ export function laCoverageSummary(env: Env = runtimeEnv()) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Normalization (pure). parcel-sources.ts adds state, source, category and the durable property ID.
 
-const text = (raw: unknown) => raw == null || String(raw).trim().toLowerCase() === "null" ? "" : String(raw).replace(/\s+/g, " ").trim();
+const text = (raw: unknown) => raw == null || String(raw).trim().toLowerCase() === "null" ? "" : String(raw).replace(/\s+/g, " ").trim().replace(/(?:\s*,\s*){2,}/g, "; ").replace(/^[\s,;]+|[\s,;]+$/g, "");
 const num = (raw: unknown) => { if (raw == null || raw === "") return null; const n = Number(String(raw).replace(/[$,]/g, "")); return Number.isFinite(n) ? n : null; };
 const positive = (raw: unknown) => { const n = num(raw); return n != null && n > 0 ? n : null; };
 const first = (a: Record<string, unknown>, fields: string[] = []) => fields.map((field) => text(a[field])).find(Boolean) ?? "";
@@ -341,11 +364,11 @@ export function normalizeLaParcel(source: LaParcelSource, a: Record<string, unkn
 }
 
 export type LaDetailExtra = { label: string; value: string };
-/** Property-record fields for one parish record (owner only for cleared sources). */
+/** Property-record fields for one parish record (owner only for live sources). */
 export function normalizeLaDetail(source: LaParcelSource, a: Record<string, unknown>) {
   const m = source.map, at = (field?: string) => field ? a[field] : undefined;
-  const cleared = laSourceCleared(source);
-  const owners = cleared ? Array.from(new Set((m.owner ?? []).map((field) => text(a[field])).filter(Boolean))) : [];
+  const live = laSourceLive(source);
+  const owners = live ? Array.from(new Set((m.owner ?? []).map((field) => text(a[field])).filter(Boolean))) : [];
   const saleDate = epochDate(at(m.saleDate)) || text(at(m.saleYear)).replace(/^0+$/, "");
   const price = positive(at(m.salePrice));
   const qualifiedRaw = text(at(m.saleQualified));

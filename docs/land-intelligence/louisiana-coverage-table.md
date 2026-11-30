@@ -4,9 +4,9 @@
 
 | Dimension | Available | Partial coverage | Permission pending | Source unavailable | Not published | Not yet integrated |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Parcel boundaries | 2 |  | 10 | 15 | 30 | 7 |
+| Parcel boundaries | 12 |  |  | 15 | 30 | 7 |
 | Parcel reuse permission | 2 |  | 10 | 15 | 37 |  |
-| Property assessment | 1 | 1 | 9 |  | 53 |  |
+| Property assessment | 4 | 1 |  |  | 59 |  |
 | Building footprints | 2 | 62 |  |  |  |  |
 | Building permits | 2 |  |  |  | 62 |  |
 | Zoning | 2 |  | 2 |  | 60 |  |
@@ -22,7 +22,7 @@
 
 | Parish | Parcel boundaries | Parcel reuse permission | Property assessment | Building footprints | Building permits | Zoning | Tax sales | Foreclosures | Distressed properties | Environmental intelligence | Engineering intelligence | Market intelligence | Site report |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Acadia (22001) | Pending | Pending | Pending | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
+| Acadia (22001) | Available | Pending | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Allen (22003) | Not integrated | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Ascension (22005) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Assumption (22007) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
@@ -31,7 +31,7 @@
 | Bienville (22013) | Not integrated | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Bossier (22015) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Pending | Available | Available | Available | Available |
 | Caddo (22017) | Unavailable | Unavailable | Not published | Partial | Not published | Pending | Not published | Not published | Pending | Available | Available | Available | Available |
-| Calcasieu (22019) | Pending | Pending | Pending | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
+| Calcasieu (22019) | Available | Pending | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Caldwell (22021) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Cameron (22023) | Not integrated | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Catahoula (22025) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
@@ -40,16 +40,16 @@
 | De Soto (22031) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | East Baton Rouge (22033) | Available | Available | Available | Available | Available | Available | Not published | Not published | Available | Available | Available | Available | Available |
 | East Carroll (22035) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
-| East Feliciana (22037) | Pending | Pending | Pending | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
+| East Feliciana (22037) | Available | Pending | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Evangeline (22039) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Franklin (22041) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Grant (22043) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Iberia (22045) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Iberville (22047) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Jackson (22049) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
-| Jefferson (22051) | Pending | Pending | Pending | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
+| Jefferson (22051) | Available | Pending | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Jefferson Davis (22053) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
-| Lafayette (22055) | Pending | Pending | Not published | Partial | Not published | Pending | Not published | Not published | Not published | Available | Available | Available | Available |
+| Lafayette (22055) | Available | Pending | Available | Partial | Not published | Pending | Not published | Not published | Not published | Available | Available | Available | Available |
 | Lafourche (22057) | Not integrated | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | LaSalle (22059) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Lincoln (22061) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
@@ -57,15 +57,15 @@
 | Madison (22065) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Morehouse (22067) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Natchitoches (22069) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not integrated | Available | Available | Available | Available |
-| Orleans (22071) | Pending | Pending | Pending | Available | Available | Available | Not published | Not published | Available | Available | Available | Available | Available |
-| Ouachita (22073) | Pending | Pending | Pending | Partial | Not published | Not published | Not published | Not published | Pending | Available | Available | Available | Available |
+| Orleans (22071) | Available | Pending | Available | Available | Available | Available | Not published | Not published | Available | Available | Available | Available | Available |
+| Ouachita (22073) | Available | Pending | Not published | Partial | Not published | Not published | Not published | Not published | Pending | Available | Available | Available | Available |
 | Plaquemines (22075) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Pointe Coupee (22077) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Rapides (22079) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Red River (22081) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Richland (22083) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Sabine (22085) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
-| St. Bernard (22087) | Pending | Pending | Pending | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
+| St. Bernard (22087) | Available | Pending | Available | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | St. Charles (22089) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | St. Helena (22091) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | St. James (22093) | Not integrated | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
@@ -73,10 +73,10 @@
 | St. Landry (22097) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | St. Martin (22099) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | St. Mary (22101) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
-| St. Tammany (22103) | Pending | Pending | Pending | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
+| St. Tammany (22103) | Available | Pending | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Tangipahoa (22105) | Available | Available | Partial | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Tensas (22107) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
-| Terrebonne (22109) | Pending | Pending | Pending | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
+| Terrebonne (22109) | Available | Pending | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Union (22111) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Vermilion (22113) | Not published | Not published | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |
 | Vernon (22115) | Unavailable | Unavailable | Not published | Partial | Not published | Not published | Not published | Not published | Not published | Available | Available | Available | Available |

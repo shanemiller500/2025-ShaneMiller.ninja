@@ -26,8 +26,6 @@ const PARCEL_STATUS: Record<LaParish["coverage"], LaCoverageStatus> = { source: 
 /** Parish-specific findings from the Phase L3 audit (2026-11-30) that the registries do not hold. */
 const L3_NOTES: Record<string, Partial<Record<LaCoverageDimension, LaCoverageCell>>> = {
   "22055": {
-    parcels: cell("permission_pending", "Lafayette Consolidated Government serves parcels with assessment data from its own GIS server (found 2026-11-30); no licence is stated, so it is in the permission requests. The layer also carries owner and mailing fields, which would never be requested."),
-    parcelRights: cell("permission_pending", "Permission request drafted for LCG's parcel layer (not sent)."),
     zoning: cell("permission_pending", "LCG Unified Development Code zoning (1,012 polygons) from LCG's own server; no licence stated. Integrated for local preview only."),
     distressed: cell("not_published", "Only 2017 hackathon copies of Lafayette adjudicated property were found; they are not used."),
   },
@@ -52,18 +50,24 @@ function distressCell(fips: string): LaCoverageCell {
 
 export function laParishCoverage(parish: LaParish): LaParishCoverage {
   const source = LA_PARCEL_SOURCES.find((s) => s.fips === parish.fips);
-  const cleared = source?.rights.status === "cleared";
-  const parcels = source ? cleared ? cell("available", `${source.source} (${source.records.toLocaleString("en-US")} parcels).`) : cell("permission_pending", `${source.source} publishes parcels without a stated licence; local preview only.`)
+  const cleared = source?.rights.status === "cleared", unlicensed = source?.rights.status === "unlicensed";
+  const parcels = source ? cleared ? cell("available", `${source.source} (${source.records.toLocaleString("en-US")} parcels).`)
+      : unlicensed ? cell("available", `${source.source} (${source.records.toLocaleString("en-US")} parcels), shown without a stated reuse licence (site owner's decision, 2026-11-30); labelled in the app.`)
+      : cell("permission_pending", `${source.source} publishes parcels without a stated licence; local preview only.`)
     : cell(PARCEL_STATUS[parish.coverage], parish.note || "No public parcel service found.");
-  const parcelRights = source ? cleared ? cell("available", source.rights.basis) : cell("permission_pending", "Permission request drafted, not sent.") : cell(parcels.status === "source_unavailable" ? "source_unavailable" : "not_published", "No reusable parish parcel source to clear.");
+  const parcelRights = source ? cleared ? cell("available", source.rights.basis)
+      : cell("permission_pending", unlicensed ? "No licence stated by the publisher; data is shown, labelled, while a permission request is prepared." : "Permission request drafted, not sent.")
+    : cell(parcels.status === "source_unavailable" ? "source_unavailable" : "not_published", "No reusable parish parcel source to clear.");
+  const publishesValues = !!source && !!(source.map.assessed || source.map.market || source.map.taxable);
   const ebr = parish.fips === "22033", orleans = parish.fips === "22071", tangipahoa = parish.fips === "22105";
   const row: LaParishCoverage = {
     fips: parish.fips, parish: parish.name, parcels, parcelRights,
     assessment: ebr ? cell("available", "EBR tax roll by year (assessed and fair market value), Public Domain.") : tangipahoa ? cell("partial", "TanGIS parcel facts are shown; the values, sales and tax-sale layer awaits confirmation.")
+      : source && unlicensed ? publishesValues ? cell("available", "Assessed values from the parish parcel layer, shown without a stated licence (labelled).") : cell("not_published", "The parish parcel layer carries no values; the assessor's own search site is the source.")
       : source ? cell("permission_pending", "Assessment fields come with the parish parcel layer, which awaits permission.") : cell("not_published", "No reusable assessment data published as a service; the assessor's own search site is the source."),
     footprints: ebr ? cell("available", "EBR footprints with year built, floors, height and elevations.") : orleans ? cell("available", "New Orleans footprints (CC0); characteristics come with permits.")
       : cell("partial", "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."),
-    permits: ebr ? cell("available", "EBR building permits (Public Domain, daily).") : orleans ? cell("available", "New Orleans permits (CC0, daily). Shown in site reports; parcel reports await Orleans parcel permission.")
+    permits: ebr ? cell("available", "EBR building permits (Public Domain, daily).") : orleans ? cell("available", "New Orleans permits (CC0, daily), in parcel and site reports.")
       : cell("not_published", "No open building-permit dataset found for this parish (2026-11-30)."),
     zoning: ebr ? cell("available", "EBR zoning polygons and Planning Commission property information (Public Domain).") : orleans ? cell("available", "New Orleans zoning districts (CC0).")
       : cell("not_published", "No government zoning map service found (2026-11-30)."),

@@ -36,7 +36,7 @@ import { PARCEL_INSPECTION_GROUPS, SITE_DEFAULT_RADIUS, circlePolygon, pointInPa
 import { MapKey } from "./MapKey";
 import { focusGeoJSON, type FocusScope } from "./report-focus";
 import { PARCEL_SOURCES, registeredParcelSource, type ParcelRecord } from "./parcel-sources";
-import { LA_CLEARED_PARISHES, LA_PARISHES, laStatusNote } from "./louisiana-parishes";
+import { LA_LIVE_PARISHES, LA_PARISHES, laStatusNote } from "./louisiana-parishes";
 import type { ParcelDetail } from "./parcel-detail";
 import type { FatalCrash } from "./crash";
 import type { EpaFacility } from "./facility";
@@ -1095,7 +1095,7 @@ export default function LandApp() {
         <div className="flex items-center gap-3"><div className="rounded-2xl border border-cyan-300/25 bg-cyan-300/10 p-3 text-cyan-200"><MapPinned className="h-6 w-6" /></div><div><p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan-300">Atlas · U.S. study tool</p><h2 id="land-welcome-title" className="mt-1 text-xl font-semibold text-white">Land Intelligence</h2></div></div>
         <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:mt-4">Explore property records and site conditions together on one map.</p>
         <div className="mt-3 grid gap-2 sm:mt-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 sm:rounded-2xl"><div className="flex items-center gap-2 text-xs font-semibold text-white"><Database className="h-4 w-4 shrink-0 text-cyan-300" />Parcel data in {PARCEL_SOURCES.length + 1} states</div><div className="mt-2 grid grid-cols-2 gap-1">{PARCEL_SOURCES.map((source) => <span key={source.id} className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-2 py-1.5 text-[10px] text-cyan-100">{source.state}</span>)}<span title={LA_CLEARED_PARISHES.map((source) => `${source.parish} Parish`).join(", ")} className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-2 py-1.5 text-[10px] text-cyan-100">Louisiana · {LA_CLEARED_PARISHES.length} of 64 parishes</span></div></div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 sm:rounded-2xl"><div className="flex items-center gap-2 text-xs font-semibold text-white"><Database className="h-4 w-4 shrink-0 text-cyan-300" />Parcel data in {PARCEL_SOURCES.length + 1} states</div><div className="mt-2 grid grid-cols-2 gap-1">{PARCEL_SOURCES.map((source) => <span key={source.id} className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-2 py-1.5 text-[10px] text-cyan-100">{source.state}</span>)}<span title={LA_LIVE_PARISHES.map((source) => `${source.parish} Parish`).join(", ")} className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-2 py-1.5 text-[10px] text-cyan-100">Louisiana · {LA_LIVE_PARISHES.length} of 64 parishes</span></div></div>
           <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/[0.06] p-3 sm:rounded-2xl"><div className="flex items-center gap-2 text-xs font-semibold text-white"><Building2 className="h-4 w-4 shrink-0 text-cyan-300" />Richest detail: Boulder County</div><p className="mt-2 text-[11px] leading-relaxed text-slate-300">Owner, value, building, permit, and sale records.</p></div>
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-slate-400">Early concept; coverage varies by county. More data is coming.</p>

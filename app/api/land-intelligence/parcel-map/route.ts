@@ -4,6 +4,7 @@ import { isLaSource, laCoverageNotes } from "@/app/land-intelligence/louisiana-p
 import { parcelMetrics } from "@/app/land-intelligence/parcel-analysis";
 import type { ParcelGeometry } from "@/app/land-intelligence/parcel-inspection";
 import { fillParcelCategories } from "@/app/land-intelligence/parcel-classify";
+import { fillLouisianaCategories } from "@/app/land-intelligence/louisiana-landuse";
 
 const PAGE = 1000;
 const MAX_PAGES = 5;
@@ -99,7 +100,10 @@ export async function GET(request: NextRequest) {
   const label = (source: ParcelSource) => isLaSource(source) ? `${source.parish} Parish, Louisiana` : source.state;
   if (!sources.length) return NextResponse.json({ type: "FeatureCollection", features: [], coverage: "outside", sources: [], limited: false, unavailable: [], ...(parishes.length ? { parishes } : {}) });
   const results = await Promise.allSettled(sources.map((source) => querySource(source, bounds)));
-  const features = results.flatMap((result) => result.status === "fulfilled" ? result.value.features : []);
+  const fetched = results.flatMap((result) => result.status === "fulfilled" ? result.value.features : []);
+  // Louisiana parish layers rarely publish land use: colour the rest from Planning Commission land use, mapped
+  // building use or zoning (louisiana-landuse.ts). Never fails the view; parcels keep their colour on any error.
+  const features = sources.some(isLaSource) ? await fillLouisianaCategories(fetched as Parameters<typeof fillLouisianaCategories>[0], bounds) : fetched;
   const unavailable = sources.filter((_, index) => results[index].status === "rejected").map(label);
   const limited = results.some((result) => result.status === "fulfilled" && result.value.limited);
   const retryable = results.some((result) => result.status === "rejected" && !result.reason?.noAlternate);

@@ -9,8 +9,9 @@ import { DistressParcelEvidence } from "./DistressPanel";
 import type { ParcelFinding, ParcelGeometry, ParcelInspectionReport } from "./parcel-inspection";
 import { ParcelFindings } from "./ParcelFindings";
 import { LaCoverageCard, LaDistressRecordCard, LaDistressSection } from "./LouisianaDistress";
+import { USE_SOURCE_LABELS, type UseSource } from "./louisiana-landuse";
 import type { LaDistressRecord } from "./louisiana-distress";
-import { LA_CLEARED_PARISHES, parishByName } from "./louisiana-parishes";
+import { LA_LIVE_PARISHES, LA_UNLICENSED_LABEL, parishByName } from "./louisiana-parishes";
 import { SITE_RADII } from "./parcel-inspection";
 import { RoadSegmentDetails } from "./RoadSegmentDetails";
 import type { ParcelDetail } from "./parcel-detail";
@@ -152,6 +153,7 @@ export function MapInspection({ crashYear = 2024, onRetrySources, selectedCompar
     {inspection?.kind === "parcel" && <div className="li-property-story mt-2 space-y-2">
       <ParcelIntroduction summary={inspection.properties} detail={propertyDetail} />
       <ParcelHeadlineCard detail={propertyDetail} loading={propertyLoading} error={propertyError} />
+      {propertyDetail?.louisiana?.rights === "unlicensed" && <p className="li-unlicensed-note rounded-lg border border-sky-300/30 bg-sky-300/[0.07] p-2 text-[10px] leading-relaxed text-sky-100"><strong className="font-semibold">Source: {propertyDetail.louisiana.attribution.replace(/\.$/, "")}.</strong> {LA_UNLICENSED_LABEL}</p>}
       <button type="button" data-testid="open-parcel-safety" onClick={() => openSection("safety")} className="min-h-11 w-full rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-3 text-left text-xs font-semibold text-cyan-600">Community Safety - official registry, nearby facilities and history</button>
       {laFips && <details className="li-distress-parcel-wrap"><summary>Distressed-property records ({parcelReport ? (parcelReport.groups.find((g) => g.id === "la-distress")?.findings.length ?? 0) : "checking"})</summary><div className="mt-2"><LaDistressSection group={parcelReport?.groups.find((g) => g.id === "la-distress") ?? null} loading={parcelInspectionLoading} fips={laFips} site={false} /></div></details>}
       {laFips && <LaCoverageCard fips={laFips} />}
@@ -294,6 +296,7 @@ function LouisianaRecord({ la }: { la: NonNullable<ParcelDetail["louisiana"]> })
   ];
   return <section className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
     <SectionTitle icon={Landmark}>{la.parish} Parish record</SectionTitle>
+    {la.rights === "unlicensed" && <p className="mt-1 rounded-lg border border-sky-300/30 bg-sky-300/[0.07] p-2 text-[10px] leading-relaxed text-sky-100">{LA_UNLICENSED_LABEL} {la.rightsBasis}</p>}
     {la.rights === "preview" && <p className="mt-1 rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[10px] leading-relaxed text-amber-100">Local preview only: this parish layer&apos;s reuse rights are not cleared, so it is never served on the public site. Owner names are not requested. {la.rightsBasis}</p>}
     <FactRows rows={rows} />
     {la.caution && <p className="mt-1.5 text-[10px] leading-relaxed text-slate-300">{la.caution}</p>}
@@ -305,7 +308,7 @@ function LouisianaRecord({ la }: { la: NonNullable<ParcelDetail["louisiana"]> })
       {history.taxSale && <p className="mt-1 text-[10px] text-amber-200">Assessment record tax-sale flag: {history.taxSale.flagged ? "yes" : "no"}{history.taxSale.date ? ` (${history.taxSale.date})` : ""}.</p>}
       <p className="mt-1 text-[10px] leading-relaxed text-slate-400">{history.note}{history.dropped ? ` ${history.dropped} invalid or placeholder entr${history.dropped === 1 ? "y was" : "ies were"} left out.` : ""} {history.attribution} <a href={history.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Source ↗</a></p>
     </div>)}
-    <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">{la.attribution} Queried live from the parish layer.{la.rights === "cleared" ? ` Reuse basis: ${la.rightsBasis}` : ""} <a href={la.evidenceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Licence evidence ↗</a> · <a href={la.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Source layer ↗</a></p>
+    <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">{la.attribution} Queried live from the parish layer.{la.rights === "cleared" ? ` Reuse basis: ${la.rightsBasis}` : la.rights === "unlicensed" ? " Licence: none stated by the publisher." : ""} <a href={la.evidenceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">{la.rights === "cleared" ? "Licence evidence ↗" : "Publisher's service ↗"}</a> · <a href={la.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Source layer ↗</a></p>
   </section>;
 }
 
@@ -1127,7 +1130,7 @@ function PropertyFacts({ part, summary, detail, loading, error, fill }: { part: 
     <section className={panel}>
       <h4 className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-cyan-200"><MapPinned aria-hidden="true" className="h-3.5 w-3.5" />{parcel.state} · {parcel.county ? areaName(parcel.state, parcel.county) : "County not supplied"}</h4>
       {/* Section 8 covers zoning when the parcel feed has none. */}
-      <FactRows rows={[["Parcel ID", fact(parcel.id)], ["Site address", fact(parcel.address)], ...(detail?.addressOrigin ? [["Address source", detail.addressOrigin] as [string, string]] : detail?.addressPoints?.status === "unavailable" ? [["Address source", "The state address-point service did not respond; reopen the parcel to retry"] as [string, string]] : detail?.addressPoints?.status === "no_record" ? [["Address source", "No street address on record: neither the county parcel record nor the state address points have one (common for farmland, open space and unbuilt lots)"] as [string, string], ...(detail.addressPoints.nearest ? [["Nearest address", `${detail.addressPoints.nearest.address} · ${detail.addressPoints.nearest.meters < 15 ? "at the parcel edge" : `${Math.round(detail.addressPoints.nearest.meters * 3.28084).toLocaleString("en-US")} ft ${detail.addressPoints.nearest.direction} of the parcel`} (a neighboring property, for orientation)`] as [string, string]] : [])] : []), ...(detail?.addressPoints && detail.addressPoints.total > 1 ? [["Other addresses", `${detail.addressPoints.addresses.slice(1, 6).join(" · ")}${detail.addressPoints.total > 6 ? ` · ${detail.addressPoints.total - 6} more` : ""}`] as [string, string]] : []), landUseRow, ...(parcel.zoning ? [["Parcel zoning", parcel.zoning] as [string, string]] : []), ["Mapped area", parcel.acres == null ? "Not in this feed" : `${displayNumber(parcel.acres, 6)} acres${detail?.acresOrigin === "mapped" ? " (measured from the parcel map)" : ""}`], ...(parcel.state === "Louisiana" && !parcel.ownerType ? [] : [filled("ownerType", "Owner type", fact(parcel.ownerType))]), ...(parcel.state === "Louisiana" && !parcel.received ? [] : [["Data received", fact(parcel.received)] as [string, string]]), ["Property ID", fact(parcel.propertyId)]]} />
+      <FactRows rows={[["Parcel ID", fact(parcel.id)], ["Site address", fact(parcel.address)], ...(detail?.addressOrigin ? [["Address source", detail.addressOrigin] as [string, string]] : detail?.addressPoints?.status === "unavailable" ? [["Address source", "The state address-point service did not respond; reopen the parcel to retry"] as [string, string]] : detail?.addressPoints?.status === "no_record" ? [["Address source", "No street address on record: neither the county parcel record nor the state address points have one (common for farmland, open space and unbuilt lots)"] as [string, string], ...(detail.addressPoints.nearest ? [["Nearest address", `${detail.addressPoints.nearest.address} · ${detail.addressPoints.nearest.meters < 15 ? "at the parcel edge" : `${Math.round(detail.addressPoints.nearest.meters * 3.28084).toLocaleString("en-US")} ft ${detail.addressPoints.nearest.direction} of the parcel`} (a neighboring property, for orientation)`] as [string, string]] : [])] : []), ...(detail?.addressPoints && detail.addressPoints.total > 1 ? [["Other addresses", `${detail.addressPoints.addresses.slice(1, 6).join(" · ")}${detail.addressPoints.total > 6 ? ` · ${detail.addressPoints.total - 6} more` : ""}`] as [string, string]] : []), landUseRow, ...(parcel.zoning ? [["Parcel zoning", parcel.zoning] as [string, string]] : []), ...(summary.state === "Louisiana" && summary.categorySource && USE_SOURCE_LABELS[summary.categorySource as UseSource] ? [["Map colour based on", `${summary.useLabel ? `${summary.useLabel}: ` : ""}${USE_SOURCE_LABELS[summary.categorySource as UseSource]}`] as [string, string]] : []), ["Mapped area", parcel.acres == null ? "Not in this feed" : `${displayNumber(parcel.acres, 6)} acres${detail?.acresOrigin === "mapped" ? " (measured from the parcel map)" : ""}`], ...(parcel.state === "Louisiana" && !parcel.ownerType ? [] : [filled("ownerType", "Owner type", fact(parcel.ownerType))]), ...(parcel.state === "Louisiana" && !parcel.received ? [] : [["Data received", fact(parcel.received)] as [string, string]]), ["Property ID", fact(parcel.propertyId)]]} />
     </section>
     {detail?.louisiana && <LouisianaRecord la={detail.louisiana} />}
     {loading && <p role="status" className="text-[11px] text-cyan-200">Loading public ownership, sales and values…</p>}
@@ -1182,7 +1185,7 @@ function SiteReport({ inspection, report, loading, error, visible, selectedId, o
   useEffect(() => { if (selectedId) setOpen("findings"); }, [selectedId]);
   const site = report?.site, parish = site?.parish ?? null, fips = parish?.fips ?? null;
   const louisiana = site ? site.state === "Louisiana" : null;
-  const cleared = fips ? LA_CLEARED_PARISHES.find((source) => source.fips === fips) : null;
+  const cleared = fips ? LA_LIVE_PARISHES.find((source) => source.fips === fips) : null;
   const marketData = market?.key === inspection.key ? market.data : null;
   const distress = report?.groups.find((group) => group.id === "la-distress") ?? null;
   const toggle = (id: string) => setOpen((current) => current === id ? null : id);
@@ -1198,7 +1201,7 @@ function SiteReport({ inspection, report, loading, error, visible, selectedId, o
         <dt className="text-slate-400">Study area</dt><dd>{inspection.polygon ? `Your drawn area${site ? ` · ${(site.areaSquareMeters / 1e6).toLocaleString(undefined, { maximumFractionDigits: 3 })} km²` : ""}` : `${inspection.radiusMeters.toLocaleString("en-US")} m radius (${Math.round(inspection.radiusMeters * 3.28084).toLocaleString("en-US")} ft)`}</dd>
       </dl>
       {!inspection.polygon && onRadius && <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Research radius"><span className="mr-1 text-[10px] text-slate-400">Radius</span>{SITE_RADII.map((radius) => <button key={radius} type="button" aria-pressed={inspection.radiusMeters === radius} onClick={() => onRadius(radius)} className={`rounded-md px-2 py-0.5 text-[10px] ${inspection.radiusMeters === radius ? "bg-cyan-400 font-semibold text-slate-950" : "border border-white/15 text-slate-200 hover:bg-white/10"}`}>{radius >= 1000 ? `${radius / 1000} km` : `${radius} m`}</button>)}</div>}
-      {cleared && <p className="mt-2 text-[10px] leading-relaxed text-emerald-200">{parish!.name} Parish publishes cleared parcel records: zoom in past level 14 and click a parcel for its parcel report.</p>}
+      {cleared && <p className="mt-2 text-[10px] leading-relaxed text-emerald-200">{parish!.name} Parish parcel records are connected: zoom in past level 14 and click a parcel for its parcel report.</p>}
       {louisiana === false && <p className="mt-2 text-[10px] leading-relaxed text-slate-400">Outside Louisiana: national sources only. Colorado parcel-specific sources need a parcel selection.</p>}
     </section>
     {fips && <LaCoverageCard fips={fips} />}

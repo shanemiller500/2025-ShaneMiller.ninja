@@ -6,7 +6,7 @@ import { parcelDisciplineSummary } from "./parcel-analysis";
 import type { ParcelInspectionReport } from "./parcel-inspection";
 import { COMPOSITE_COUNTIES, COMPOSITE_COVERAGE } from "./colorado-coverage";
 import { restrictedPublishersFor } from "./source-rights-guard";
-import { LA_COVERAGE_LABELS, laSourceCleared, parishByName, parishCoverage } from "./louisiana-parishes";
+import { LA_COVERAGE_LABELS, laSourceLive, parishByName, parishCoverage } from "./louisiana-parishes";
 
 export type SectionId = "overview" | "ownership" | "sales" | "listings" | "comparables" | "market" | "engineering" | "feasibility" | "safety";
 export type InspectionSection = { id: SectionId; title: string; summary: string; sources: SourceId[]; lazy: boolean };
@@ -152,7 +152,7 @@ function louisianaCoverage(parishName: string): CoverageRow[] {
     const yes = (field: unknown, label: string): [CoverageLevel, string] => field ? ["yes", `${label} (${by})`] : ["no", `Not in the ${source.parish} Parish layer`];
     rows.push(
       ["address", ...yes(m.address?.length, "Site address")],
-      ["owner", ...(laSourceCleared(source) ? yes(m.owner?.length, "Owner of record") : ["no", "Not shown: the publisher has not cleared reuse"] as [CoverageLevel, string])],
+      ["owner", ...(laSourceLive(source) ? yes(m.owner?.length, "Owner of record") : ["no", "Not shown: the publisher has not cleared reuse"] as [CoverageLevel, string])],
       ["value", ...(m.market || m.assessed ? yes(true, m.market ? "Fair market, assessed, land and improvement value" : "Assessed value") : ["no", `No value in the ${source.parish} Parish layer`] as [CoverageLevel, string])],
       ["salePrice", ...(m.salePrice ? ["partial", `Last recorded price with the parish's qualified flag (${by})`] : m.saleYear ? ["partial", `Sale year only, no price (${by})`] : ["no", "Not published in this parish layer (Louisiana parishes do not publish sale prices uniformly)"]) as [CoverageLevel, string]],
       ["buildings", "partial", "Footprints only (FEMA USA Structures); assessor building facts are not in this parish layer"],
