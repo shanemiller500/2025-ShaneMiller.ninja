@@ -1,0 +1,69 @@
+{
+  "verifiedAt": "2026-11-30T00:23:50.085Z",
+  "recordCount": 13,
+  "uniqueParcels": 7,
+  "matchedObservations": 13,
+  "confirmedUpcoming": 0,
+  "matches": [
+    {
+      "parcelId": "120528430007",
+      "key": "co:831761",
+      "address": "1624 ADKINSON AVE, LONGMONT",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-30T00:23:38.035Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "146329305027",
+      "key": "co:814838",
+      "address": "1850 FOLSOM ST 402, BOULDER",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-30T00:23:41.827Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "146309006005",
+      "key": "co:718102",
+      "address": "4876 VALKYRIE DR, UNINCORPORATED",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-30T00:23:43.334Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "131919001031",
+      "key": "co:730302",
+      "address": "152 HIGH, JAMESTOWN",
+      "recordCount": 2,
+      "geometryCheckedAt": "2026-11-30T00:23:44.774Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "146528324002",
+      "key": "co:765144",
+      "address": "2544 COWLEY DR, LAFAYETTE",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-30T00:23:46.166Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "119702000029",
+      "key": "co:714882",
+      "address": "8451 PEAK TO PEAK HWY 7, UNINCORPORATED",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-30T00:23:48.554Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "146312231004",
+      "key": "co:851111",
+      "address": "5154 BUCKINGHAM RD, UNINCORPORATED",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-30T00:23:49.931Z",
+      "detailStatus": "HTTP 200"
+    }
+  ],
+  "warnings": [
+    "Limited reviewed corpus: 6 court proceedings and 2 historical events, not a complete Boulder feed. Refresh checks source settings and parcel matches; it does not verify current case status.",
+    "Limited Weld corpus: 5 published court proceedings; 3 notice-supplied APNs and 2 independently reviewed legal-description crosswalks. No live auction/status feed. Records without exact geometry remain list-only; deadlines are not auctions."
+  ]
+}

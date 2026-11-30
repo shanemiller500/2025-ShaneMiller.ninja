@@ -1,0 +1,98 @@
+{
+  "checkedAt": "2026-11-29T23:17:07.551Z",
+  "counts": {
+    "records": 8,
+    "parcels": 7,
+    "boundaries": 7,
+    "confirmed": 0
+  },
+  "endpointMs": [
+    210.64,
+    10.88,
+    10.31,
+    11.86
+  ],
+  "responseBytes": 39768,
+  "realFilters": {
+    "boulderCity": 1,
+    "longmontCity": 1,
+    "condo402": 1,
+    "historical": 2,
+    "upcoming7Days": 0,
+    "publishedBid": 0
+  },
+  "parcelContext": [
+    {
+      "caseId": "26CV31012",
+      "parcelId": "120528430007",
+      "city": "LONGMONT",
+      "type": "other",
+      "value": 528900,
+      "basis": "County actual value",
+      "sourceReceived": "4/23/2026"
+    },
+    {
+      "caseId": "2026CV31040",
+      "parcelId": "146329305027",
+      "city": "BOULDER",
+      "type": "other",
+      "value": 427100,
+      "basis": "County actual value",
+      "sourceReceived": "4/23/2026"
+    },
+    {
+      "caseId": "26CV31088",
+      "parcelId": "146309006005",
+      "city": "UNINCORPORATED",
+      "type": "other",
+      "value": 2900000,
+      "basis": "County actual value",
+      "sourceReceived": "4/23/2026"
+    },
+    {
+      "caseId": "2026CV31056",
+      "parcelId": "146312231004",
+      "city": "UNINCORPORATED",
+      "type": "other",
+      "value": 518000,
+      "basis": "County actual value",
+      "sourceReceived": "4/23/2026"
+    },
+    {
+      "caseId": "2026CV030866",
+      "parcelId": "146528324002",
+      "city": "LAFAYETTE",
+      "type": "other",
+      "value": 1335700,
+      "basis": "County actual value",
+      "sourceReceived": "4/23/2026"
+    },
+    {
+      "caseId": "2026CV31045",
+      "parcelId": "119702000029",
+      "city": "UNINCORPORATED",
+      "type": "other",
+      "value": 875000,
+      "basis": "County actual value",
+      "sourceReceived": "4/23/2026"
+    },
+    {
+      "caseId": "25-006",
+      "parcelId": "131919001031",
+      "city": "JAMESTOWN",
+      "type": "other",
+      "value": 5000,
+      "basis": "County actual value",
+      "sourceReceived": "4/23/2026"
+    },
+    {
+      "caseId": "17-0518",
+      "parcelId": "131919001031",
+      "city": "JAMESTOWN",
+      "type": "other",
+      "value": 5000,
+      "basis": "County actual value",
+      "sourceReceived": "4/23/2026"
+    }
+  ]
+}

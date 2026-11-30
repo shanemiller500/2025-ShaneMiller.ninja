@@ -1,0 +1,159 @@
+{
+  "checkedAt": "2026-11-30T00:11:22.062Z",
+  "servedRecords": 13,
+  "servedCounties": {
+    "Boulder": 8,
+    "Weld": 5
+  },
+  "enabledSources": [
+    "boulder-reviewed-facts",
+    "weld-reviewed-facts"
+  ],
+  "automatedSources": 0,
+  "servedMatchedObservations": 0,
+  "regionalMatches": 0,
+  "matches": [
+    {
+      "county": "Weld",
+      "parcelId": "070711462018",
+      "httpStatus": 503,
+      "matched": false,
+      "error": "No exact current parcel match. No nearby parcel was substituted."
+    },
+    {
+      "county": "Weld",
+      "parcelId": "096131404005",
+      "httpStatus": 503,
+      "matched": false,
+      "error": "No exact current parcel match. No nearby parcel was substituted."
+    },
+    {
+      "county": "Weld",
+      "parcelId": "130932315006",
+      "httpStatus": 503,
+      "matched": false,
+      "error": "No exact current parcel match. No nearby parcel was substituted."
+    },
+    {
+      "county": "Larimer",
+      "parcelId": "3029106016",
+      "httpStatus": 503,
+      "matched": false,
+      "error": "No exact current parcel match. No nearby parcel was substituted."
+    },
+    {
+      "county": "Broomfield",
+      "parcelId": "157525430009",
+      "httpStatus": 503,
+      "matched": false,
+      "error": "No exact current parcel match. No nearby parcel was substituted."
+    },
+    {
+      "county": "Broomfield",
+      "parcelId": "157524308014",
+      "httpStatus": 503,
+      "matched": false,
+      "error": "No exact current parcel match. No nearby parcel was substituted."
+    },
+    {
+      "county": "Broomfield",
+      "parcelId": "157305309075",
+      "httpStatus": 503,
+      "matched": false,
+      "error": "No exact current parcel match. No nearby parcel was substituted."
+    },
+    {
+      "county": "Gilpin",
+      "parcelId": "171108407167",
+      "httpStatus": 503,
+      "matched": false,
+      "error": "No exact current parcel match. No nearby parcel was substituted."
+    }
+  ],
+  "weld": [
+    {
+      "caseId": "26CV31293",
+      "parcelId": "070711462018",
+      "address": "494 PONY EXPRESS TRAIL, AULT",
+      "publishedOn": "2026-11-02",
+      "responseDeadline": "2026-12-02",
+      "originalLoanAmount": 398620,
+      "sourceUrl": "https://www.coloradojudicial.gov/sites/default/files/2026-11/26cv31293%20494%20PONY%20EXPRESS%20TRAIL,%20AULT,%20CO%2080610.pdf",
+      "match": "unmatched"
+    },
+    {
+      "caseId": "26CV31272",
+      "parcelId": "096131404005",
+      "address": "423 N 3RD STREET, LA SALLE",
+      "publishedOn": "2026-10-27",
+      "responseDeadline": "2026-11-25",
+      "originalLoanAmount": 525000,
+      "sourceUrl": "https://www.coloradojudicial.gov/sites/default/files/2026-10/26cv31272%20423%20N%203RD%20STREET,%20LA%20SALLE,%20CO%2080645.pdf",
+      "match": "unmatched"
+    },
+    {
+      "caseId": "26CV31271",
+      "parcelId": "130932315006",
+      "address": "905 LONGVIEW DR, FORT LUPTON",
+      "publishedOn": "2026-10-27",
+      "responseDeadline": "2026-11-25",
+      "originalLoanAmount": 417302,
+      "sourceUrl": "https://www.coloradojudicial.gov/sites/default/files/2026-10/26cv31271%20905%20LONGVIEW%20DR,%20FORT%20LUPTON,%20CO%2080621.pdf",
+      "match": "unmatched"
+    },
+    {
+      "caseId": "26CV31305",
+      "parcelId": "",
+      "address": "375 E KIPP AVE, KEENESBURG",
+      "publishedOn": "2026-11-05",
+      "responseDeadline": "2026-11-30",
+      "originalLoanAmount": 163500,
+      "sourceUrl": "https://www.coloradojudicial.gov/sites/default/files/2026-11/26cv31305%20375%20E.%20Kipp%20Ave,%20Keenesburg,%20CO%2080643.pdf",
+      "match": "unmatched"
+    },
+    {
+      "caseId": "26CV31260",
+      "parcelId": "",
+      "address": "215 10TH ST, GREELEY",
+      "publishedOn": "2026-10-26",
+      "responseDeadline": "2026-11-19",
+      "originalLoanAmount": 184167,
+      "sourceUrl": "https://www.coloradojudicial.gov/sites/default/files/2026-10/26cv31260%20%20215%2010th%20St,%20Greeley,%20CO%2080631.pdf",
+      "match": "unmatched"
+    }
+  ],
+  "health": [
+    {
+      "sourceId": "boulder-reviewed-facts",
+      "mode": "reviewed",
+      "state": "ok",
+      "checkedAt": "2026-11-30T00:10:29.831Z",
+      "succeededAt": "2026-11-30T00:10:29.831Z",
+      "nextCheckAt": "2026-11-30T00:11:29.831Z",
+      "message": "Reviewed records reloaded; current proceedings were not reverified."
+    },
+    {
+      "sourceId": "weld-reviewed-facts",
+      "mode": "reviewed",
+      "state": "ok",
+      "checkedAt": "2026-11-30T00:11:01.343Z",
+      "succeededAt": "2026-11-30T00:11:01.343Z",
+      "nextCheckAt": "2026-11-30T00:12:01.343Z",
+      "message": "Reviewed records reloaded; current proceedings were not reverified."
+    }
+  ],
+  "warnings": [
+    "Boulder parcel 120528430007: current geometry lookup unavailable; record retained without a map point.",
+    "Boulder parcel 146329305027: current geometry lookup unavailable; record retained without a map point.",
+    "Boulder parcel 146309006005: current geometry lookup unavailable; record retained without a map point.",
+    "Boulder parcel 146312231004: current geometry lookup unavailable; record retained without a map point.",
+    "Boulder parcel 146528324002: current geometry lookup unavailable; record retained without a map point.",
+    "Boulder parcel 119702000029: current geometry lookup unavailable; record retained without a map point.",
+    "Boulder parcel 131919001031: current geometry lookup unavailable; record retained without a map point.",
+    "Limited reviewed corpus: 6 court proceedings and 2 historical events, not a complete Boulder feed. Refresh checks source settings and parcel matches; it does not verify current case status.",
+    "Weld parcel 096131404005: current geometry lookup unavailable; record retained without a map point.",
+    "Weld parcel 070711462018: current geometry lookup unavailable; record retained without a map point.",
+    "Weld parcel 130932315006: current geometry lookup unavailable; record retained without a map point.",
+    "Limited Weld corpus: 5 published court proceedings; 3 notice-supplied APNs and 2 unresolved parcel references. No live auction/status feed. Records without exact geometry remain list-only; deadlines are not auctions."
+  ]
+}

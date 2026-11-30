@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { BadgeDollarSign, Building2, Calculator, CalendarDays, ChevronDown, Database, Download, FileText, Hammer, House, Landmark, MapPinned, Receipt, RotateCcw, Scale, ShieldAlert, Sparkles, Sprout, UserRound, Waves, X, type LucideIcon } from "lucide-react";
 import type { ParcelRecord } from "./parcel-sources";
+import type { DistressController } from "./use-distress";
+import type { DistressProjection } from "./distress";
+import { DistressParcelEvidence } from "./DistressPanel";
 import type { ParcelFinding, ParcelGeometry, ParcelInspectionReport } from "./parcel-inspection";
 import { ParcelFindings } from "./ParcelFindings";
 import { RoadSegmentDetails } from "./RoadSegmentDetails";
@@ -47,7 +50,8 @@ type WellSelection = { kind: "well"; point: [number, number]; properties: WellIn
 type OverlaySelection = { kind: "overlay"; results: { id: string; label: string; url: string; status: string; features: Record<string, unknown>[] }[] };
 type SoilComponent = { name: string; percentage: number | null; hydric: string; drainage: string; classification: string; slopePercent: number | null };
 
-export function MapInspection({ inspection, loading, components, error, propertyDetail, propertyLoading, propertyError, parcelInspection, parcelGeometry, parcelInspectionLoading, parcelInspectionError, visibleFindingGroups, selectedFindingId, onToggleFindingGroup, onSetFindingGroupsVisible, onSelectFinding, onClose, onInspectOther, onComparablesMap }: {
+export function MapInspection({ inspection, loading, components, error, propertyDetail, propertyLoading, propertyError, parcelInspection, parcelGeometry, parcelInspectionLoading, parcelInspectionError, visibleFindingGroups, selectedFindingId, onToggleFindingGroup, onSetFindingGroupsVisible, onSelectFinding, onClose, onInspectOther, onComparablesMap, distressRows = [], onOpenDistress, distressController }: {
+  distressController?: DistressController; distressRows?: DistressProjection[]; onOpenDistress?: () => void;
   inspection: SoilSelection | ParcelSelection | CrashSelection | FacilitySelection | WellSelection | OverlaySelection | null; loading: boolean; components: SoilComponent[] | null; error: string;
   propertyDetail: ParcelDetail | null; propertyLoading: boolean; propertyError: string;
   parcelInspection: ParcelInspectionReport | null; parcelGeometry: ParcelGeometry | null; parcelInspectionLoading: boolean; parcelInspectionError: string;
@@ -104,6 +108,7 @@ export function MapInspection({ inspection, loading, components, error, property
     </div>}
     {inspection?.kind === "parcel" && <div className="mt-2 space-y-2">
       <ParcelHeadlineCard detail={propertyDetail} loading={propertyLoading} error={propertyError} />
+      {onOpenDistress && <details className="li-distress-parcel-wrap"><summary>Property notices and auction evidence ({distressRows.filter((r) => r.record.propertyId === inspection.properties.propertyId).length} dated records)</summary><DistressParcelEvidence controller={distressController} rows={distressRows} propertyId={inspection.properties.propertyId} onOpen={onOpenDistress} /></details>}
       <InspectionPanel id="overview" open={activeSection === "overview"} onToggle={toggleSection} status={coverage.length ? `${coverage.filter((row) => row.level !== "no").length} of ${coverage.length} record types published here` : undefined}>{() => <>
         <PropertyFacts part="overview" summary={inspection.properties} detail={propertyDetail} loading={propertyLoading} error={propertyError} fill={parcelFill} />
        

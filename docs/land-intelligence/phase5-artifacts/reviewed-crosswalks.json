@@ -1,0 +1,137 @@
+{
+  "checkedAt": "2026-11-30T00:18:40.118Z",
+  "rows": [
+    {
+      "key": "co:2832745",
+      "httpStatus": 200,
+      "propertyId": "co:WELD:130526106002",
+      "parcelId": "130526106002",
+      "address": "375 KIPP AVE KEENESBURG, KEENESBURG",
+      "legal": "KEE GS-2 L2 GINGERICH SUB",
+      "subdivision": "GINGERICH SUB",
+      "lot": "2",
+      "block": "NONE",
+      "account": "R0091688"
+    },
+    {
+      "key": "co:2721064",
+      "httpStatus": 200,
+      "propertyId": "co:WELD:096105419008",
+      "parcelId": "096105419008",
+      "address": "215 10TH ST GREELEY, GREELEY",
+      "legal": "GR W2W2SE4 BLK127",
+      "subdivision": "GREELEY CITY",
+      "lot": "NONE",
+      "block": "127",
+      "account": "R2846886"
+    },
+    {
+      "key": "co:2852631",
+      "httpStatus": 200,
+      "propertyId": "co:WELD:070711462018",
+      "parcelId": "070711462018",
+      "address": "494 PONY EXPRESS TRL AULT, AULT",
+      "legal": "Lot 18 Block 3 CONESTOGA 1ST FG 6TH RPLT",
+      "subdivision": "CONESTOGA 1ST FG 6TH RPLT",
+      "lot": "18",
+      "block": "3",
+      "account": "R8971773"
+    },
+    {
+      "key": "co:2764441",
+      "httpStatus": 200,
+      "propertyId": "co:WELD:096131404005",
+      "parcelId": "096131404005",
+      "address": "423 3RD ST LA SALLE, LA SALLE",
+      "legal": "LAS 2MC-3 L3 MC CUTCHEONS 2ND ADD REPLAT PT BLK14",
+      "subdivision": "MC CUTCHEONS 2ND ADD RPLT B14",
+      "lot": "3",
+      "block": "NONE",
+      "account": "R4050986"
+    },
+    {
+      "key": "co:2834460",
+      "httpStatus": 200,
+      "propertyId": "co:WELD:130932315006",
+      "parcelId": "130932315006",
+      "address": "905 LONGVIEW DR FORT LUPTON, FORT LUPTON",
+      "legal": "FTL 3LN1-2 E40' L2 & W40' L3 BLK1 LANCASTER NORTH ADD 3RD FILING",
+      "subdivision": "LANCASTER NORTH ADD",
+      "lot": "NONE",
+      "block": "1",
+      "account": "R5324686"
+    },
+    {
+      "key": "co:2145541",
+      "httpStatus": 200,
+      "propertyId": "co:LARIMER:3029106016",
+      "parcelId": "3029106016",
+      "address": "",
+      "legal": "",
+      "subdivision": "",
+      "lot": "",
+      "block": "",
+      "account": "0321583"
+    },
+    {
+      "key": "co:1683588",
+      "httpStatus": 200,
+      "propertyId": "co:GILPIN:171108407167",
+      "parcelId": "171108407167",
+      "address": "133 WALLENS PL, BLACK HAWK",
+      "legal": "S: 8 T: 2S R: 72W Subd: WALLENS Lot: 004A AKA:A TRACT OF LAND CREATED BY BLE 94-6 DESC 575/466 & IMPS FORMERLY KNOWN AS LOTS 4 & 11",
+      "subdivision": "WALLENS",
+      "lot": "4A",
+      "block": "",
+      "account": "R005353"
+    },
+    {
+      "key": "co:869226",
+      "httpStatus": 200,
+      "propertyId": "co:BROOMFIELD:157525430009",
+      "parcelId": "157525430009",
+      "address": "927 E 10TH AVE, Broomfield",
+      "legal": "Subd: NORTHMOOR ESTATES FILING NO 1 Lot: 9 Block: 10",
+      "subdivision": "NORTHMOOR ESTATES FILING NO 1",
+      "lot": "9",
+      "block": "10",
+      "account": "R1017845"
+    },
+    {
+      "key": "co:877997",
+      "httpStatus": 200,
+      "propertyId": "co:BROOMFIELD:157524308014",
+      "parcelId": "157524308014",
+      "address": "313 FAIRPLAY AVE, Broomfield",
+      "legal": "Subd: COUNTRY ESTATES FILING NO 1 Lot: 14 Block: 8 LESS WLY 2 FT",
+      "subdivision": "COUNTRY ESTATES FILING NO 1",
+      "lot": "14",
+      "block": "8",
+      "account": "R1081778"
+    },
+    {
+      "key": "co:869501",
+      "httpStatus": 200,
+      "propertyId": "co:BROOMFIELD:157305309075",
+      "parcelId": "157305309075",
+      "address": "3453 PRINCETON PL, Broomfield",
+      "legal": "Subd: ANTHEM FILING NO 21 Lot: 145",
+      "subdivision": "ANTHEM FILING NO 21",
+      "lot": "145",
+      "block": "",
+      "account": "R8868495"
+    },
+    {
+      "key": "co:860077",
+      "httpStatus": 200,
+      "propertyId": "co:BROOMFIELD:157528207101",
+      "parcelId": "157528207101",
+      "address": "13456 VIA VARRA UNIT 320, Broomfield",
+      "legal": "Subd: VANTAGE POINTE LOFTS Unit: 320 DESC: COMMON ALLOCATION 0.5252%",
+      "subdivision": "VANTAGE POINTE LOFTS",
+      "lot": "",
+      "block": "",
+      "account": "R8866507"
+    }
+  ]
+}

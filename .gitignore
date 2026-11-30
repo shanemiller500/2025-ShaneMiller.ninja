@@ -17,6 +17,8 @@
 /data/land-intelligence/boulder/
 # Restricted El Paso County assessor data: local development only (never commit).
 /data/land-intelligence/elpaso/
+# Source-cleared distress snapshots are local/server data, never public or committed by default.
+/data/land-intelligence/distress/
 /app/land-intelligence/docs/*.csv
 
 # misc

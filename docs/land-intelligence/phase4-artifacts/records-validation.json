@@ -1,0 +1,68 @@
+{
+  "verifiedAt": "2026-11-29T23:33:48.776Z",
+  "recordCount": 8,
+  "uniqueParcels": 7,
+  "matchedObservations": 8,
+  "confirmedUpcoming": 0,
+  "matches": [
+    {
+      "parcelId": "120528430007",
+      "key": "co:831761",
+      "address": "1624 ADKINSON AVE, LONGMONT",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-29T23:33:27.141Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "146329305027",
+      "key": "co:814838",
+      "address": "1850 FOLSOM ST 402, BOULDER",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-29T23:33:31.340Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "146309006005",
+      "key": "co:718102",
+      "address": "4876 VALKYRIE DR, UNINCORPORATED",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-29T23:33:36.969Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "131919001031",
+      "key": "co:730302",
+      "address": "152 HIGH, JAMESTOWN",
+      "recordCount": 2,
+      "geometryCheckedAt": "2026-11-29T23:33:42.117Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "146528324002",
+      "key": "co:765144",
+      "address": "2544 COWLEY DR, LAFAYETTE",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-29T23:33:45.542Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "119702000029",
+      "key": "co:714882",
+      "address": "8451 PEAK TO PEAK HWY 7, UNINCORPORATED",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-29T23:33:46.973Z",
+      "detailStatus": "HTTP 200"
+    },
+    {
+      "parcelId": "146312231004",
+      "key": "co:851111",
+      "address": "5154 BUCKINGHAM RD, UNINCORPORATED",
+      "recordCount": 1,
+      "geometryCheckedAt": "2026-11-29T23:33:48.659Z",
+      "detailStatus": "HTTP 200"
+    }
+  ],
+  "warnings": [
+    "Limited reviewed corpus: 6 court proceedings and 2 historical events, not a complete Boulder feed. Refresh checks source settings and parcel matches; it does not verify current case status."
+  ]
+}

@@ -9,6 +9,7 @@ import { MARKET_LAYERS, PARCEL_VALUE_LAYER, fillColorExpression, type MarketLaye
 import { PRICE_CLASSES } from "./recent-sales";
 import { UNDERGROUND_KEY } from "./underground";
 import { PERMIT_KINDS } from "./permits";
+import { DISTRESS_COLORS } from "./distress";
 
 // Later entries draw on top: point layers (crashes, facilities) stay above fills and rasters.
 export const LAND_OVERLAYS = [
@@ -42,6 +43,7 @@ export const LAND_OVERLAYS = [
   { id: "recent-sales", label: "Recent home sales", scope: "Colorado · Denver, Adams, Douglas live; elsewhere the statewide last sale", source: "Denver · Adams · Douglas open data · Colorado parcels", url: "https://opendata-geospatialdenver.hub.arcgis.com/", layer: 0, minzoom: 15, opacity: 1, type: "vector" },
   { id: "permits", label: "Building permits", scope: "Douglas and Boulder County (unincorporated), Denver · last 24 months", source: "Douglas · Denver · Boulder County open data", url: "https://www.arcgis.com/home/item.html?id=bae83f42458a494db9eaea8391f6a060", layer: 0, minzoom: 14, opacity: 1, type: "vector" },
   { id: "comps", label: "Comparable sales", scope: "Selected Boulder County parcel", source: "Boulder County Assessor", url: "https://bouldercounty.gov/property-and-land/assessor/data-download/", layer: 0, minzoom: 0, opacity: 1, type: "vector" },
+  { id: "distress", label: "Distressed Property", scope: "Colorado · permitted publications and reviewed imports", source: "Source details in property research", url: "https://bouldercounty.gov/property-and-land/public-trustee/foreclosure/", layer: 0, minzoom: 4, opacity: 1, type: "vector" },
 ] as const;
 const isMarket = (id: string): id is MarketLayerId => id in MARKET_LAYERS;
 const money = (value: unknown) => typeof value === "number" ? `$${Math.round(value).toLocaleString()}` : "no estimate";
@@ -49,8 +51,8 @@ const money = (value: unknown) => typeof value === "number" ? `$${Math.round(val
 export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer => ({
   id: `land-${item.id}`, label: item.label, group: "Land context", description: item.scope,
   citation: { label: item.source, href: item.url },
-  clickable: item.id === "soils" ? ["land-soils-fill"] : item.id === "parcels" ? ["land-parcels-fill"] : item.id === "crashes" ? ["land-crashes-points"] : item.id === "facilities" ? ["land-facilities-points"] : item.id === "comps" ? ["land-comps-points"] : item.id === "recent-sales" ? ["land-recent-sales-points"] : item.id === "permits" ? ["land-permits-points"] : item.id === "underground" ? ["land-underground-points", "land-underground-openings", "land-underground-undermined"] : item.id === "parcel-value" ? ["land-parcel-value-fill"] : isMarket(item.id) ? [`land-${item.id}-fill`] : undefined,
-  hoverLabel: item.id === "underground" ? (feature) => {
+  clickable: item.id === "distress" ? ["land-distress-points", "land-distress-clusters", "land-distress-parcels"] : item.id === "soils" ? ["land-soils-fill"] : item.id === "parcels" ? ["land-parcels-fill"] : item.id === "crashes" ? ["land-crashes-points"] : item.id === "facilities" ? ["land-facilities-points"] : item.id === "comps" ? ["land-comps-points"] : item.id === "recent-sales" ? ["land-recent-sales-points"] : item.id === "permits" ? ["land-permits-points"] : item.id === "underground" ? ["land-underground-points", "land-underground-openings", "land-underground-undermined"] : item.id === "parcel-value" ? ["land-parcel-value-fill"] : isMarket(item.id) ? [`land-${item.id}-fill`] : undefined,
+  hoverLabel: item.id === "distress" ? (feature) => `${feature.properties?.point_count ? `${feature.properties.point_count} parcels / ${feature.properties.recordCount} records - click to zoom` : feature.properties?.address || "Published property notice"} - ${feature.properties?.state || "current status unverified"}${feature.properties?.approximate ? " - approximate location" : ""}` : item.id === "underground" ? (feature) => {
     const p = feature.properties ?? {};
     return p.layer === "undermined" ? `${p.label} · mapped workings + 100 ft (DRMS)${p.depth ? ` · depth ${p.depth}` : ""}` : p.layer === "opening" ? `${p.label} (CGS inventory, forest land)` : `${p.label}${p.topo ? ` · ${p.topo}` : ""} (USGS topo symbol)`;
   } : item.id === "permits" ? (feature) => {
@@ -149,6 +151,20 @@ export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer =>
       // CGS openings: a ring whose weight rises with the hazard rating (0 none … 3 extreme).
       map.addLayer({ id: "land-underground-openings", type: "circle", source: sourceId, minzoom: 11, filter: isLayer("opening"), paint: { "circle-radius": ["+", 4, ["*", 1.2, ["max", 0, ["get", "hazard"]]]], "circle-color": UNDERGROUND_KEY.opening.color, "circle-stroke-color": ["step", ["get", "hazard"], "#ffffff", 2, "#ef4444"], "circle-stroke-width": ["step", ["get", "hazard"], 1.2, 2, 2.4] } });
       return ["land-underground-undermined", "land-underground-undermined-glow", "land-underground-undermined-edge", "land-underground-areas", "land-underground-glow", "land-underground-points", "land-underground-openings"];
+    }
+    if (item.id === "distress") {
+      map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterRadius: 48, clusterMaxZoom: 14,
+        clusterProperties: { recordCount: ["+", ["get", "recordCount"]] } });
+      map.addSource("land-distress-parcels-source", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      const colors = ["match", ["get", "kind"], "foreclosure", DISTRESS_COLORS.foreclosure, ...Object.entries(DISTRESS_COLORS).filter(([kind]) => kind !== "foreclosure").flat(), "#94a3b8"] as ExpressionSpecification;
+      map.addLayer({ id: "land-distress-parcels", type: "fill", source: "land-distress-parcels-source", minzoom: 13, paint: { "fill-color": colors, "fill-opacity": ["case", ["boolean", ["get", "selected"], false], 0.23, 0.07] } });
+      map.addLayer({ id: "land-distress-edges", type: "line", source: "land-distress-parcels-source", minzoom: 13, filter: ["!=", ["get", "approximate"], true], paint: { "line-color": colors, "line-width": ["case", ["boolean", ["get", "selected"], false], 4, 1.8], "line-opacity": 0.9 } });
+      map.addLayer({ id: "land-distress-edges-review", type: "line", source: "land-distress-parcels-source", minzoom: 13, filter: ["==", ["get", "approximate"], true], paint: { "line-color": colors, "line-width": ["case", ["boolean", ["get", "selected"], false], 4, 1.8], "line-opacity": 0.9, "line-dasharray": [3, 2] } });
+      map.addLayer({ id: "land-distress-clusters", type: "circle", source: sourceId, minzoom: 4, filter: ["has", "point_count"], paint: { "circle-color": "#155e75", "circle-stroke-color": "#a5f3fc", "circle-stroke-width": 2, "circle-radius": ["step", ["get", "point_count"], 18, 10, 23, 100, 29] } });
+      map.addLayer({ id: "land-distress-cluster-count", type: "symbol", source: sourceId, minzoom: 4, filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12 }, paint: { "text-color": "#ffffff" } });
+      map.addLayer({ id: "land-distress-points", type: "circle", source: sourceId, minzoom: 4, filter: ["!", ["has", "point_count"]], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 6, 13, 10, 17, 12], "circle-color": colors, "circle-stroke-color": ["case", ["boolean", ["get", "selected"], false], "#ffffff", "#0f172a"], "circle-stroke-width": ["case", ["boolean", ["get", "selected"], false], 4, 2], "circle-opacity": ["match", ["get", "state"], "confirmed", 1, "historical", 0.65, 0.9] } });
+      map.addLayer({ id: "land-distress-labels", type: "symbol", source: sourceId, minzoom: 12, filter: ["!", ["has", "point_count"]], layout: { "text-field": ["get", "markerLabel"], "text-size": 9, "text-allow-overlap": true }, paint: { "text-color": "#0f172a" } });
+      return ["land-distress-parcels", "land-distress-edges", "land-distress-edges-review", "land-distress-clusters", "land-distress-cluster-count", "land-distress-points", "land-distress-labels"];
     }
     if (item.id === "recent-sales") {
       map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: "City and County of Denver (CC BY 3.0) · Adams and Douglas counties (CC BY 4.0) · Colorado OIT parcels" });

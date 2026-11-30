@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-11-29T23:38:35.091Z",
+  "tests": 269,
+  "pass": 269,
+  "fail": 0,
+  "typeScript": "passed",
+  "browser": "blocked",
+  "performance": [
+    "ℹ 1000 records: median 7.83 ms; p95 23.56 ms (CPU helpers only; not browser frame timing)",
+    "ℹ Monitoring merge + projection + filter (1000): 17.10 ms; CPU only"
+  ]
+}

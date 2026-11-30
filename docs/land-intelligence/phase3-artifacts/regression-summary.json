@@ -1,0 +1,13 @@
+{
+  "checkedAt": "2026-11-29T23:22:46.178Z",
+  "exitCode": 0,
+  "tests": 257,
+  "passed": 257,
+  "failed": 0,
+  "helperPerformance": {
+    "records": 1000,
+    "medianMs": 11.35,
+    "p95Ms": 24.44,
+    "scope": "CPU helpers; not browser frame timing"
+  }
+}
