@@ -1,0 +1,285 @@
+{
+  "checkedAt": "2026-11-30T00:52:35.081Z",
+  "records": 16,
+  "mappedObservations": 15,
+  "distinctMappedParcels": 14,
+  "unmatchedProceedings": 1,
+  "confirmedUpcoming": 0,
+  "historical": 2,
+  "unverified": 14,
+  "countyCounts": {
+    "Boulder": 8,
+    "Weld": 5,
+    "Dolores": 2,
+    "Montezuma": 1,
+    "Yuma": 0
+  },
+  "enabledSources": [
+    "boulder-reviewed-facts",
+    "weld-reviewed-facts",
+    "dolores-reviewed-facts",
+    "montezuma-reviewed-facts"
+  ],
+  "automatedSources": 0,
+  "endpointTimings": [
+    {
+      "ms": 60.66,
+      "bytes": 65697
+    },
+    {
+      "ms": 112.1,
+      "bytes": 65697
+    },
+    {
+      "ms": 10.67,
+      "bytes": 65697
+    },
+    {
+      "ms": 10.95,
+      "bytes": 65697
+    }
+  ],
+  "matches": [
+    {
+      "county": "Boulder",
+      "parcelId": "120528430007",
+      "parcelKey": "co:831761",
+      "address": "1624 ADKINSON AVE, LONGMONT",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:52:39.366Z",
+      "ms": 4284.4
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "146329305027",
+      "parcelKey": "co:814838",
+      "address": "1850 FOLSOM ST 402, BOULDER",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:52:44.610Z",
+      "ms": 4535.01
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "146309006005",
+      "parcelKey": "co:718102",
+      "address": "4876 VALKYRIE DR, UNINCORPORATED",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:52:49.989Z",
+      "ms": 5138.33
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "146312231004",
+      "parcelKey": "co:851111",
+      "address": "5154 BUCKINGHAM RD, UNINCORPORATED",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:52:56.133Z",
+      "ms": 5741.52
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "146528324002",
+      "parcelKey": "co:765144",
+      "address": "2544 COWLEY DR, LAFAYETTE",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:52:57.601Z",
+      "ms": 1357.04
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "119702000029",
+      "parcelKey": "co:714882",
+      "address": "8451 PEAK TO PEAK HWY 7, UNINCORPORATED",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:53:00.020Z",
+      "ms": 2310.23
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "131919001031",
+      "parcelKey": "co:730302",
+      "address": "152 HIGH, JAMESTOWN",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:53:02.302Z",
+      "ms": 1825.86
+    },
+    {
+      "county": "Weld",
+      "parcelId": "070711462018",
+      "parcelKey": "co:2852631",
+      "address": "494 PONY EXPRESS TRL AULT, AULT",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:53:04.450Z",
+      "ms": 1662.18
+    },
+    {
+      "county": "Weld",
+      "parcelId": "096131404005",
+      "parcelKey": "co:2764441",
+      "address": "423 3RD ST LA SALLE, LA SALLE",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:53:05.411Z",
+      "ms": 869.42
+    },
+    {
+      "county": "Weld",
+      "parcelId": "130932315006",
+      "parcelKey": "co:2834460",
+      "address": "905 LONGVIEW DR FORT LUPTON, FORT LUPTON",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:53:06.356Z",
+      "ms": 855.76
+    },
+    {
+      "county": "Weld",
+      "parcelId": "130526106002",
+      "parcelKey": "co:2832745",
+      "address": "375 KIPP AVE KEENESBURG, KEENESBURG",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:53:07.347Z",
+      "ms": 902.38
+    },
+    {
+      "county": "Weld",
+      "parcelId": "096105419008",
+      "parcelKey": "co:2721064",
+      "address": "215 10TH ST GREELEY, GREELEY",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:53:08.363Z",
+      "ms": 880.98
+    },
+    {
+      "county": "Dolores",
+      "parcelId": "480704300074",
+      "parcelKey": "co:1162987",
+      "address": "10199 ROAD C LTS 12 & 13",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:53:09.244Z",
+      "ms": 788.51
+    },
+    {
+      "county": "Montezuma",
+      "parcelId": "561125224001",
+      "parcelKey": "co:2357158",
+      "address": "1601 E EMPIRE ST, CORTEZ",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T00:53:10.076Z",
+      "ms": 745.58
+    }
+  ],
+  "ordinaryParcelViews": [
+    {
+      "state": "Colorado",
+      "bbox": "-105.264,40.018,-105.260,40.022",
+      "http": 200,
+      "coverage": "covered",
+      "count": 290,
+      "limited": false,
+      "categories": {
+        "other": 3,
+        "commercial": 96,
+        "residential": 174,
+        "public": 6,
+        "vacant": 11
+      },
+      "ms": 778.18,
+      "bytes": 210458,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "Colorado",
+      "bbox": "-105.12,40.194,-105.115,40.198",
+      "http": 200,
+      "coverage": "covered",
+      "count": 191,
+      "limited": false,
+      "categories": {
+        "residential": 189,
+        "public": 2
+      },
+      "ms": 264.06,
+      "bytes": 131895,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "Utah",
+      "bbox": "-111.891,40.759,-111.890,40.760",
+      "http": 200,
+      "coverage": "covered",
+      "count": 3,
+      "limited": false,
+      "categories": {
+        "other": 3
+      },
+      "ms": 392.98,
+      "bytes": 2031,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "Washington",
+      "bbox": "-122.336,47.609,-122.335,47.610",
+      "http": 200,
+      "coverage": "covered",
+      "count": 6,
+      "limited": false,
+      "categories": {
+        "other": 5,
+        "residential": 1
+      },
+      "ms": 318.99,
+      "bytes": 5146,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "Florida",
+      "bbox": "-80.192,25.774,-80.191,25.775",
+      "http": 200,
+      "coverage": "covered",
+      "count": 14,
+      "limited": false,
+      "categories": {
+        "commercial": 12,
+        "vacant": 2
+      },
+      "ms": 2347.48,
+      "bytes": 8975,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "North Carolina",
+      "bbox": "-78.640,35.779,-78.639,35.780",
+      "http": 200,
+      "coverage": "covered",
+      "count": 7,
+      "limited": false,
+      "categories": {
+        "other": 7
+      },
+      "ms": 294.81,
+      "bytes": 4360,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "Wisconsin",
+      "bbox": "-89.385,43.074,-89.384,43.075",
+      "http": 200,
+      "coverage": "covered",
+      "count": 1,
+      "limited": false,
+      "categories": {
+        "other": 1
+      },
+      "ms": 413.43,
+      "bytes": 823,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    }
+  ],
+  "wideQueryStatus": 422,
+  "invalidIdentityStatus": 400,
+  "warnings": [
+    "Limited reviewed corpus: 6 court proceedings and 2 historical events, not a complete Boulder feed. Refresh checks source settings and parcel matches; it does not verify current case status.",
+    "Limited Weld corpus: 5 published court proceedings; 3 notice-supplied APNs and 2 independently reviewed legal-description crosswalks. No live auction/status feed. Records without exact geometry remain list-only; deadlines are not auctions.",
+    "Limited Dolores corpus: 2 individually reviewed court proceedings. Elapsed response deadlines do not establish sale authorization or resolution. No live status feed; records without exact parcel geometry remain list-only.",
+    "Limited Montezuma corpus: 1 individually reviewed court proceedings. Elapsed response deadlines do not establish sale authorization or resolution. No live status feed; records without exact parcel geometry remain list-only."
+  ]
+}

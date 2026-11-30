@@ -18,7 +18,9 @@ export type ParcelFinding = {
   informational?: boolean;
   positionalAccuracyMeters?: number | null;
 };
+export type InspectionIssue = { code: string; message: string; retryable: boolean; httpStatus?: number; retryAfter?: string };
 export type InspectionGroup = {
+  issue?: InspectionIssue;
   id: string;
   label: string;
   source: string;
@@ -30,7 +32,7 @@ export type InspectionGroup = {
   coverage?: "confirmed" | "unknown" | "outside";
   recordLimit?: number;
 };
-export type ParcelInspectionReport = { parcelKey: string; checkedAt: string; groups: InspectionGroup[]; geometry?: ParcelGeometry; geometrySource?: string };
+export type ParcelInspectionReport = { requestedGroups?: string[]; parcelKey: string; checkedAt: string; groups: InspectionGroup[]; geometry?: ParcelGeometry; geometrySource?: string };
 
 export const PARCEL_INSPECTION_GROUPS = [
   { id: "flood", label: "Flood mapping", color: "#38bdf8" },

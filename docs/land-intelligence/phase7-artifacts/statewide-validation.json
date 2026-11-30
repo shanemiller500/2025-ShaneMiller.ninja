@@ -1,0 +1,297 @@
+{
+  "checkedAt": "2026-11-30T01:45:11.248Z",
+  "records": 18,
+  "mappedObservations": 16,
+  "distinctMappedParcels": 15,
+  "unmatchedRecords": 2,
+  "confirmedUpcoming": 0,
+  "historical": 2,
+  "unverified": 16,
+  "countyCounts": {
+    "Boulder": 8,
+    "Weld": 5,
+    "Dolores": 2,
+    "Montezuma": 1,
+    "Denver": 2,
+    "Yuma": 0
+  },
+  "enabledSources": [
+    "boulder-reviewed-facts",
+    "weld-reviewed-facts",
+    "dolores-reviewed-facts",
+    "montezuma-reviewed-facts",
+    "gsa-reviewed-facts"
+  ],
+  "automatedSources": 0,
+  "endpointTimings": [
+    {
+      "ms": 55.49,
+      "bytes": 72860
+    },
+    {
+      "ms": 14.08,
+      "bytes": 72860
+    },
+    {
+      "ms": 12.48,
+      "bytes": 72860
+    },
+    {
+      "ms": 12.63,
+      "bytes": 72860
+    }
+  ],
+  "matches": [
+    {
+      "county": "Boulder",
+      "parcelId": "120528430007",
+      "parcelKey": "co:831761",
+      "address": "1624 ADKINSON AVE, LONGMONT",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:41:53.361Z",
+      "ms": 10.93
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "146329305027",
+      "parcelKey": "co:814838",
+      "address": "1850 FOLSOM ST 402, BOULDER",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:41:53.278Z",
+      "ms": 7.89
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "146309006005",
+      "parcelKey": "co:718102",
+      "address": "4876 VALKYRIE DR, UNINCORPORATED",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:41:55.525Z",
+      "ms": 8.34
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "146312231004",
+      "parcelKey": "co:851111",
+      "address": "5154 BUCKINGHAM RD, UNINCORPORATED",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:41:55.650Z",
+      "ms": 8.02
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "146528324002",
+      "parcelKey": "co:765144",
+      "address": "2544 COWLEY DR, LAFAYETTE",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:41:57.892Z",
+      "ms": 9.96
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "119702000029",
+      "parcelKey": "co:714882",
+      "address": "8451 PEAK TO PEAK HWY 7, UNINCORPORATED",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:41:57.949Z",
+      "ms": 102.69
+    },
+    {
+      "county": "Boulder",
+      "parcelId": "131919001031",
+      "parcelKey": "co:730302",
+      "address": "152 HIGH, JAMESTOWN",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:41:59.797Z",
+      "ms": 12.46
+    },
+    {
+      "county": "Weld",
+      "parcelId": "070711462018",
+      "parcelKey": "co:2852631",
+      "address": "494 PONY EXPRESS TRL AULT, AULT",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:42:22.079Z",
+      "ms": 9.97
+    },
+    {
+      "county": "Weld",
+      "parcelId": "096131404005",
+      "parcelKey": "co:2764441",
+      "address": "423 3RD ST LA SALLE, LA SALLE",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:42:00.646Z",
+      "ms": 8.14
+    },
+    {
+      "county": "Weld",
+      "parcelId": "130932315006",
+      "parcelKey": "co:2834460",
+      "address": "905 LONGVIEW DR FORT LUPTON, FORT LUPTON",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:42:05.638Z",
+      "ms": 7.42
+    },
+    {
+      "county": "Weld",
+      "parcelId": "130526106002",
+      "parcelKey": "co:2832745",
+      "address": "375 KIPP AVE KEENESBURG, KEENESBURG",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:42:15.660Z",
+      "ms": 7.05
+    },
+    {
+      "county": "Weld",
+      "parcelId": "096105419008",
+      "parcelKey": "co:2721064",
+      "address": "215 10TH ST GREELEY, GREELEY",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:42:17.403Z",
+      "ms": 6.86
+    },
+    {
+      "county": "Dolores",
+      "parcelId": "480704300074",
+      "parcelKey": "co:1162987",
+      "address": "10199 ROAD C LTS 12 & 13",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:42:19.238Z",
+      "ms": 6.46
+    },
+    {
+      "county": "Montezuma",
+      "parcelId": "561125224001",
+      "parcelKey": "co:2357158",
+      "address": "1601 E EMPIRE ST, CORTEZ",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:42:19.982Z",
+      "ms": 8.91
+    },
+    {
+      "county": "Denver",
+      "parcelId": "0234229008000",
+      "parcelKey": "co:1152574",
+      "address": "2101 WELTON ST, DENVER",
+      "inspectorStatus": 200,
+      "matchedAt": "2026-11-30T01:42:20.709Z",
+      "ms": 7.51
+    }
+  ],
+  "ordinaryParcelViews": [
+    {
+      "state": "Colorado",
+      "bbox": "-105.264,40.018,-105.260,40.022",
+      "http": 200,
+      "coverage": "covered",
+      "count": 290,
+      "limited": false,
+      "categories": {
+        "other": 3,
+        "commercial": 96,
+        "residential": 174,
+        "public": 6,
+        "vacant": 11
+      },
+      "ms": 355.42,
+      "bytes": 210458,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "Colorado",
+      "bbox": "-105.12,40.194,-105.115,40.198",
+      "http": 200,
+      "coverage": "covered",
+      "count": 191,
+      "limited": false,
+      "categories": {
+        "residential": 189,
+        "public": 2
+      },
+      "ms": 243.46,
+      "bytes": 131895,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "Utah",
+      "bbox": "-111.891,40.759,-111.890,40.760",
+      "http": 200,
+      "coverage": "covered",
+      "count": 3,
+      "limited": false,
+      "categories": {
+        "other": 3
+      },
+      "ms": 312.21,
+      "bytes": 2031,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "Washington",
+      "bbox": "-122.336,47.609,-122.335,47.610",
+      "http": 200,
+      "coverage": "covered",
+      "count": 6,
+      "limited": false,
+      "categories": {
+        "other": 5,
+        "residential": 1
+      },
+      "ms": 291.47,
+      "bytes": 5146,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "Florida",
+      "bbox": "-80.192,25.774,-80.191,25.775",
+      "http": 200,
+      "coverage": "covered",
+      "count": 14,
+      "limited": false,
+      "categories": {
+        "commercial": 12,
+        "vacant": 2
+      },
+      "ms": 334.56,
+      "bytes": 8975,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "North Carolina",
+      "bbox": "-78.640,35.779,-78.639,35.780",
+      "http": 200,
+      "coverage": "covered",
+      "count": 7,
+      "limited": false,
+      "categories": {
+        "other": 7
+      },
+      "ms": 315.19,
+      "bytes": 4360,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    },
+    {
+      "state": "Wisconsin",
+      "bbox": "-89.385,43.074,-89.384,43.075",
+      "http": 200,
+      "coverage": "covered",
+      "count": 1,
+      "limited": false,
+      "categories": {
+        "other": 1
+      },
+      "ms": 370.32,
+      "bytes": 823,
+      "cacheControl": "public, s-maxage=600, stale-while-revalidate=1800"
+    }
+  ],
+  "wideQueryStatus": 422,
+  "invalidIdentityStatus": 400,
+  "warnings": [
+    "Limited reviewed corpus: 6 court proceedings and 2 historical events, not a complete Boulder feed. Refresh checks source settings and parcel matches; it does not verify current case status.",
+    "Limited Weld corpus: 5 published court proceedings; 3 notice-supplied APNs and 2 independently reviewed legal-description crosswalks. No live auction/status feed. Records without exact geometry remain list-only; deadlines are not auctions.",
+    "Two reviewed Dolores proceedings; one published APN and one unresolved multi-section legal description. Elapsed deadlines do not prove sale authorization or resolution. No live status feed.",
+    "One reviewed Montezuma proceeding with a legal-description crosswalk. Elapsed deadlines do not prove sale authorization or resolution. No live status feed.",
+    "Two dated GSA sale announcements; one reviewed address association, one unmatched. Current sale/ownership status, full legal extent and complete auction terms remain unverified. No live bidding or confirmed upcoming auction feed."
+  ]
+}

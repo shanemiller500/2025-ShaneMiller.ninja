@@ -1,5 +1,7 @@
 # Distressed Property Intelligence: Phase 4
 
+**Historical phase snapshot.** Current coverage, permissions, validation and release limits are consolidated in [DISTRESSED_PROPERTY_FINAL_AUDIT.md](DISTRESSED_PROPERTY_FINAL_AUDIT.md).
+
 **Historical Phase 4 report.** Subsequent user-approved county work is documented in [DISTRESSED_PROPERTY_PHASE5.md](./DISTRESSED_PROPERTY_PHASE5.md). Source restrictions and the browser blocker remain in force.
 
 Implementation and validation: November 29, 2026 (America/Denver). App: `/land-intelligence`.

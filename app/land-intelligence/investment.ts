@@ -78,9 +78,36 @@ export function residualLandValue(input: ResidualInput): ResidualResult {
 }
 
 /** Every calculator input; one object drives all three scenarios. */
-export type ScenarioInput = OwnershipInput & RentalInput & ResidualInput;
+export type ScenarioInput = OwnershipInput & RentalInput & ResidualInput & AcquisitionExtras & { priceSpreadPct?: number };
 /** A scenario as the user left it, for the printable report. */
 export type Scenario = { input: ScenarioInput; defaults: ScenarioDefaults; edited: boolean };
+
+export const ACQUISITION_ITEMS = {
+  dueDiligence: "Due diligence and legal fees", repairs: "Initial repairs", buyerLiabilities: "Buyer-paid liabilities", acquisitionReserve: "Acquisition reserve",
+} as const;
+export type AcquisitionExtras = Partial<Record<keyof typeof ACQUISITION_ITEMS, number | null>>;
+/** Unknown costs stay unknown. Loan principal and published tax liens are never inferred buyer liabilities. */
+export function acquisitionBudget(input: OwnershipInput & { closingCostPct: number } & AcquisitionExtras) {
+  const required = [input.price, input.downPct, input.closingCostPct];
+  if (required.some((v) => !Number.isFinite(v) || v < 0) || input.price <= 0 || input.downPct > 100 || input.closingCostPct > 100) return null;
+  const missing = (Object.keys(ACQUISITION_ITEMS) as (keyof typeof ACQUISITION_ITEMS)[]).filter((key) => input[key] == null);
+  const extras = Object.keys(ACQUISITION_ITEMS).map((key) => input[key as keyof AcquisitionExtras]);
+  if (extras.some((v) => v != null && (!Number.isFinite(v) || v < 0))) return null;
+  const enteredExtras = extras.reduce<number>((sum, v) => sum + (v ?? 0), 0);
+  const closingCosts = input.price * input.closingCostPct / 100, downPayment = input.price * input.downPct / 100;
+  const subtotal = input.price + closingCosts + enteredExtras, cashSubtotal = downPayment + closingCosts + enteredExtras;
+  if (![subtotal, cashSubtotal].every(Number.isFinite)) return null;
+  return { closingCosts, enteredExtras, subtotal, cashSubtotal, missing, total: missing.length ? null : subtotal, cashRequired: missing.length ? null : cashSubtotal };
+}
+
+/** A user-selected price sensitivity, not a predicted discount, offer range or return. */
+export function priceScenarios(input: OwnershipInput & RentalInput & AcquisitionExtras, spreadPct: number) {
+  if (!Number.isFinite(spreadPct) || spreadPct < 0 || spreadPct >= 100 || ![input.price, input.ratePct, input.years].every(Number.isFinite) || input.price <= 0 || input.ratePct < 0 || input.years <= 0) return [];
+  return [-1, 0, 1].map((direction) => {
+    const price = Math.round(input.price * (1 + direction * spreadPct / 100) * 100) / 100, scenario = { ...input, price };
+    return { direction, price, ownership: ownershipCost(scenario), rental: rentalAnalysis(scenario), acquisition: acquisitionBudget(scenario) };
+  }).filter((v) => !!v.acquisition && [v.ownership.monthlyTotal, v.rental.cashFlow].every(Number.isFinite));
+}
 
 /** Percent input (0–100) as a fraction, clamped to [0, 1]. */
 export function clampPct(pct: number) { return Number.isFinite(pct) ? Math.min(1, Math.max(0, pct / 100)) : 0; }
@@ -97,10 +124,10 @@ export function scenarioDefaults(detail: ParcelDetail | null, comps: CompResult 
   const county = detail?.boulder?.status === "ready" ? detail.boulder.property : null;
   const account = county?.accounts.length === 1 ? county.accounts[0] : null;
   const tractValue = market?.acs.tract?.medianValue;
-  const price = comps?.estimate ? fromRecord(comps.estimate.value, "Comparable-sales midpoint (calculated)")
-    : account?.values?.actualTotal ? fromRecord(account.values.actualTotal, "County actual value")
-    : detail?.estimatedMarketValue ? fromRecord(detail.estimatedMarketValue, detail.valueLabels.market)
-    : tractValue?.value && !tractValue.bound ? fromRecord(tractValue.value, "Tract median home value (ACS), not this parcel")
+  const price = comps?.estimate ? assume(comps.estimate.value, "Price proxy: Comparable-sales midpoint (calculated), not an asking price")
+    : account?.values?.actualTotal ? assume(account.values.actualTotal, "Price proxy: County actual value, not an asking price")
+    : detail?.estimatedMarketValue ? assume(detail.estimatedMarketValue, `Price proxy: ${detail.valueLabels.market}, not an asking price`)
+    : tractValue?.value && !tractValue.bound ? assume(tractValue.value, "Price proxy: Tract median home value (ACS), not this parcel or its asking price")
     : assume(0, "Enter a price");
   const rate = market?.rates.thirtyYear?.rate;
   const tax = propertyHistory(detail).taxes[0];

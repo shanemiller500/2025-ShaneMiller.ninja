@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 
-const artifacts = process.env.LAND_BROWSER_ARTIFACTS || "docs/land-intelligence/phase5-artifacts";
+const artifacts = process.env.LAND_BROWSER_ARTIFACTS || "docs/land-intelligence/phase7-artifacts";
 mkdirSync(artifacts,{recursive:true});
 const base = process.env.LAND_BROWSER_URL || "http://localhost:3000";
 const bundle = await (await fetch(base + "/api/land-intelligence/distress", { signal: AbortSignal.timeout(45000) })).json();

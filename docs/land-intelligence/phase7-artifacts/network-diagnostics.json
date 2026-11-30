@@ -1,0 +1,26 @@
+{
+  "checkedAt": "2026-11-30T01:40:38.895Z",
+  "results": [
+    {
+      "id": "boulder-workbook",
+      "url": "https://assets.bouldercounty.gov/wp-content/uploads/2026/10/TR-tax-lien-web.xlsx",
+      "error": "fetch failed",
+      "cause": "EACCES",
+      "classification": "Execution-environment failure; not evidence of provider unavailability"
+    },
+    {
+      "id": "jefferson-workbook",
+      "url": "https://www.jeffco.us/DocumentCenter/View/59088/2025-Delinquent-Real-Property-Taxes-Jefferson-County-Colorado-09212026",
+      "error": "fetch failed",
+      "cause": "EACCES",
+      "classification": "Execution-environment failure; not evidence of provider unavailability"
+    },
+    {
+      "id": "hud-colorado-count",
+      "url": "https://egis.hud.gov/arcgis/rest/services/gotit/REOProperties/MapServer/0/query?where=STATE_CODE%3D%27CO%27&returnCountOnly=true&f=json",
+      "error": "fetch failed",
+      "cause": "EACCES",
+      "classification": "Execution-environment failure; not evidence of provider unavailability"
+    }
+  ]
+}

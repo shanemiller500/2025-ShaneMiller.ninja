@@ -13,6 +13,9 @@ import { areaSquareMeters, lengthMeters, shapeCenter, shapeGeoJSON, validShape, 
 import { LAND_LAYERS, LAND_OVERLAYS } from "./layers";
 import { MARKET_LAYERS, PARCEL_VALUE_LAYER, type MarketLayerId } from "./market-layers";
 import { MapInspection } from "./MapInspection";
+import { lockParcelNavigation, parcelFocusBounds, parcelFocusPadding } from "./parcel-focus";
+import type { ComparableMapTarget } from "./comparable-map";
+import { mergeInspectionRetry } from "./inspection-recovery";
 import { DistressPanel } from "./DistressPanel";
 import { filterDistressTracking } from "./distress-monitor";
 import { useDistress } from "./use-distress";
@@ -34,6 +37,15 @@ const isMarketLayer = (id: string): id is MarketLayerId => id in MARKET_LAYERS;
 // Overlays with their own GeoJSON data; everything else is a raster answered by /identify.
 // Layers drawn from our own GeoJSON, plus cached tile layers with no identify service, are skipped by the point identify.
 const VECTOR_OVERLAYS = new Set<string>(["soils", "parcels", "parcel-value", "parcel-vacant", "crashes", "facilities", "comps", "recent-sales", "permits", "land-status", "underground", "wildfire-wui", "oil-gas-wells", "distress", ...MARKET_LAYER_IDS]);
+// Presentation order only; LAND_OVERLAYS retains its map rendering order.
+const FILTER_SECTIONS = [
+  { id: "property", title: "Property & opportunities", description: "Parcels, vacant land and distressed property", layers: ["parcels", "parcel-vacant", "distress"] },
+  { id: "sales", title: "Sales & construction", description: "Recent sales, comparables and building activity", layers: ["recent-sales", "comps", "permits", "market-permits"] },
+  { id: "market", title: "Market & values", description: "Property values, rents and market trends", layers: ["parcel-value", "market-value", "market-rent", "market-trend", "market-hmda", "market-dom", "market-price-cuts"] },
+  { id: "environment", title: "Environmental risks", description: "Flooding, wetlands, wildfire and facilities", layers: ["flood", "wetlands", "waterways", "wildfire-wui", "faults", "facilities"] },
+  { id: "land", title: "Land & terrain", description: "Soils, contours, ownership and underground", layers: ["soils", "contours", "land-status", "underground"] },
+  { id: "infrastructure", title: "Roads & infrastructure", description: "Highways, crash records and oil or gas wells", layers: ["roads", "crashes", "oil-gas-wells"] },
+] as const satisfies readonly { id: string; title: string; description: string; layers: readonly (typeof LAND_OVERLAYS[number]["id"])[] }[];
 const EMPTY_COLLECTION: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 type Mode = "browse" | "road" | ShapeKind;
@@ -154,6 +166,7 @@ export default function LandApp() {
   const [parcelInspection, setParcelInspection] = useState<ParcelInspectionReport | null>(null);
   const [parcelInspectionLoading, setParcelInspectionLoading] = useState(false);
   const [parcelInspectionError, setParcelInspectionError] = useState("");
+  const inspectionRetryController = useRef<AbortController | null>(null);
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
   const [parcelStatus, setParcelStatus] = useState("Zoom in to level 14 to see parcel boundaries in connected states.");
   const [crashData, setCrashData] = useState<GeoJSON.FeatureCollection>({ type: "FeatureCollection", features: [] });
@@ -170,6 +183,11 @@ export default function LandApp() {
   const [undergroundData, setUndergroundData] = useState<GeoJSON.FeatureCollection>({ type: "FeatureCollection", features: [] });
   const [undergroundStatus, setUndergroundStatus] = useState("");
   // Comparable-sale markers for the selected parcel, set by Map Inspection once its comparables are loaded.
+  const [comparablePreview, setComparablePreview] = useState<ComparableMapTarget | null>(null);
+  const [zoomNotice, setZoomNotice] = useState(false);
+  const zoomNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const focusOrigin = useRef<{ inspection: Extract<Inspection, { kind: "parcel" }>; feature: GeoJSON.Feature | null } | null>(null);
+  const frameParcelRef = useRef<() => void>(() => {});
   const [compsData, setCompsData] = useState<GeoJSON.FeatureCollection>({ type: "FeatureCollection", features: [] });
   const activeMarket = MARKET_LAYER_IDS.find((id) => visibleLayers[`land-${id}`]) ?? null;
   const [reportFocus, setReportFocus] = useState<keyof Report | null>(null);
@@ -200,23 +218,118 @@ export default function LandApp() {
     const selectedFinding = currentInspection?.groups.filter((group) => findingShown(visibleLayers, group.id)).flatMap((group) => group.findings).find((finding) => finding.id === selectedFindingId);
     return { "land-distress-source": distressMapData, "land-distress-parcels-source": distressParcelData, ...findingData, "parcel-inspection-selected-source": { type: "FeatureCollection", features: selectedFinding ? [{ type: "Feature", properties: {}, geometry: selectedFinding.geometry }] : [] } as GeoJSON.FeatureCollection, "study-shape-source": shape ? shapeGeoJSON(shape) : { type: "FeatureCollection", features: [] } as GeoJSON.FeatureCollection, "report-focus-source": focusData, "land-soils-source": soilData, "land-parcels-source": parcelData, "land-parcels-selected-source": { type: "FeatureCollection", features: selectedParcel ? [{ ...selectedParcel, geometry: currentInspection?.geometry ?? selectedParcel.geometry }] : [] } as GeoJSON.FeatureCollection, "land-crashes-source": crashData, "land-facilities-source": facilityData,
       // Only the active market overlay's source holds polygons; the others stay empty.
-      ...Object.fromEntries(MARKET_LAYER_IDS.map((id) => [`land-${id}-source`, id === activeMarket ? marketData : EMPTY_COLLECTION])), "land-comps-source": compsData, "land-recent-sales-source": recentData, "land-permits-source": permitsData, "land-underground-source": undergroundData };
-  }, [shape, soilData, parcelData, selectedParcel, crashData, facilityData, focusData, parcelInspection, selectedFindingId, visibleLayers, inspection, activeMarket, marketData, compsData, recentData, permitsData, undergroundData, distressMapData, distressParcelData]);
+      ...Object.fromEntries(MARKET_LAYER_IDS.map((id) => [`land-${id}-source`, id === activeMarket ? marketData : EMPTY_COLLECTION])), "land-comps-source": { ...compsData, features: compsData.features.map((feature) => ({ ...feature, properties: { ...feature.properties, selected: !!comparablePreview && feature.properties?.compId === comparablePreview.id } })) }, "land-recent-sales-source": recentData, "land-permits-source": permitsData, "land-underground-source": undergroundData };
+  }, [shape, soilData, parcelData, selectedParcel, crashData, facilityData, focusData, parcelInspection, selectedFindingId, visibleLayers, inspection, activeMarket, marketData, compsData, recentData, permitsData, undergroundData, distressMapData, distressParcelData, comparablePreview]);
   const onMapReady = useCallback((instance: MlMap) => setMap(instance), []);
 
   const propertyKey = inspection?.kind === "parcel" ? inspection.properties.parcelKey : null;
+  const parcelFocused = !!propertyKey;
+  const focusedSelection = useRef({ inspection, selectedParcel });
+  focusedSelection.current = { inspection, selectedParcel };
+  const notifyZoomLocked = useCallback(() => {
+    setZoomNotice(true);
+    if (zoomNoticeTimer.current) clearTimeout(zoomNoticeTimer.current);
+    zoomNoticeTimer.current = setTimeout(() => { setZoomNotice(false); zoomNoticeTimer.current = null; }, 3000);
+  }, []);
+  useEffect(() => {
+    setComparablePreview(null);
+    if (inspection?.kind === "parcel") {
+      if (!focusOrigin.current) focusOrigin.current = { inspection, feature: selectedParcel };
+    } else {
+      focusOrigin.current = null; setZoomNotice(false);
+      if (zoomNoticeTimer.current) clearTimeout(zoomNoticeTimer.current);
+    }
+  }, [propertyKey]);
+  useEffect(() => () => { if (zoomNoticeTimer.current) clearTimeout(zoomNoticeTimer.current); }, []);
+  const previewComparable = useCallback((target: ComparableMapTarget) => {
+    if (!map || !target.point || focusedSelection.current.inspection?.kind !== "parcel") return;
+    setComparablePreview(target);
+    setVisibleLayers((current) => ({ ...current, "land-comps": true }));
+    map.stop();
+    map.easeTo({ center: target.point, zoom: map.getZoom(), padding: parcelFocusPadding(window.innerWidth, window.innerHeight), duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 });
+  }, [map]);
+  const backToSelected = useCallback(() => {
+    const origin = focusOrigin.current;
+    setComparablePreview(null);
+    if (!origin) return;
+    if (focusedSelection.current.inspection?.kind === "parcel" && focusedSelection.current.inspection.properties.parcelKey === origin.inspection.properties.parcelKey) frameParcelRef.current();
+    else { setSelectedParcel(origin.feature); setInspection(origin.inspection); setShowReport(false); }
+  }, []);
+
+  useEffect(() => {
+    if (!map || !propertyKey) return;
+    const restoreNavigation = lockParcelNavigation(map);
+    const originalPadding = { ...map.getPadding() };
+    const canvasContainer = map.getContainer();
+
+    const frameParcel = () => {
+      const { inspection: selected, selectedParcel: feature } = focusedSelection.current;
+      if (selected?.kind !== "parcel") return;
+      const geometry = feature?.properties?.parcelKey === propertyKey && (feature.geometry.type === "Polygon" || feature.geometry.type === "MultiPolygon") ? feature.geometry as ParcelGeometry : null;
+      const bounds = parcelFocusBounds(geometry);
+      const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650;
+      const padding = parcelFocusPadding(window.innerWidth, window.innerHeight);
+      map.stop();
+      if (bounds) map.fitBounds(bounds, { padding, maxZoom: 18.5, bearing: 0, pitch: 0, duration });
+      else map.easeTo({ center: selected.point, zoom: 17, padding, bearing: 0, pitch: 0, duration });
+    };
+    frameParcelRef.current = frameParcel;
+    frameParcel();
+    const wheel = (event: WheelEvent) => { event.preventDefault(); notifyZoomLocked(); };
+    const doubleClick = (event: MouseEvent) => { event.preventDefault(); notifyZoomLocked(); };
+    const pinch = (event: TouchEvent) => { if (event.touches.length > 1) { event.preventDefault(); notifyZoomLocked(); } };
+    const key = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey) return; // Preserve browser accessibility shortcuts.
+      if (["+", "=", "-", "_"].includes(event.key)) { event.preventDefault(); notifyZoomLocked(); }
+      const pan = event.key === "ArrowLeft" ? [-70, 0] : event.key === "ArrowRight" ? [70, 0] : event.key === "ArrowUp" ? [0, -70] : event.key === "ArrowDown" ? [0, 70] : null;
+      if (pan) { event.preventDefault(); map.panBy(pan as [number, number], { duration: 0 }); }
+    };
+    const box = (event: MouseEvent) => { if (event.shiftKey) notifyZoomLocked(); };
+    canvasContainer.addEventListener("wheel", wheel, { passive: false });
+    canvasContainer.addEventListener("dblclick", doubleClick);
+    canvasContainer.addEventListener("touchstart", pinch, { passive: false });
+    canvasContainer.addEventListener("touchmove", pinch, { passive: false });
+    canvasContainer.addEventListener("keydown", key);
+    canvasContainer.addEventListener("mousedown", box);
+    window.addEventListener("resize", frameParcel);
+    return () => {
+      window.removeEventListener("resize", frameParcel);
+      canvasContainer.removeEventListener("wheel", wheel); canvasContainer.removeEventListener("dblclick", doubleClick);
+      canvasContainer.removeEventListener("touchstart", pinch); canvasContainer.removeEventListener("touchmove", pinch);
+      canvasContainer.removeEventListener("keydown", key); canvasContainer.removeEventListener("mousedown", box);
+      frameParcelRef.current = () => {};
+      map.stop(); map.setPadding(originalPadding); restoreNavigation();
+    };
+  }, [map, propertyKey, notifyZoomLocked]);
   useEffect(() => {
     setParcelInspection(null); setParcelInspectionError(""); setSelectedFindingId(null);
     if (!propertyKey || !selectedParcel || (selectedParcel.geometry.type !== "Polygon" && selectedParcel.geometry.type !== "MultiPolygon")) { setParcelInspectionLoading(false); return; }
     const controller = new AbortController();
     setParcelInspectionLoading(true);
     fetch("/api/land-intelligence/parcel-inspection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ parcelKey: propertyKey }), signal: controller.signal })
-      .then(async (response) => { const json = await response.json(); if (!response.ok) throw new Error(json.error || "Parcel-wide inspection failed."); return json as ParcelInspectionReport; })
+      .then(async (response) => { const json = await response.json(); if (!response.ok) throw new Error([json.error || "Parcel-wide inspection failed.", json.issue?.message].filter(Boolean).join(" ")); return json as ParcelInspectionReport; })
       .then((result) => { if (!controller.signal.aborted) setParcelInspection(result); })
       .catch((error) => { if (!controller.signal.aborted) setParcelInspectionError(error.message || "Parcel-wide inspection failed."); })
       .finally(() => { if (!controller.signal.aborted) setParcelInspectionLoading(false); });
-    return () => controller.abort();
+    return () => { controller.abort(); inspectionRetryController.current?.abort(); };
   }, [propertyKey, selectedParcel]);
+  const retryParcelInspection = useCallback(async (ids?: string[]) => {
+    if (!propertyKey || parcelInspectionLoading) return;
+    inspectionRetryController.current?.abort();
+    const controller = new AbortController(); inspectionRetryController.current = controller;
+    setParcelInspectionLoading(true); setParcelInspectionError("");
+    try {
+      const response = await fetch("/api/land-intelligence/parcel-inspection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ parcelKey: propertyKey, ...(ids?.length ? { retryGroups: ids } : {}) }), signal: controller.signal });
+      const json = await response.json();
+      if (!response.ok) throw new Error([json.error || "Source retry failed.", json.issue?.message].filter(Boolean).join(" "));
+      if (controller.signal.aborted) return;
+      const result = json as ParcelInspectionReport;
+      if (!Array.isArray(result.groups)) throw new Error("The source retry returned an invalid report.");
+      if (result.parcelKey !== propertyKey) throw new Error("The source returned a different parcel. Results were not applied.");
+      setParcelInspection((current) => current?.parcelKey === propertyKey && ids?.length ? mergeInspectionRetry(current, result, ids) : result);
+    } catch (error) { if (!controller.signal.aborted) setParcelInspectionError(error instanceof Error ? error.message : "Source retry failed."); }
+    finally { if (inspectionRetryController.current === controller && !controller.signal.aborted) setParcelInspectionLoading(false); }
+  }, [propertyKey, parcelInspectionLoading]);
   useEffect(() => {
     setPropertyDetailResult(null);
     setPropertyError("");
@@ -263,7 +376,7 @@ export default function LandApp() {
     if (!map) return;
     let controller: AbortController | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const loadParcels = () => {
+    const loadParcels = (retry = false) => {
       controller?.abort();
       if (!(visibleLayers["land-parcels"] || visibleLayers["land-parcel-value"] || visibleLayers["land-parcel-vacant"])) {
         parcelCache.current.clear();
@@ -280,8 +393,9 @@ export default function LandApp() {
       controller = current;
       setParcelStatus("Loading public parcel boundaries…");
       fetch(`/api/land-intelligence/parcel-map?bbox=${coords.map((value) => value.toFixed(6)).join(",")}`, { signal: current.signal })
-        .then(async (response) => { const json = await response.json(); if (!response.ok) throw new Error(json.error ?? "Parcel data unavailable."); return json; })
+        .then(async (response) => { const json = await response.json(); if (!response.ok) throw Object.assign(new Error(json.error ?? "Parcel data unavailable."), { retryable: response.status >= 500 }); if (json.coverage === "unavailable") throw Object.assign(new Error("The public parcel source did not respond."), { retryable: json.retryable === true }); return json; })
         .then((json) => {
+          if (current.signal.aborted) return;
           const cache = parcelCache.current;
           for (const feature of json.features as GeoJSON.Feature[]) {
             const key = String(feature.id ?? feature.properties?.parcelKey);
@@ -293,7 +407,12 @@ export default function LandApp() {
           setParcelData({ type: "FeatureCollection", features: Array.from(cache.values()) });
           setParcelStatus(json.coverage === "outside" ? "No parcel source connected here yet. CO, UT, WA, FL, NC and WI are connected." : json.coverage === "unavailable" ? "The public parcel source did not respond." : json.limited ? `${json.features.length} parcels shown · zoom in for a complete view.` : json.features.length === 0 ? `No polygon returned by ${json.sources.map((source: { state: string }) => source.state).join(", ")}; county coverage may have gaps.` : `${json.features.length} parcels from ${json.sources.map((source: { state: string }) => source.state).join(", ")} · click a boundary for details.${json.unavailable.length ? " Some sources did not respond." : ""}`);
         })
-        .catch((error) => { if (!current.signal.aborted) setParcelStatus(`${error.message} Parcels already loaded stay on the map.`); });
+        .catch((error) => {
+          if (current.signal.aborted) return;
+          const recover = !retry && (error.retryable === true || error instanceof TypeError);
+          setParcelStatus(`${error.message} Parcels already loaded stay on the map.${recover ? " Retrying once…" : ""}`);
+          if (recover) timer = setTimeout(() => loadParcels(true), 2000);
+        });
     };
     const schedule = () => { if (timer) clearTimeout(timer); timer = setTimeout(loadParcels, 220); };
     map.on("moveend", schedule);
@@ -474,6 +593,7 @@ export default function LandApp() {
   }, [inspection]);
 
   const selectDistress = useCallback(async (record: DistressRecord) => {
+    if (focusedSelection.current.inspection?.kind === "parcel") return;
     if (!record.parcelId) { setDistressError("This record needs a reviewed parcel match."); return; }
     addressParcelController.current?.abort(); identifyController.current?.abort();
     const controller = new AbortController(); addressParcelController.current = controller;
@@ -487,12 +607,12 @@ export default function LandApp() {
       setSelectedParcel(feature); setShowReport(false); setMode("browse"); setShowDistressPanel(false);
       setDistressToolsOpen(false);
       setInspection({ kind: "parcel", point: result.center, properties });
-      if (map) map.flyTo({ center: result.center, zoom: 17, offset: window.innerWidth < 768 ? [0, -Math.round(window.innerHeight * 0.28)] : window.innerWidth < 1024 ? [-Math.round(window.innerWidth * 0.24), 0] : [0, 0], duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650 });
-      else setFlyTo({ center: result.center, zoom: 17, nonce: Date.now() });
+      // The shared parcel-focus effect frames the full geometry for every entry point.
     } catch (e) { if (!controller.signal.aborted) setDistressError(e instanceof Error ? e.message : "Current parcel lookup unavailable."); }
     finally { if (addressParcelController.current === controller) { addressParcelController.current = null; setDistressSelecting(false); } }
   }, [map]);
   const openDistress = () => {
+    if (focusedSelection.current.inspection?.kind === "parcel") return;
     addressParcelController.current?.abort(); addressParcelController.current = null; identifyController.current?.abort();
     setDistressSelecting(false); setDistressError(""); setInspectionLoading(false); setInspection(null); setShowReport(false);
     setShowLayers(false); setDistressToolsOpen(false); setMode("browse");
@@ -529,6 +649,26 @@ export default function LandApp() {
   useEffect(() => {
     if (!map) return;
     const click = (event: maplibregl.MapMouseEvent) => {
+      // Comparable markers preview their real locations without replacing the subject's research.
+      const nearby: [maplibregl.PointLike, maplibregl.PointLike] = [[event.point.x - 10, event.point.y - 10], [event.point.x + 10, event.point.y + 10]];
+      const compHit = visibleLayers["land-comps"] && map.getLayer("land-comps-points") ? map.queryRenderedFeatures(nearby, { layers: ["land-comps-points"] })[0] : null;
+      if (inspection?.kind === "parcel" && compHit) {
+        if (compHit.properties?.kind === "subject") { backToSelected(); return; }
+        const comp = compsData.features.find((feature) => feature.properties?.compId === compHit.properties?.compId);
+        if (comp?.geometry.type === "Point" && comp.properties) previewComparable({ id: String(comp.properties.compId), point: comp.geometry.coordinates as Coord, address: String(comp.properties.address), folio: String(comp.properties.folio), price: Number(comp.properties.price), date: String(comp.properties.date), outlier: !!comp.properties.outlier });
+        return;
+      }
+      if (inspection?.kind === "parcel") {
+        const layers = [visibleLayers["land-parcels"] && "land-parcels-fill", visibleLayers["land-parcel-vacant"] && "land-parcel-vacant-fill"].filter((id): id is string => !!id && !!map.getLayer(id));
+        const hit = layers.length ? map.queryRenderedFeatures(event.point, { layers })[0] : null;
+        if (hit?.properties?.parcelKey) {
+          if (hit.properties.parcelKey === inspection.properties.parcelKey) { setComparablePreview(null); frameParcelRef.current(); return; }
+          const properties = hit.properties as ParcelRecord & { parcelKey: string };
+          setSelectedParcel(parcelData.features.find((feature) => feature.properties?.parcelKey === properties.parcelKey) ?? hit as GeoJSON.Feature);
+          setInspection({ kind: "parcel", point: [event.lngLat.lng, event.lngLat.lat], properties }); setShowReport(false); setInspectionLoading(false);
+        }
+        return;
+      }
       if (mode === "road") { inspectOtherAt([event.lngLat.lng, event.lngLat.lat], true); setMode("browse"); return; }
       if (mode === "browse") {
         addressParcelController.current?.abort();
@@ -555,9 +695,6 @@ export default function LandApp() {
         setShowDistressPanel(false);
         const parcelLayers = [visibleLayers["land-parcels"] && "land-parcels-fill", visibleLayers["land-parcel-vacant"] && "land-parcel-vacant-fill"].filter((id): id is string => !!id && !!map.getLayer(id));
         const parcelHit = parcelLayers.length ? map.queryRenderedFeatures(event.point, { layers: parcelLayers })[0] : null;
-        const findingLayers = PARCEL_INSPECTION_GROUPS.filter((group) => findingShown(visibleLayers, group.id)).flatMap((group) => [`parcel-inspection-${group.id}-source-point`, `parcel-inspection-${group.id}-source-line`, `parcel-inspection-${group.id}-source-fill`]).filter((id) => map.getLayer(id));
-        const findingHit = findingLayers.length ? map.queryRenderedFeatures(touch, { layers: findingLayers })[0] : null;
-        if (findingHit?.properties?.id && inspection?.kind === "parcel") { setSelectedFindingId(String(findingHit.properties.id)); return; }
         const crashHit = visibleLayers["land-crashes"] && map.getLayer("land-crashes-points") ? map.queryRenderedFeatures(touch, { layers: ["land-crashes-points"] })[0] : null;
         if (crashHit?.properties) { setSelectedParcel(null); setInspection({ kind: "crash", point: [event.lngLat.lng, event.lngLat.lat], properties: crashHit.properties as FatalCrash }); setInspectionLoading(false); return; }
         const facilityHit = visibleLayers["land-facilities"] && map.getLayer("land-facilities-points") ? map.queryRenderedFeatures(touch, { layers: ["land-facilities-points"] })[0] : null;
@@ -598,7 +735,7 @@ export default function LandApp() {
     };
     map.on("click", click);
     return () => { map.off("click", click); };
-  }, [map, mode, complete, visibleLayers, parcelData, inspectOtherAt, inspection, propertyKey, distressRows, selectDistress]);
+  }, [map, mode, complete, visibleLayers, parcelData, inspectOtherAt, inspection, propertyKey, distressRows, selectDistress, compsData, previewComparable, backToSelected]);
 
   useEffect(() => {
     if (!map || !shape) return;
@@ -810,7 +947,7 @@ export default function LandApp() {
       ? `${shape.points[0][1].toFixed(5)}, ${shape.points[0][0].toFixed(5)}` : null;
 
   const mapKey = <MapKey distress={!!visibleLayers["land-distress"]} underground={undergroundVisible ? undergroundStatus || "Loading underground features…" : null} recentSales={recentVisible ? { months: recentMonths, onMonths: setRecentMonths, status: recentStatus } : null} wells={!!visibleLayers["land-oil-gas-wells"]} wildfire={!!visibleLayers["land-wildfire-wui"]} soils={!!visibleLayers["land-soils"]} parcels={!!visibleLayers["land-parcels"]} crashes={!!visibleLayers["land-crashes"]} facilities={!!visibleLayers["land-facilities"]} soilStatus={soilStatus} parcelStatus={parcelStatus} crashStatus={crashStatus} facilityStatus={facilityStatus} market={activeMarket ? MARKET_LAYERS[activeMarket] : null} marketStatus={marketStatus} parcelValue={visibleLayers["land-parcel-value"] ? PARCEL_VALUE_LAYER : null} comps={!!visibleLayers["land-comps"] && compsData.features.length > 0} permits={permitsVisible ? permitsStatus || "Loading building permits…" : null} vacant={!!visibleLayers["land-parcel-vacant"]} landStatus={!!visibleLayers["land-land-status"]} />;
-  return <div className={`li-app fixed inset-0 overflow-hidden ${visibleLayers["land-distress"] && !distressToolsOpen ? "li-distress-map-mode" : ""} ${dark ? "dark bg-slate-950 text-white" : "bg-slate-50 text-slate-900"}`}>
+  return <div className={`li-app ${parcelFocused ? "li-parcel-focused" : ""} fixed inset-0 overflow-hidden ${visibleLayers["land-distress"] && !distressToolsOpen ? "li-distress-map-mode" : ""} ${dark ? "dark bg-slate-950 text-white" : "bg-slate-50 text-slate-900"}`}>
     <AtlasMap layers={[...LAND_LAYERS, ...INSPECTION_LAYERS, INSPECTION_SELECTED_LAYER, DRAW_LAYER, FOCUS_LAYER]} visible={{ ...Object.fromEntries(PARCEL_INSPECTION_GROUPS.map((group) => [`parcel-inspection-${group.id}`, findingShown(visibleLayers, group.id)])), "parcel-inspection-selected": true, ...visibleLayers }} data={data} basemap={basemap} terrain="flat" dark={dark} initialView={{ center: [-105.5, 39.1], zoom: 6.5 }} atmosphere onMapReady={onMapReady} flyTo={flyTo} emptyCursor={mode === "browse" ? "grab" : "crosshair"} controls={false} className="absolute inset-0 h-full w-full" />
     <div className="li-map-wash pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/45 via-transparent to-slate-950/30" />
 
@@ -827,6 +964,7 @@ export default function LandApp() {
       </section>
     </div>}
 
+    {parcelFocused && zoomNotice && <div className="li-zoom-notice li-panel" role="status" aria-live="polite"><CircleHelp aria-hidden="true" className="h-5 w-5 shrink-0" /><div><strong>Close property focus to zoom</strong><p>You can still pan, click nearby parcels and explore comparable sales.</p></div></div>}
     <aside className="pointer-events-auto absolute left-3 top-3 z-20 flex max-h-[calc(100dvh-24px)] w-[min(290px,calc(100vw-24px))] flex-col overflow-y-auto rounded-2xl border border-white/15 li-panel bg-slate-950/90 p-2.5 shadow-2xl backdrop-blur-xl md:left-5 md:top-5" id="li-map-controls" aria-label="Map controls">
       <header className="flex items-center gap-1.5 pb-2">
         {visibleLayers["land-distress"] && <button type="button" className="li-distress-tools-toggle" aria-label="Toggle map tools" aria-controls="li-map-controls" aria-expanded={distressToolsOpen} onClick={() => setDistressToolsOpen((v) => !v)}>Tools</button>}
@@ -862,9 +1000,25 @@ export default function LandApp() {
       </div>
       {showLayers && <div className="border-t border-white/10 pt-2">
         <div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-semibold">Map filters &amp; key</h2><button type="button" aria-label="Close map filters and key" onClick={() => setShowLayers(false)} className="rounded-lg p-1 text-slate-300 hover:bg-white/10"><X className="h-4 w-4" /></button></div>
-        <p className="mb-3 text-[11px] leading-relaxed text-slate-400">Turn on source maps to explore. Layers appear as you zoom into their supported scale.</p>
-        <button type="button" onClick={openDistress} className="li-distress-open">Open property list and auction calendar</button>
-        {LAND_OVERLAYS.map((layer) => <label key={layer.id} className="flex cursor-pointer items-start gap-2 border-t border-white/10 py-2.5"><input type="checkbox" checked={!!visibleLayers[`land-${layer.id}`]} onChange={(event) => { const checked = event.target.checked; if (layer.id === "distress") { if (checked) openDistress(); else closeDistress(); } setVisibleLayers((current) => ({ ...current, ...(checked && isMarketLayer(layer.id) ? Object.fromEntries(MARKET_LAYER_IDS.map((id) => [`land-${id}`, false])) : {}), [`land-${layer.id}`]: checked })); }} className="mt-0.5 accent-cyan-400" /><span className="min-w-0"><span className="block text-xs font-medium text-white">{layer.label}</span><span className="block text-[10px] text-slate-400">{layer.scope} · zoom {layer.minzoom}+</span><a href={layer.url} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="text-[10px] text-cyan-300 underline underline-offset-2">{layer.source}</a></span></label>)}
+        <p className="mb-3 text-[11px] leading-relaxed text-slate-400">Choose a section to explore its map layers. Layers appear at their supported zoom level.</p>
+        <div className="li-filter-sections">
+          {FILTER_SECTIONS.map((section, index) => {
+            const layers = section.layers.flatMap((id) => LAND_OVERLAYS.filter((layer) => layer.id === id));
+            const active = layers.filter((layer) => visibleLayers[`land-${layer.id}`]).length;
+            return <details key={section.id} className="li-filter-section">
+              <summary>
+                <span className="li-filter-number" aria-hidden="true">{index + 1}</span>
+                <span className="li-filter-heading"><span className="block text-xs font-semibold text-white">{section.title}</span><span className="li-filter-description text-slate-400">{section.description}</span></span>
+                {active > 0 && <span className="li-filter-active" aria-label={`${active} active filters`}>{active} on</span>}
+                <ChevronDown aria-hidden="true" className="li-filter-chevron" />
+              </summary>
+              <div className="li-filter-content">
+                {section.id === "property" && <button type="button" onClick={openDistress} className="li-distress-open li-filter-opportunities">Property list &amp; auction calendar<ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /></button>}
+                {layers.map((layer) => <label key={layer.id} className="li-filter-row"><input type="checkbox" checked={!!visibleLayers[`land-${layer.id}`]} onChange={(event) => { const checked = event.target.checked; if (layer.id === "distress") { if (checked) openDistress(); else closeDistress(); } setVisibleLayers((current) => ({ ...current, ...(checked && isMarketLayer(layer.id) ? Object.fromEntries(MARKET_LAYER_IDS.map((id) => [`land-${id}`, false])) : {}), [`land-${layer.id}`]: checked })); }} className="mt-0.5 h-4 w-4 shrink-0 accent-cyan-400" /><span className="min-w-0"><span className="block text-xs font-medium text-white">{layer.label}</span><span className="block text-[10px] text-slate-400">{layer.scope} · zoom {layer.minzoom}+</span><a href={layer.url} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="text-[10px] text-cyan-300 underline underline-offset-2">{layer.source}</a></span></label>)}
+              </div>
+            </details>;
+          })}
+        </div>
         <div className="border-t border-white/10 pt-3 text-[10px] leading-relaxed text-slate-400">Reference guides: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">SSURGO</a> · <a href="https://www.fws.gov/program/national-wetlands-inventory" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">NWI</a> · <a href="https://www.nae.usace.army.mil/Missions/Regulatory/Jurisdiction-and-Wetlands/Wetland-Delineation-Manual/" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">USACE delineation</a> · <a href="https://highways.dot.gov/environment/noise" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">FHWA noise</a>. USACE and FHWA provide guidance rather than map data here.</div>
         {mapKey}
       </div>}
@@ -877,7 +1031,7 @@ export default function LandApp() {
     {mode === "road" && <div role="status" className="pointer-events-none absolute bottom-5 left-1/2 z-20 w-[min(360px,calc(100vw-24px))] -translate-x-1/2 rounded-xl border border-cyan-300/30 li-panel bg-slate-950/95 px-3 py-2 text-center text-[11px] font-medium text-cyan-200 shadow-xl">Tap a Colorado highway line to inspect that segment. Zoom in to level 9+ to see the road layer.</div>}
     {visibleLayers["land-distress"] && !showDistressPanel && !inspection && <button type="button" onClick={openDistress} className="li-distress-reopen li-panel">Property notices & calendar</button>}
     {visibleLayers["land-distress"] && showDistressPanel && <DistressPanel controller={distress} filteredRows={distressRows} selectedPropertyId={distressSelectedProperty} updating={distressFilters !== deferredDistressFilters} onFit={fitDistress} onClearSelection={() => setSelectedParcel(null)} filters={distressFilters} onFilters={setDistressFilters} onSelect={selectDistress} onClose={closeDistress} selectionError={distressError} selecting={distressSelecting} />}
-    <MapInspection distressController={distress} distressRows={distress.rows} onOpenDistress={openDistress} inspection={inspection} loading={inspectionLoading} components={soilComponents} error={soilDetailError} propertyDetail={propertyDetailResult?.key === propertyKey ? propertyDetailResult.detail : null} propertyLoading={propertyLoading} propertyError={propertyError} parcelInspection={parcelInspection} parcelGeometry={inspection?.kind === "parcel" && selectedParcel?.properties?.parcelKey === inspection.properties.parcelKey && (selectedParcel.geometry.type === "Polygon" || selectedParcel.geometry.type === "MultiPolygon") ? (parcelInspection?.parcelKey === inspection.properties.parcelKey ? parcelInspection.geometry : null) ?? selectedParcel.geometry as ParcelGeometry : null} parcelInspectionLoading={parcelInspectionLoading} parcelInspectionError={parcelInspectionError} visibleFindingGroups={Object.fromEntries(PARCEL_INSPECTION_GROUPS.map((group) => [group.id, findingShown(visibleLayers, group.id)]))} selectedFindingId={selectedFindingId} onToggleFindingGroup={(id) => setVisibleLayers((current) => ({ ...current, [`parcel-inspection-${id}`]: !findingShown(current, id) }))} onSetFindingGroupsVisible={(ids, shown) => setVisibleLayers((current) => ({ ...current, ...Object.fromEntries(ids.map((id) => [`parcel-inspection-${id}`, shown])) }))} onSelectFinding={(finding: ParcelFinding) => { setSelectedFindingId(finding.id); setVisibleLayers((current) => ({ ...current, [`parcel-inspection-${finding.sourceId}`]: true })); }} onInspectOther={inspectOtherAt} onComparablesMap={setCompsData} onClose={() => { setCompsData(EMPTY_COLLECTION); addressParcelController.current?.abort(); addressParcelController.current = null; identifyController.current?.abort(); setInspection(null); setSelectedParcel(null); setSelectedFindingId(null); setInspectionLoading(false); }} />
+    <MapInspection onRetrySources={retryParcelInspection} selectedComparableId={comparablePreview?.id ?? null} comparablePreview={comparablePreview} onSelectComparable={previewComparable} onBackToSelected={backToSelected} distressController={distress} distressRows={distress.rows} onOpenDistress={openDistress} inspection={inspection} loading={inspectionLoading} components={soilComponents} error={soilDetailError} propertyDetail={propertyDetailResult?.key === propertyKey ? propertyDetailResult.detail : null} propertyLoading={propertyLoading} propertyError={propertyError} parcelInspection={parcelInspection} parcelGeometry={inspection?.kind === "parcel" && selectedParcel?.properties?.parcelKey === inspection.properties.parcelKey && (selectedParcel.geometry.type === "Polygon" || selectedParcel.geometry.type === "MultiPolygon") ? (parcelInspection?.parcelKey === inspection.properties.parcelKey ? parcelInspection.geometry : null) ?? selectedParcel.geometry as ParcelGeometry : null} parcelInspectionLoading={parcelInspectionLoading} parcelInspectionError={parcelInspectionError} visibleFindingGroups={Object.fromEntries(PARCEL_INSPECTION_GROUPS.map((group) => [group.id, findingShown(visibleLayers, group.id)]))} selectedFindingId={selectedFindingId} onToggleFindingGroup={(id) => setVisibleLayers((current) => ({ ...current, [`parcel-inspection-${id}`]: !findingShown(current, id) }))} onSetFindingGroupsVisible={(ids, shown) => setVisibleLayers((current) => ({ ...current, ...Object.fromEntries(ids.map((id) => [`parcel-inspection-${id}`, shown])) }))} onSelectFinding={(finding: ParcelFinding) => { setSelectedFindingId(finding.id); setVisibleLayers((current) => ({ ...current, [`parcel-inspection-${finding.sourceId}`]: true })); }} onInspectOther={inspectOtherAt} onComparablesMap={(collection) => { setCompsData(collection); if (collection.features.length) setVisibleLayers((current) => ({ ...current, "land-comps": true })); }} onClose={() => { setCompsData(EMPTY_COLLECTION); addressParcelController.current?.abort(); addressParcelController.current = null; identifyController.current?.abort(); setInspection(null); setSelectedParcel(null); setSelectedFindingId(null); setInspectionLoading(false); }} />
 
     {shape && complete && <div className={`pointer-events-auto absolute z-20 overflow-hidden rounded-2xl border border-white/15 li-panel bg-slate-950/95 shadow-2xl backdrop-blur-xl transition-all ${showReport ? "bottom-0 left-0 right-0 max-h-[45dvh] rounded-b-none border-x-0 border-b-0 md:bottom-5 md:left-auto md:right-5 md:max-h-[calc(100vh-130px)] md:w-[380px] md:rounded-2xl md:border" : "bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 w-auto md:bottom-5 md:right-5"}`}>
       <button type="button" onClick={() => setShowReport((value) => !value)} className="flex w-full items-center justify-between gap-4 border-b border-white/10 px-4 py-3 text-left text-sm font-semibold"><span>Location report</span>{showReport ? <Minus className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</button>

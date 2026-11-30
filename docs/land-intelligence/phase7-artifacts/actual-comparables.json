@@ -1,0 +1,64 @@
+{
+  "checkedAt": "2026-11-30T01:06:55.028Z",
+  "results": [
+    {
+      "key": "co:814838",
+      "http": 200,
+      "status": "ready",
+      "used": 8,
+      "valueRange": {
+        "value": 383000,
+        "low": 325000,
+        "high": 464000,
+        "rangeBasis": "calibrated",
+        "coverage": 0.79
+      },
+      "source": {
+        "asOf": "2026-10-25",
+        "windowStart": "2021-10-25",
+        "sales": 22099,
+        "centroids": {
+          "fetchedAt": "2026-11-02T03:45:17.060Z",
+          "attribution": "State of Colorado Public parcels were accessed on 2026-11-02 from https://gis.colorado.gov/public/rest/services/Address_and_Parcel",
+          "folios": 130165
+        },
+        "sourceUrl": "https://bouldercounty.gov/property-and-land/assessor/data-download/",
+        "account": "R0076385"
+      },
+      "ms": 1538
+    },
+    {
+      "key": "co:831761",
+      "http": 200,
+      "status": "ready",
+      "used": 10,
+      "valueRange": {
+        "value": 569000,
+        "low": 483000,
+        "high": 689000,
+        "rangeBasis": "calibrated",
+        "coverage": 0.79
+      },
+      "source": {
+        "asOf": "2026-10-25",
+        "windowStart": "2021-10-25",
+        "sales": 22099,
+        "centroids": {
+          "fetchedAt": "2026-11-02T03:45:17.060Z",
+          "attribution": "State of Colorado Public parcels were accessed on 2026-11-02 from https://gis.colorado.gov/public/rest/services/Address_and_Parcel",
+          "folios": 130165
+        },
+        "sourceUrl": "https://bouldercounty.gov/property-and-land/assessor/data-download/",
+        "account": "R0104857"
+      },
+      "ms": 459
+    },
+    {
+      "key": "co:2357158",
+      "http": 200,
+      "status": "not_supported",
+      "reason": "Comparable sales are calculated where the county publishes sales with building area. Connected so far: Adams, Boulder, Denver and Douglas counties, Colorado.",
+      "ms": 283
+    }
+  ]
+}

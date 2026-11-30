@@ -1,5 +1,7 @@
 # Distressed Property Intelligence: controlled Phase 1
 
+**Historical phase snapshot.** Current coverage, permissions, validation and release limits are consolidated in [DISTRESSED_PROPERTY_FINAL_AUDIT.md](DISTRESSED_PROPERTY_FINAL_AUDIT.md).
+
 **Historical Phase 1 report.** Current Boulder records, source scope and verification are in [the Phase 2 report](./DISTRESSED_PROPERTY_PHASE2.md).
 
 Implementation/verification date: November 29, 2026 (America/Denver). App: `/land-intelligence`.

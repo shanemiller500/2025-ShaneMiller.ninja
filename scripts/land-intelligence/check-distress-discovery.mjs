@@ -9,11 +9,11 @@ for (let i = 0; i < 4; i++) {
   const start = performance.now(), r = await fetch(base + "/api/land-intelligence/distress", { cache: "no-store", signal: AbortSignal.timeout(45000) });
   assert.equal(r.status, 200); const raw = await r.text(); timings.push(performance.now() - start); bytes = Buffer.byteLength(raw); bundle = JSON.parse(raw);
 }
-assert.equal(bundle.records.length, 13);
-assert.ok(bundle.sources.filter(s => !["boulder-reviewed-facts", "weld-reviewed-facts"].includes(s.id)).every(s => !s.enabled));
+assert.equal(bundle.records.length, 18);
+assert.ok(bundle.sources.filter(s => !s.localOnly).every(s => !s.enabled));
 const now = new Date(), rows = projectDistress(bundle.records, now);
 const points = distressGeoJSON(rows), boundaries = distressBoundaries(rows);
-assert.equal(points.features.length, 12); assert.equal(boundaries.features.length, 12);
+assert.equal(points.features.length, 15); assert.equal(boundaries.features.length, 15);
 assert.equal(rows.filter(r => r.state === "confirmed").length, 0);
 const selected = rows.find(r => r.record.parcelId === "146329305027");
 assert.ok(selected && selected.record.address.includes("402"));

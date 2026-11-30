@@ -7,13 +7,14 @@ import { KARST_CLASSES, KARST_SERVICE } from "@/utils/geo/karst";
 import { groundwaterSitesGroup, surveyControlGroup } from "./phase2";
 import { arcgisFeatures } from "./arcgis-query";
 import { spatialRelation } from "./spatial-match";
+import { inspectionIssue } from "./source-errors";
 import { PROVIDER_POLICY, type SourceId } from "./provider-policy";
 import { coloradoTankGroup, denverStormGroup, floridaSubsidenceGroup, unqueriedUtilityGroups } from "./phase3";
 import { coloradoBridgeGroup, coloradoLocalRoadGroup } from "./colorado-transport";
 import { coloradoWellsGroup } from "./colorado-energy";
 import { coloradoAmlGroup, mineGroup, underminedGroup } from "./underground";
 import { coloradoDistrictsGroup, expansiveSoilsGroup, schoolsGroup, structuresGroup, wildfireGroup } from "./open-enrichments";
-import { localGisGroups } from "./local-gis";
+import { LOCAL_GROUPS, localGisGroups } from "./local-gis";
 
 export const runtime = "nodejs";
 
@@ -21,7 +22,8 @@ const reportCache = new Map<string, { expires: number; report: ParcelInspectionR
 const geometryCache = new Map<string, { expires: number; geometry: ParcelGeometry }>();
 const geometryInFlight = new Map<string, Promise<ParcelGeometry | null>>();
 const reportsInFlight = new Map<string, { promise: Promise<ParcelInspectionReport>; controller: AbortController; users: number }>();
-const INSPECTION_VERSION = "8";
+const INSPECTION_VERSION = "9";
+const RETRY_IDS = new Set([...Object.keys(PROVIDER_POLICY), "karst", "mines", "undermined-areas", "colorado-aml", "survey-control", "groundwater-sites", "colorado-local-roads", "colorado-bridges", "denver-storm", "colorado-tanks", "oil-gas-wells", "florida-subsidence", "structures", "expansive-soils", "wildfire-hazard", "colorado-districts", "schools", ...LOCAL_GROUPS.map((group) => group.id)]);
 
 function waitForReport(promise: Promise<ParcelInspectionReport>, signal?: AbortSignal) {
   if (!signal) return promise;
@@ -105,8 +107,8 @@ async function landGroup(id: SourceId, geometry: ParcelGeometry, isColorado: boo
     const result = await arcgisFeatures(meta.url, geometry, policy.fields, policy.nearbyMeters, signal);
     const findings = result.features.map((feature) => finding(id, feature, geometry));
     return { id, label: meta.label, source: meta.source, sourceUrl: meta.url, status: result.capped ? "partial" : findings.length ? "found" : policy.emptyStatus, note: policy.note, findings, recordLimit: 120 };
-  } catch {
-    return { id, label: meta.label, source: meta.source, sourceUrl: meta.url, status: "source_error", note: `${meta.source} did not respond. ${policy.note}`, findings: [] };
+  } catch (error) {
+    return { issue: inspectionIssue(error), id, label: meta.label, source: meta.source, sourceUrl: meta.url, status: "source_error", note: `${meta.source} did not respond. ${policy.note}`, findings: [] };
   }
 }
 
@@ -121,24 +123,26 @@ async function karstGroup(geometry: ParcelGeometry, signal?: AbortSignal): Promi
 }
 
 export async function POST(request: NextRequest) {
-  let body: { parcelKey?: string; geometry?: unknown };
+  let body: { parcelKey?: string; geometry?: unknown; retryGroups?: unknown };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid parcel inspection request." }, { status: 400 }); }
   if (!PARCEL_KEY.test(body.parcelKey ?? "") || (body.geometry !== undefined && !validParcelGeometry(body.geometry)))
     return NextResponse.json({ error: "A valid selected parcel key is required." }, { status: 400 });
+  if (body.retryGroups !== undefined && (!Array.isArray(body.retryGroups) || !body.retryGroups.length || body.retryGroups.length > 32 || body.retryGroups.some((id) => typeof id !== "string" || !RETRY_IDS.has(id)))) return NextResponse.json({ error: "Retry only named, connected parcel sources." }, { status: 400 });
+  const retryGroups = body.retryGroups === undefined ? undefined : Array.from(new Set(body.retryGroups as string[])).sort();
   const parcelKey = body.parcelKey!;
   let geometry: ParcelGeometry | null;
   try { geometry = await resolvedGeometry(parcelKey); }
-  catch { return NextResponse.json({ error: "The parcel source could not verify this boundary. Try again shortly." }, { status: 503 }); }
+  catch (error) { return NextResponse.json({ error: "The parcel source could not verify this boundary. Try again shortly.", issue: inspectionIssue(error), source: { label: "Authoritative parcel boundary service" } }, { status: 503 }); }
   if (!geometry) return NextResponse.json({ error: "The selected parcel was not found in its source." }, { status: 404 });
   if (request.signal?.aborted) return NextResponse.json({ error: "Inspection cancelled." }, { status: 408 });
   const fingerprint = createHash("sha256").update(JSON.stringify(geometry)).digest("hex");
-  const cacheKey = `${INSPECTION_VERSION}:${parcelKey}:${fingerprint}`;
+  const cacheKey = `${INSPECTION_VERSION}:${parcelKey}:${fingerprint}${retryGroups ? `:retry:${retryGroups.join(",")}` : ""}`;
   const cached = reportCache.get(cacheKey);
   if (cached && cached.expires > Date.now()) return NextResponse.json(cached.report, { headers: { "Cache-Control": "private, max-age=0" } });
   let flight = reportsInFlight.get(cacheKey);
   if (!flight) {
     const controller = new AbortController();
-    const promise = buildReport(cacheKey, parcelKey, geometry, controller.signal).finally(() => reportsInFlight.delete(cacheKey));
+    const promise = buildReport(cacheKey, parcelKey, geometry, controller.signal, retryGroups).finally(() => reportsInFlight.delete(cacheKey));
     flight = { promise, controller, users: 0 };
     reportsInFlight.set(cacheKey, flight);
   }
@@ -155,21 +159,34 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function buildReport(cacheKey: string, parcelKey: string, geometry: ParcelGeometry, signal: AbortSignal): Promise<ParcelInspectionReport> {
+async function buildReport(cacheKey: string, parcelKey: string, geometry: ParcelGeometry, signal: AbortSignal, retryGroups?: string[]): Promise<ParcelInspectionReport> {
   const isColorado = parcelKey.startsWith("co:");
-  const [local, ...groups] = await Promise.all([
-    localGisGroups(geometry, parcelKey, signal),
-    ...(Object.keys(PROVIDER_POLICY) as SourceId[]).map((id) => landGroup(id, geometry, isColorado, signal)),
-    karstGroup(geometry, signal), mineGroup(geometry, signal), underminedGroup(geometry, parcelKey, signal), coloradoAmlGroup(geometry, parcelKey, signal),
-    surveyControlGroup(geometry, signal), groundwaterSitesGroup(geometry, signal),
-    coloradoLocalRoadGroup(geometry, parcelKey, signal), coloradoBridgeGroup(geometry, parcelKey, signal),
-    denverStormGroup(geometry, parcelKey, signal), coloradoTankGroup(geometry, parcelKey, signal), coloradoWellsGroup(geometry, parcelKey, signal), floridaSubsidenceGroup(geometry, parcelKey, signal),
-    structuresGroup(geometry, signal), expansiveSoilsGroup(geometry, signal), wildfireGroup(geometry, signal), coloradoDistrictsGroup(geometry, parcelKey, signal), schoolsGroup(geometry, signal),
-  ]) as [InspectionGroup[], ...InspectionGroup[]];
-  groups.push(...local);
+  const jobs: { ids: string[]; run: () => Promise<InspectionGroup | InspectionGroup[]> }[] = [
+    ...(Object.keys(PROVIDER_POLICY) as SourceId[]).map((id) => ({ ids: [id], run: () => landGroup(id, geometry, isColorado, signal) })),
+    { ids: ["karst"], run: () => karstGroup(geometry, signal) },
+    { ids: ["mines"], run: () => mineGroup(geometry, signal) },
+    { ids: ["undermined-areas"], run: () => underminedGroup(geometry, parcelKey, signal) },
+    { ids: ["colorado-aml"], run: () => coloradoAmlGroup(geometry, parcelKey, signal) },
+    { ids: ["survey-control"], run: () => surveyControlGroup(geometry, signal) },
+    { ids: ["groundwater-sites"], run: () => groundwaterSitesGroup(geometry, signal) },
+    { ids: ["colorado-local-roads"], run: () => coloradoLocalRoadGroup(geometry, parcelKey, signal) },
+    { ids: ["colorado-bridges"], run: () => coloradoBridgeGroup(geometry, parcelKey, signal) },
+    { ids: ["denver-storm"], run: () => denverStormGroup(geometry, parcelKey, signal) },
+    { ids: ["colorado-tanks"], run: () => coloradoTankGroup(geometry, parcelKey, signal) },
+    { ids: ["oil-gas-wells"], run: () => coloradoWellsGroup(geometry, parcelKey, signal) },
+    { ids: ["florida-subsidence"], run: () => floridaSubsidenceGroup(geometry, parcelKey, signal) },
+    { ids: ["structures"], run: () => structuresGroup(geometry, signal) },
+    { ids: ["expansive-soils"], run: () => expansiveSoilsGroup(geometry, signal) },
+    { ids: ["wildfire-hazard"], run: () => wildfireGroup(geometry, signal) },
+    { ids: ["colorado-districts"], run: () => coloradoDistrictsGroup(geometry, parcelKey, signal) },
+    { ids: ["schools"], run: () => schoolsGroup(geometry, signal) },
+    { ids: LOCAL_GROUPS.map((group) => group.id), run: () => localGisGroups(geometry, parcelKey, signal, retryGroups) },
+  ];
+  const selected = retryGroups ? jobs.filter((job) => job.ids.some((id) => retryGroups.includes(id))) : jobs;
+  const groups = (await Promise.all(selected.map((job) => job.run()))).flat();
   const checkedAt = new Date().toISOString();
-  const report: ParcelInspectionReport = { parcelKey, geometry, geometrySource: "Authoritative parcel layer; full-resolution feature", checkedAt, groups: [...groups, ...unqueriedUtilityGroups()].map((group) => ({ ...group, checkedAt, coverage: group.status === "outside_coverage" ? "outside" : "unknown" })) };
-  if (!signal.aborted && groups.every((group) => group.status !== "unavailable" && group.status !== "source_error" && group.status !== "partial")) {
+  const report: ParcelInspectionReport = { parcelKey, geometry, geometrySource: "Authoritative parcel layer; full-resolution feature", checkedAt, requestedGroups: retryGroups, groups: [...groups, ...(retryGroups ? [] : unqueriedUtilityGroups())].map((group) => ({ ...group, checkedAt, coverage: group.status === "outside_coverage" ? "outside" : "unknown" })) };
+  if (!retryGroups && !signal.aborted && groups.every((group) => !["unavailable", "source_error", "partial"].includes(group.status))) {
     if (reportCache.size >= 12) reportCache.delete(reportCache.keys().next().value!);
     reportCache.set(cacheKey, { expires: Date.now() + 3 * 60 * 1000, report });
   }

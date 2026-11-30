@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-11-30T01:11:03.156Z",
+  "scope": "Earlier Phase 7 live probe before GSA addition, 16 records and 17 registered sources",
+  "bodyBytes": 67167,
+  "endpointMs": [
+    37227.4,
+    16.69,
+    11.84,
+    9.44
+  ],
+  "interpretation": "Cold/provider-backed latency was much slower than cached responses. No public-production latency guarantee."
+}

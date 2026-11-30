@@ -19,7 +19,7 @@ const input=(x={})=>({case_id:'TEST-1',county:'Boulder',kind:'foreclosure',statu
 const record=(x={},observed=now.toISOString())=>adapt.normalizeDistressRow(input(x),source,observed);
 const plain=v=>JSON.parse(JSON.stringify(v));
 test('all real sources stay off even when every flag is requested',()=>{
- const defs=sources.distressSources({});assert.equal(defs.length,13);
+ const defs=sources.distressSources({});assert.equal(defs.length,18);
  const flags=Object.fromEntries(defs.map(s=>[s.flag,'true']));
  assert.ok(sources.distressSources(flags).every(s=>!s.enabled&&!sources.canServeDistress(s)&&!sources.canImportDistress(s)));
  assert.equal(sources.canServeDistress({...source,rightsUrl:''}),false);
@@ -130,7 +130,7 @@ test('canonical records survive revalidation with original precision and identit
 test('distress manifest serves no unresolved feeds',async()=>{
  const route=load('app/api/land-intelligence/distress/route.ts');
  const r=await route.GET();assert.equal(r.status,200);
- const data=await r.json();assert.equal(data.records.length,0);assert.equal(data.sources.length,13);assert.ok(data.sources.every(s=>!s.enabled));
+ const data=await r.json();assert.equal(data.records.length,0);assert.equal(data.sources.length,18);assert.ok(data.sources.every(s=>!s.enabled));
  assert.equal(r.headers.get('cache-control'),'no-store');
 });
 test('import route previews a real audit identity but never activates an unresolved source',async()=>{
@@ -166,6 +166,9 @@ test('property list, calendar controls, clearance state and inspector evidence r
  const html=renderToStaticMarkup(React.createElement(panel.DistressPanel,props));
  for(const text of ['Search properties','Calendar','County sources are awaiting clearance','Import a permitted file','No sample opportunities are displayed'])assert.ok(html.toLowerCase().includes(text.toLowerCase()),text);
  assert.equal(html.includes('li-distress-card'),false);
+ assert.ok(html.includes('<option value="Colorado">Colorado</option>'),'State filter has a real selectable option');
+ for(const c of ['Dolores','Montezuma','Yuma','San Juan'])assert.ok(html.includes('<option>'+c+'</option>'),c+' selectable even without a feed');
+ assert.ok(html.includes('Yuma</strong>: No connected distress source; county coverage unavailable'));
  const inspected=renderToStaticMarkup(React.createElement(panel.DistressParcelEvidence,{rows:core.projectDistress([record()],now),propertyId:record().propertyId,onOpen(){}}));
  assert.ok(inspected.includes('county and parcel ID match'));assert.ok(inspected.includes('does not verify current case status'));
 });
@@ -185,7 +188,7 @@ test('Phase 2 reviewed facts are local only; original provider flags remain bloc
  const dev=sources.distressSources({NODE_ENV:'development'});
  const local=dev.find(s=>s.id==='boulder-reviewed-facts');assert.ok(local.enabled&&local.localOnly);
  assert.equal(sources.canImportDistress(local),false);assert.equal(local.automated,false);
- assert.ok(dev.filter(s=>!['boulder-reviewed-facts','weld-reviewed-facts'].includes(s.id)).every(s=>!s.enabled));
+ assert.ok(dev.filter(s=>!s.localOnly).every(s=>!s.enabled));
  assert.equal(sources.distressSources({NODE_ENV:'development',[local.flag]:'false'}).find(s=>s.id===local.id).enabled,false);
  const prod=Object.fromEntries(dev.map(s=>[s.flag,'true']));prod.NODE_ENV='production';
  assert.ok(sources.distressSources(prod).every(s=>!s.enabled),'public deployment cannot expose the finite corpus even with every flag');
@@ -510,7 +513,7 @@ const regionalNow=new Date('2026-11-30T00:30:00Z');
 const weldFacts=()=>adapt.normalizeDistressRows(regional.WELD_REVIEWED_FACTS,weldSource,regional.WELD_FACTS_OBSERVED_AT).records;
 test('Phase 5 finite Weld source preserves provider and production restrictions',()=>{
  assert.ok(weldSource.enabled&&weldSource.localOnly&&weldSource.storage);assert.equal(weldSource.manual,false);assert.equal(weldSource.automated,false);
- assert.equal(regionalSources.filter(s=>s.enabled).length,2);assert.ok(regionalSources.filter(s=>!s.localOnly).every(s=>!s.enabled));
+ assert.equal(regionalSources.filter(s=>s.enabled).length,5);assert.ok(regionalSources.filter(s=>!s.localOnly).every(s=>!s.enabled));
  assert.ok(sources.distressSources({NODE_ENV:'production',...Object.fromEntries(regionalSources.map(s=>[s.flag,'true']))}).every(s=>!s.enabled));
  assert.ok(!sources.distressSources({NODE_ENV:'development',[weldSource.flag]:'false'}).find(s=>s.id===weldSource.id).enabled);
  assert.match(regionalSources.find(s=>s.id==='larimer-deed').reason,/restrict commercial/);assert.match(regionalSources.find(s=>s.id==='weld-trustee').reason,/restrict/);

@@ -97,7 +97,7 @@ test('report carries the calculator scenario with record, assumption and user la
   const defaults = invest.scenarioDefaults(null, { estimate: { value: 800000 }, subject: { basis: 'building', units: 2000 } }, null);
   const input = { price: 800000, downPct: 20, ratePct: 6.5, years: 30, taxAnnual: defaults.taxAnnual.value, insuranceAnnual: defaults.insuranceAnnual.value, hoaMonthly: 0, closingCostPct: 3, monthlyRent: 3200, vacancyPct: 5, maintenancePct: 8, managementPct: 8, reservesPct: 5, units: 1, salePricePerUnit: 800000, buildingSqft: 2000, hardCostPerSqft: 250, softCostPct: 20, financingPct: 6, saleCostPct: 6, profitPct: 15 };
   const html = parcelReportHtml(report, polygon, heading, detail, null, null, { input, defaults, edited: true });
-  assert.match(html, /Price \$800,000 <small>\(from records: Comparable-sales midpoint/);
+  assert.match(html, /Price \$800,000 <small>\(assumption: Price proxy: Comparable-sales midpoint/);
   assert.match(html, /interest rate 6\.5% <small>\(entered by the user\)/, 'a changed default is labeled as user input');
   assert.match(html, /Rent \$3,200\/mo <small>\(entered by the user\)/);
   assert.match(html, /insurance \$4,000\/yr <small>\(assumption/);

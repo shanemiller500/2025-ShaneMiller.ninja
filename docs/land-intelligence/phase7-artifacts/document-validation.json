@@ -1,0 +1,17 @@
+{
+  "documents": [
+    {
+      "path": "docs/land-intelligence/DISTRESSED_PROPERTY_PHASE7.md",
+      "characters": 19032
+    },
+    {
+      "path": "docs/land-intelligence/DISTRESSED_PROPERTY_FINAL_AUDIT.md",
+      "characters": 45978
+    }
+  ],
+  "missingLinks": [],
+  "counties": 64,
+  "appRecords": 18,
+  "mappedParcels": 15,
+  "confirmed": 0
+}

@@ -191,8 +191,9 @@ export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer =>
     if (item.id === "comps") {
       map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: "Boulder County Assessor" });
       // Subject = large ring; used comparables = filled blue; outliers (shown, not used) = hollow.
-      map.addLayer({ id: "land-comps-points", type: "circle", source: sourceId, paint: { "circle-radius": ["match", ["get", "kind"], "subject", 9, 6.5], "circle-color": ["match", ["get", "kind"], "comp", "#2a78d6", "rgba(0,0,0,0)"], "circle-stroke-color": ["match", ["get", "kind"], "subject", "#facc15", "#ffffff"], "circle-stroke-width": ["match", ["get", "kind"], "subject", 3, 2] } });
-      return ["land-comps-points"];
+      map.addLayer({ id: "land-comps-points", type: "circle", source: sourceId, paint: { "circle-radius": ["case", ["boolean", ["get", "selected"], false], 13, ["==", ["get", "kind"], "subject"], 10, 10], "circle-color": ["case", ["boolean", ["get", "selected"], false], "#7c3aed", ["==", ["get", "kind"], "comp"], "#2563eb", ["==", ["get", "kind"], "outlier"], "#b45309", "rgba(0,0,0,0)"], "circle-stroke-color": ["match", ["get", "kind"], "subject", "#facc15", "#ffffff"], "circle-stroke-width": ["case", ["boolean", ["get", "selected"], false], 3, 2] } });
+      map.addLayer({ id: "land-comps-labels", type: "symbol", source: sourceId, filter: ["!=", ["get", "kind"], "subject"], layout: { "text-field": ["to-string", ["get", "number"]], "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#ffffff" } });
+      return ["land-comps-points", "land-comps-labels"];
     }
     const layerId = `land-${item.id}-raster`;
     if (item.id === "oil-gas-wells") {

@@ -1,0 +1,7 @@
+{
+  "checkedAt": "2026-11-30T00:45:30.073Z",
+  "request": "HUD official Colorado count query",
+  "error": "fetch failed",
+  "cause": "EACCES",
+  "classification": "Local execution failure; not proof provider is unavailable"
+}
