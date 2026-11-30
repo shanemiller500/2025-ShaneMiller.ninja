@@ -43,7 +43,7 @@ export const LAND_OVERLAYS = [
   { id: "slr-3ft", label: "Sea-level rise, 3 ft (NOAA)", scope: "U.S. coasts · NOAA Office for Coastal Management, modeled", source: "NOAA Office for Coastal Management", url: "https://coast.noaa.gov/arcgis/rest/services/dc_slr/slr_3ft/MapServer", layer: 0, minzoom: 6, opacity: 0.55, type: "tiles" },
   { id: "la-bridge-map", label: "Bridges (Louisiana)", scope: "Louisiana · LDOTD bridge route events", source: "Louisiana DOTD", url: "https://maps.dotd.la.gov/road/rest/services/Roads_and_Highways_OpenData/MapServer", layer: 24, minzoom: 11, opacity: 0.9 },
   { id: "oil-gas-wells", label: "Oil and gas wells", scope: "Colorado · ECMC well locations (DNR tiles)", source: "ECMC via Colorado DNR", url: "https://gisdnr.state.co.us/arcgis/rest/services/Hosted/Wells_Tile/VectorTileServer", layer: 0, minzoom: 10, opacity: 1, type: "vector" },
-  { id: "crashes", label: "Fatal crashes (2024)", scope: "U.S. mapped fatal crashes only", source: "USDOT BTS / NHTSA FARS", url: CRASH_SOURCE, layer: 0, minzoom: 8, opacity: 1, type: "vector" },
+  { id: "crashes", label: "Fatal crash history", scope: "U.S. mapped fatal crashes; verified year in Community Safety", source: "USDOT BTS / NHTSA FARS", url: CRASH_SOURCE, layer: 0, minzoom: 8, opacity: 1, type: "vector" },
   { id: "facilities", label: "Regulated facilities", scope: "U.S. reported points", source: "EPA ECHO", url: "https://echogeo.epa.gov/arcgis/rest/services/ECHO/Facilities/MapServer", layer: 0, minzoom: 10, opacity: 0.85, type: "vector" },
   { id: "underground", label: "Underground & mines", scope: "Colorado undermined areas · U.S. historical mine symbols", source: "DRMS · USGS USMIN · CGS", url: "https://mrdata.usgs.gov/usmin/", layer: 0, minzoom: 11, opacity: 1, type: "vector" },
   { id: "recent-sales", label: "Recent home sales", scope: "Colorado · Denver, Adams, Douglas live; elsewhere the statewide last sale", source: "Denver · Adams · Douglas open data · Colorado parcels", url: "https://opendata-geospatialdenver.hub.arcgis.com/", layer: 0, minzoom: 15, opacity: 1, type: "vector" },
@@ -106,7 +106,7 @@ export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer =>
       return ["land-parcels-fill", "land-parcels-outline", "land-parcels-selected-fill", "land-parcels-selected-halo", "land-parcels-selected"];
     }
     if (item.id === "crashes") {
-      map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: `<a href="${CRASH_SOURCE}" target="_blank">USDOT BTS / NHTSA FARS 2024</a>` });
+      map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: `<a href="${CRASH_SOURCE}" target="_blank">USDOT BTS / NHTSA FARS</a>` });
       map.addLayer({ id: "land-crashes-halo", type: "circle", source: sourceId, minzoom: 8, paint: { "circle-radius": 9, "circle-color": "#fb7185", "circle-opacity": 0.2 } });
       map.addLayer({ id: "land-crashes-points", type: "circle", source: sourceId, minzoom: 8, paint: { "circle-radius": 5, "circle-color": "#e11d48", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
       return ["land-crashes-halo", "land-crashes-points"];
@@ -197,8 +197,9 @@ export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer =>
     if (item.id === "comps") {
       map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: "Boulder County Assessor" });
       // Subject = large ring; used comparables = filled blue; outliers (shown, not used) = hollow.
-      map.addLayer({ id: "land-comps-points", type: "circle", source: sourceId, paint: { "circle-radius": ["match", ["get", "kind"], "subject", 9, 6.5], "circle-color": ["match", ["get", "kind"], "comp", "#2a78d6", "rgba(0,0,0,0)"], "circle-stroke-color": ["match", ["get", "kind"], "subject", "#facc15", "#ffffff"], "circle-stroke-width": ["match", ["get", "kind"], "subject", 3, 2] } });
-      return ["land-comps-points"];
+      map.addLayer({ id: "land-comps-points", type: "circle", source: sourceId, paint: { "circle-radius": ["case", ["boolean", ["get", "selected"], false], 13, ["==", ["get", "kind"], "subject"], 10, 10], "circle-color": ["case", ["boolean", ["get", "selected"], false], "#7c3aed", ["==", ["get", "kind"], "comp"], "#2563eb", ["==", ["get", "kind"], "outlier"], "#b45309", "rgba(0,0,0,0)"], "circle-stroke-color": ["match", ["get", "kind"], "subject", "#facc15", "#ffffff"], "circle-stroke-width": ["case", ["boolean", ["get", "selected"], false], 3, 2] } });
+      map.addLayer({ id: "land-comps-labels", type: "symbol", source: sourceId, filter: ["!=", ["get", "kind"], "subject"], layout: { "text-field": ["to-string", ["get", "number"]], "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#ffffff" } });
+      return ["land-comps-points", "land-comps-labels"];
     }
     const layerId = `land-${item.id}-raster`;
     if (item.id === "oil-gas-wells") {

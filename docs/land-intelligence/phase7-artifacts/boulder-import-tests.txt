@@ -1,0 +1,26 @@
+✔ CSV parser keeps quoted commas and chunked quotes (3.2754ms)
+Account_Parcels.csv: 3 rows
+Owner_Address.csv: 2 rows
+Buildings.csv: 1 rows
+Land.csv: 1 rows
+Permits.csv: 1 rows
+Sales.csv: 3 rows
+Values.csv: 2 rows
+✔ Boulder snapshot keeps shared accounts and histories separate by folio (35.4059ms)
+Account_Parcels.csv: 1 rows
+Owner_Address.csv: 2 rows
+Buildings.csv: 3 rows
+Land.csv: 1 rows
+Permits.csv: 1 rows
+Sales.csv: 1 rows
+Values.csv: 1 rows
+✔ Boulder snapshot schema 2 merges basement rows, keeps ownership roles and never stores mailing addresses (13.3933ms)
+✔ comparison profiles and the comps index keep only usable qualified sales (1.5362ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 130.2333

@@ -1,0 +1,239 @@
+{
+  "checkedAt": "2026-11-30T01:45:10.206Z",
+  "servedRecords": 18,
+  "servedCounties": {
+    "Boulder": 8,
+    "Weld": 5,
+    "Dolores": 2,
+    "Montezuma": 1,
+    "Denver": 2
+  },
+  "enabledSources": [
+    "boulder-reviewed-facts",
+    "weld-reviewed-facts",
+    "dolores-reviewed-facts",
+    "montezuma-reviewed-facts",
+    "gsa-reviewed-facts"
+  ],
+  "automatedSources": 0,
+  "servedMatchedObservations": 16,
+  "regionalMatches": 11,
+  "matches": [
+    {
+      "county": "Weld",
+      "parcelId": "070711462018",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:2852631",
+      "address": "494 PONY EXPRESS TRL AULT, AULT",
+      "inspectorStatus": 200,
+      "legal": "Lot 18 Block 3 CONESTOGA 1ST FG 6TH RPLT"
+    },
+    {
+      "county": "Weld",
+      "parcelId": "096131404005",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:2764441",
+      "address": "423 3RD ST LA SALLE, LA SALLE",
+      "inspectorStatus": 200,
+      "legal": "LAS 2MC-3 L3 MC CUTCHEONS 2ND ADD REPLAT PT BLK14"
+    },
+    {
+      "county": "Weld",
+      "parcelId": "130932315006",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:2834460",
+      "address": "905 LONGVIEW DR FORT LUPTON, FORT LUPTON",
+      "inspectorStatus": 200,
+      "legal": "FTL 3LN1-2 E40' L2 & W40' L3 BLK1 LANCASTER NORTH ADD 3RD FILING"
+    },
+    {
+      "county": "Weld",
+      "parcelId": "130526106002",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:2832745",
+      "address": "375 KIPP AVE KEENESBURG, KEENESBURG",
+      "inspectorStatus": 200,
+      "legal": "KEE GS-2 L2 GINGERICH SUB"
+    },
+    {
+      "county": "Weld",
+      "parcelId": "096105419008",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:2721064",
+      "address": "215 10TH ST GREELEY, GREELEY",
+      "inspectorStatus": 200,
+      "legal": "GR W2W2SE4 BLK127"
+    },
+    {
+      "county": "Larimer",
+      "parcelId": "3029106016",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:2145541",
+      "address": "",
+      "inspectorStatus": 200,
+      "legal": ""
+    },
+    {
+      "county": "Broomfield",
+      "parcelId": "157525430009",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:869226",
+      "address": "927 E 10TH AVE, Broomfield",
+      "inspectorStatus": 200,
+      "legal": "Subd: NORTHMOOR ESTATES FILING NO 1 Lot: 9 Block: 10"
+    },
+    {
+      "county": "Broomfield",
+      "parcelId": "157524308014",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:877997",
+      "address": "313 FAIRPLAY AVE, Broomfield",
+      "inspectorStatus": 200,
+      "legal": "Subd: COUNTRY ESTATES FILING NO 1 Lot: 14 Block: 8 LESS WLY 2 FT"
+    },
+    {
+      "county": "Broomfield",
+      "parcelId": "157305309075",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:869501",
+      "address": "3453 PRINCETON PL, Broomfield",
+      "inspectorStatus": 200,
+      "legal": "Subd: ANTHEM FILING NO 21 Lot: 145"
+    },
+    {
+      "county": "Broomfield",
+      "parcelId": "157528207101",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:860077",
+      "address": "13456 VIA VARRA UNIT 320, Broomfield",
+      "inspectorStatus": 200,
+      "legal": "Subd: VANTAGE POINTE LOFTS Unit: 320 DESC: COMMON ALLOCATION 0.5252%"
+    },
+    {
+      "county": "Gilpin",
+      "parcelId": "171108407167",
+      "httpStatus": 200,
+      "matched": true,
+      "parcelKey": "co:1683588",
+      "address": "133 WALLENS PL, BLACK HAWK",
+      "inspectorStatus": 200,
+      "legal": "S: 8 T: 2S R: 72W Subd: WALLENS Lot: 004A AKA:A TRACT OF LAND CREATED BY BLE 94-6 DESC 575/466 & IMPS FORMERLY KNOWN AS LOTS 4 & 11"
+    }
+  ],
+  "weld": [
+    {
+      "caseId": "26CV31293",
+      "parcelId": "070711462018",
+      "address": "494 PONY EXPRESS TRAIL, AULT",
+      "publishedOn": "2026-11-02",
+      "responseDeadline": "2026-12-02",
+      "originalLoanAmount": 398620,
+      "sourceUrl": "https://www.coloradojudicial.gov/sites/default/files/2026-11/26cv31293%20494%20PONY%20EXPRESS%20TRAIL,%20AULT,%20CO%2080610.pdf",
+      "match": "exact_parcel"
+    },
+    {
+      "caseId": "26CV31272",
+      "parcelId": "096131404005",
+      "address": "423 N 3RD STREET, LA SALLE",
+      "publishedOn": "2026-10-27",
+      "responseDeadline": "2026-11-25",
+      "originalLoanAmount": 525000,
+      "sourceUrl": "https://www.coloradojudicial.gov/sites/default/files/2026-10/26cv31272%20423%20N%203RD%20STREET,%20LA%20SALLE,%20CO%2080645.pdf",
+      "match": "exact_parcel"
+    },
+    {
+      "caseId": "26CV31271",
+      "parcelId": "130932315006",
+      "address": "905 LONGVIEW DR, FORT LUPTON",
+      "publishedOn": "2026-10-27",
+      "responseDeadline": "2026-11-25",
+      "originalLoanAmount": 417302,
+      "sourceUrl": "https://www.coloradojudicial.gov/sites/default/files/2026-10/26cv31271%20905%20LONGVIEW%20DR,%20FORT%20LUPTON,%20CO%2080621.pdf",
+      "match": "exact_parcel"
+    },
+    {
+      "caseId": "26CV31305",
+      "parcelId": "130526106002",
+      "address": "375 E KIPP AVE, KEENESBURG",
+      "publishedOn": "2026-11-05",
+      "responseDeadline": "2026-11-30",
+      "originalLoanAmount": 163500,
+      "sourceUrl": "https://www.coloradojudicial.gov/sites/default/files/2026-11/26cv31305%20375%20E.%20Kipp%20Ave,%20Keenesburg,%20CO%2080643.pdf",
+      "match": "exact_parcel"
+    },
+    {
+      "caseId": "26CV31260",
+      "parcelId": "096105419008",
+      "address": "215 10TH ST, GREELEY",
+      "publishedOn": "2026-10-26",
+      "responseDeadline": "2026-11-19",
+      "originalLoanAmount": 184167,
+      "sourceUrl": "https://www.coloradojudicial.gov/sites/default/files/2026-10/26cv31260%20%20215%2010th%20St,%20Greeley,%20CO%2080631.pdf",
+      "match": "exact_parcel"
+    }
+  ],
+  "health": [
+    {
+      "sourceId": "boulder-reviewed-facts",
+      "mode": "reviewed",
+      "state": "ok",
+      "checkedAt": "2026-11-30T01:44:43.152Z",
+      "succeededAt": "2026-11-30T01:44:43.152Z",
+      "nextCheckAt": "2026-11-30T01:45:43.152Z",
+      "message": "Reviewed records reloaded; current proceedings were not reverified."
+    },
+    {
+      "sourceId": "weld-reviewed-facts",
+      "mode": "reviewed",
+      "state": "ok",
+      "checkedAt": "2026-11-30T01:44:43.154Z",
+      "succeededAt": "2026-11-30T01:44:43.154Z",
+      "nextCheckAt": "2026-11-30T01:45:43.154Z",
+      "message": "Reviewed records reloaded; current proceedings were not reverified."
+    },
+    {
+      "sourceId": "dolores-reviewed-facts",
+      "mode": "reviewed",
+      "state": "ok",
+      "checkedAt": "2026-11-30T01:44:43.155Z",
+      "succeededAt": "2026-11-30T01:44:43.155Z",
+      "nextCheckAt": "2026-11-30T01:45:43.155Z",
+      "message": "Reviewed records reloaded; current proceedings were not reverified."
+    },
+    {
+      "sourceId": "montezuma-reviewed-facts",
+      "mode": "reviewed",
+      "state": "ok",
+      "checkedAt": "2026-11-30T01:44:43.155Z",
+      "succeededAt": "2026-11-30T01:44:43.155Z",
+      "nextCheckAt": "2026-11-30T01:45:43.155Z",
+      "message": "Reviewed records reloaded; current proceedings were not reverified."
+    },
+    {
+      "sourceId": "gsa-reviewed-facts",
+      "mode": "reviewed",
+      "state": "ok",
+      "checkedAt": "2026-11-30T01:44:43.156Z",
+      "succeededAt": "2026-11-30T01:44:43.156Z",
+      "nextCheckAt": "2026-11-30T01:45:43.156Z",
+      "message": "Reviewed records reloaded; current proceedings were not reverified."
+    }
+  ],
+  "warnings": [
+    "Limited reviewed corpus: 6 court proceedings and 2 historical events, not a complete Boulder feed. Refresh checks source settings and parcel matches; it does not verify current case status.",
+    "Limited Weld corpus: 5 published court proceedings; 3 notice-supplied APNs and 2 independently reviewed legal-description crosswalks. No live auction/status feed. Records without exact geometry remain list-only; deadlines are not auctions.",
+    "Two reviewed Dolores proceedings; one published APN and one unresolved multi-section legal description. Elapsed deadlines do not prove sale authorization or resolution. No live status feed.",
+    "One reviewed Montezuma proceeding with a legal-description crosswalk. Elapsed deadlines do not prove sale authorization or resolution. No live status feed.",
+    "Two dated GSA sale announcements; one reviewed address association, one unmatched. Current sale/ownership status, full legal extent and complete auction terms remain unverified. No live bidding or confirmed upcoming auction feed."
+  ]
+}

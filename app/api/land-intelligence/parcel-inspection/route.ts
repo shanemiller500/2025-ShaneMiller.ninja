@@ -10,15 +10,16 @@ import { KARST_CLASSES, KARST_SERVICE } from "@/utils/geo/karst";
 import { groundwaterSitesGroup, surveyControlGroup } from "./phase2";
 import { arcgisFeatures, HostSkippedError } from "./arcgis-query";
 import { spatialRelation } from "./spatial-match";
+import { inspectionIssue } from "./source-errors";
 import { PROVIDER_POLICY, type SourceId } from "./provider-policy";
 import { coloradoTankGroup, denverStormGroup, floridaSubsidenceGroup, unqueriedUtilityGroups } from "./phase3";
 import { coloradoBridgeGroup, coloradoLocalRoadGroup } from "./colorado-transport";
 import { coloradoWellsGroup } from "./colorado-energy";
 import { coloradoAmlGroup, mineGroup, underminedGroup } from "./underground";
 import { coloradoDistrictsGroup, expansiveSoilsGroup, schoolsGroup, structuresGroup, wildfireGroup } from "./open-enrichments";
-import { localGisGroups } from "./local-gis";
+import { LOCAL_GROUPS, localGisGroups } from "./local-gis";
 import { isLaKey, laWithheld } from "@/app/land-intelligence/louisiana-parishes";
-import { louisianaGroups } from "./louisiana";
+import { LA_ARC_GROUPS, louisianaGroups } from "./louisiana";
 import { nfipTractGroup } from "./louisiana-nfip";
 
 export const runtime = "nodejs";
@@ -27,9 +28,13 @@ const reportCache = new Map<string, { expires: number; report: ParcelInspectionR
 const geometryCache = new Map<string, { expires: number; geometry: ParcelGeometry }>();
 const geometryInFlight = new Map<string, Promise<ParcelGeometry | null>>();
 const reportsInFlight = new Map<string, Flight>();
-const INSPECTION_VERSION = "10";
+// 11: Louisiana site studies and streaming (L3) merged with per-source retries (main).
+const INSPECTION_VERSION = "11";
 /** Every group shares this budget: a provider that has not answered by then is reported as such, not waited for. */
 const INSPECTION_BUDGET_MS = 10_000;
+/** Louisiana groups (Louisiana parcels and Louisiana site studies only). */
+const LA_GROUP_IDS = [...LA_ARC_GROUPS.map((group) => group.id), "la-buildings", "la-permits", "la-planning", "nsi-structures", "la-subsidence", "la-zoning-local", "la-distress", "nfip-tract-claims"];
+const RETRY_IDS = new Set([...Object.keys(PROVIDER_POLICY), "karst", "mines", "undermined-areas", "colorado-aml", "survey-control", "groundwater-sites", "colorado-local-roads", "colorado-bridges", "denver-storm", "colorado-tanks", "oil-gas-wells", "florida-subsidence", "structures", "expansive-soils", "wildfire-hazard", "colorado-districts", "schools", ...LOCAL_GROUPS.map((group) => group.id), ...LA_GROUP_IDS]);
 
 function waitForReport(promise: Promise<ParcelInspectionReport>, signal?: AbortSignal) {
   if (!signal) return promise;
@@ -114,7 +119,7 @@ async function landGroup(id: SourceId, geometry: ParcelGeometry, isColorado: boo
     const findings = result.features.map((feature) => finding(id, feature, geometry));
     return { id, label: meta.label, source: meta.source, sourceUrl: meta.url, status: result.capped ? "partial" : findings.length ? "found" : policy.emptyStatus, note: policy.note, findings, recordLimit: 120 };
   } catch (error) {
-    return { id, label: meta.label, source: meta.source, sourceUrl: meta.url, status: "source_error", note: `${failureNote(meta.source, error, signal)} ${policy.note}`, findings: [] };
+    return { issue: inspectionIssue(error), id, label: meta.label, source: meta.source, sourceUrl: meta.url, status: "source_error", note: `${failureNote(meta.source, error, signal)} ${policy.note}`, findings: [] };
   }
 }
 
@@ -159,8 +164,10 @@ async function siteStudy(site: SiteRequest, signal?: AbortSignal): Promise<{ key
 const inColoradoBox = ([w, s, e, n]: number[]) => e >= -109.06 && w <= -102.04 && n >= 36.99 && s <= 41.01;
 
 export async function POST(request: NextRequest) {
-  let body: { parcelKey?: string; geometry?: unknown; site?: SiteRequest };
+  let body: { parcelKey?: string; geometry?: unknown; site?: SiteRequest; retryGroups?: unknown };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid parcel inspection request." }, { status: 400 }); }
+  if (body.retryGroups !== undefined && (!Array.isArray(body.retryGroups) || !body.retryGroups.length || body.retryGroups.length > 32 || body.retryGroups.some((id) => typeof id !== "string" || !RETRY_IDS.has(id)))) return NextResponse.json({ error: "Retry only named, connected parcel sources." }, { status: 400 });
+  const retryGroups = body.retryGroups === undefined ? undefined : Array.from(new Set(body.retryGroups as string[])).sort();
   let parcelKey: string, geometry: ParcelGeometry | null, site: SiteStudy | undefined;
   if (body.site && typeof body.site === "object") {
     const study = await siteStudy(body.site, request.signal);
@@ -173,12 +180,12 @@ export async function POST(request: NextRequest) {
     const withheld = laWithheld(parcelKey);
     if (withheld) return NextResponse.json({ error: withheld }, { status: 403 });
     try { geometry = await resolvedGeometry(parcelKey); }
-    catch { return NextResponse.json({ error: "The parcel source could not verify this boundary. Try again shortly." }, { status: 503 }); }
+    catch (error) { return NextResponse.json({ error: "The parcel source could not verify this boundary. Try again shortly.", issue: inspectionIssue(error), source: { label: "Authoritative parcel boundary service" } }, { status: 503 }); }
     if (!geometry) return NextResponse.json({ error: "The selected parcel was not found in its source." }, { status: 404 });
   }
   if (request.signal?.aborted) return NextResponse.json({ error: "Inspection cancelled." }, { status: 408 });
   const fingerprint = createHash("sha256").update(JSON.stringify(geometry)).digest("hex");
-  const cacheKey = `${INSPECTION_VERSION}:${parcelKey}:${fingerprint}:${Array.from(laPreviewSources()).sort().join(",")}`;
+  const cacheKey = `${INSPECTION_VERSION}:${parcelKey}:${fingerprint}:${Array.from(laPreviewSources()).sort().join(",")}${retryGroups ? `:retry:${retryGroups.join(",")}` : ""}`;
   const stream = /application\/x-ndjson/.test(request.headers?.get?.("accept") ?? "");
   const cached = reportCache.get(cacheKey);
   if (cached && cached.expires > Date.now()) return stream ? ndjson([{ type: "report", report: cached.report }]) : NextResponse.json(cached.report, { headers: { "Cache-Control": "private, max-age=0" } });
@@ -186,7 +193,7 @@ export async function POST(request: NextRequest) {
   if (!flight) {
     const controller = new AbortController();
     const made: Flight = { promise: null!, controller, users: 0, groups: [], listeners: new Set() };
-    made.promise = buildReport(cacheKey, parcelKey, geometry, controller.signal, { site, onGroup: (group) => { made.groups.push(group); made.listeners.forEach((listener) => listener(group)); } }).finally(() => reportsInFlight.delete(cacheKey));
+    made.promise = buildReport(cacheKey, parcelKey, geometry, controller.signal, { site, retryGroups, onGroup: (group) => { made.groups.push(group); made.listeners.forEach((listener) => listener(group)); } }).finally(() => reportsInFlight.delete(cacheKey));
     flight = made;
     reportsInFlight.set(cacheKey, flight);
   }
@@ -226,29 +233,45 @@ function streamReport(flight: Flight, head: { parcelKey: string; geometry: Parce
   return new Response(body, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "private, max-age=0", "X-Accel-Buffering": "no" } });
 }
 
-async function buildReport(cacheKey: string, parcelKey: string, geometry: ParcelGeometry, requestSignal: AbortSignal, { site, onGroup }: { site?: SiteStudy; onGroup?: (group: InspectionGroup) => void } = {}): Promise<ParcelInspectionReport> {
+async function buildReport(cacheKey: string, parcelKey: string, geometry: ParcelGeometry, requestSignal: AbortSignal, { site, retryGroups, onGroup }: { site?: SiteStudy; retryGroups?: string[]; onGroup?: (group: InspectionGroup) => void } = {}): Promise<ParcelInspectionReport> {
   const isColorado = site ? inColoradoBox(parcelBounds(geometry)) : parcelKey.startsWith("co:");
   // Louisiana groups: Louisiana parish parcels, and site studies located in Louisiana (Census county, else the parish boxes).
   const isLouisiana = site ? site.state === "Louisiana" || (!site.state && inLouisianaBox(site.center)) : isLaKey(parcelKey);
   // Groups stop at the shared budget; the caller's cancel still stops everything.
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(INSPECTION_BUDGET_MS)]);
-  const timed = (task: Promise<InspectionGroup>) => { const start = Date.now(); return task.then((group) => { const done = { ...group, elapsedMs: Date.now() - start }; onGroup?.(done); return done; }); };
-  const [local, ...groups] = await Promise.all([
-    localGisGroups(geometry, parcelKey, signal).then((list) => { list.forEach((group) => onGroup?.(group)); return list; }),
-    ...(Object.keys(PROVIDER_POLICY) as SourceId[]).map((id) => timed(landGroup(id, geometry, isColorado, signal))),
-    ...[karstGroup(geometry, signal), mineGroup(geometry, signal), underminedGroup(geometry, parcelKey, signal), coloradoAmlGroup(geometry, parcelKey, signal),
-    surveyControlGroup(geometry, signal), groundwaterSitesGroup(geometry, signal),
-    coloradoLocalRoadGroup(geometry, parcelKey, signal), coloradoBridgeGroup(geometry, parcelKey, signal),
-    denverStormGroup(geometry, parcelKey, signal), coloradoTankGroup(geometry, parcelKey, signal), coloradoWellsGroup(geometry, parcelKey, signal), floridaSubsidenceGroup(geometry, parcelKey, signal),
-    structuresGroup(geometry, signal), expansiveSoilsGroup(geometry, signal), wildfireGroup(geometry, signal), coloradoDistrictsGroup(geometry, parcelKey, signal), schoolsGroup(geometry, signal)].map(timed),
+  const jobs: { ids: string[]; run: () => Promise<InspectionGroup | InspectionGroup[]> }[] = [
+    ...(Object.keys(PROVIDER_POLICY) as SourceId[]).map((id) => ({ ids: [id], run: () => landGroup(id, geometry, isColorado, signal) })),
+    { ids: ["karst"], run: () => karstGroup(geometry, signal) },
+    { ids: ["mines"], run: () => mineGroup(geometry, signal) },
+    { ids: ["undermined-areas"], run: () => underminedGroup(geometry, parcelKey, signal) },
+    { ids: ["colorado-aml"], run: () => coloradoAmlGroup(geometry, parcelKey, signal) },
+    { ids: ["survey-control"], run: () => surveyControlGroup(geometry, signal) },
+    { ids: ["groundwater-sites"], run: () => groundwaterSitesGroup(geometry, signal) },
+    { ids: ["colorado-local-roads"], run: () => coloradoLocalRoadGroup(geometry, parcelKey, signal) },
+    { ids: ["colorado-bridges"], run: () => coloradoBridgeGroup(geometry, parcelKey, signal) },
+    { ids: ["denver-storm"], run: () => denverStormGroup(geometry, parcelKey, signal) },
+    { ids: ["colorado-tanks"], run: () => coloradoTankGroup(geometry, parcelKey, signal) },
+    { ids: ["oil-gas-wells"], run: () => coloradoWellsGroup(geometry, parcelKey, signal) },
+    { ids: ["florida-subsidence"], run: () => floridaSubsidenceGroup(geometry, parcelKey, signal) },
+    { ids: ["structures"], run: () => structuresGroup(geometry, signal) },
+    { ids: ["expansive-soils"], run: () => expansiveSoilsGroup(geometry, signal) },
+    { ids: ["wildfire-hazard"], run: () => wildfireGroup(geometry, signal) },
+    { ids: ["colorado-districts"], run: () => coloradoDistrictsGroup(geometry, parcelKey, signal) },
+    { ids: ["schools"], run: () => schoolsGroup(geometry, signal) },
+    { ids: LOCAL_GROUPS.map((group) => group.id), run: () => localGisGroups(geometry, parcelKey, signal, retryGroups) },
     // Louisiana only: other states' reports are unchanged.
-    ...(isLouisiana ? [...louisianaGroups(geometry, signal, !!site), nfipTractGroup(geometry, signal)].map(timed) : []),
-  ]) as [InspectionGroup[], ...InspectionGroup[]];
-  groups.push(...local);
+    ...(isLouisiana ? [{ ids: LA_GROUP_IDS, run: () => Promise.all([...louisianaGroups(geometry, signal, !!site), nfipTractGroup(geometry, signal)]) }] : []),
+  ];
+  const selected = retryGroups ? jobs.filter((job) => job.ids.some((id) => retryGroups.includes(id))) : jobs;
+  // Each group is streamed (onGroup) the moment it answers, with its own wall time.
+  const timed = (job: (typeof jobs)[number]) => { const start = Date.now(); return job.run().then((result) => (Array.isArray(result) ? result : [result])
+    .filter((group) => !retryGroups || retryGroups.includes(group.id))
+    .map((group) => { const done = { ...group, elapsedMs: group.elapsedMs ?? Date.now() - start }; onGroup?.(done); return done; })); };
+  const groups = (await Promise.all(selected.map(timed))).flat();
   const checkedAt = new Date().toISOString();
   const geometrySource = site ? site.drawn ? "Your drawn study area; not a parcel boundary" : `A ${site.radiusMeters?.toLocaleString("en-US")} m radius around the selected location; not a parcel boundary` : "Authoritative parcel layer; full-resolution feature";
-  const report: ParcelInspectionReport = { parcelKey, geometry, geometrySource, checkedAt, ...(site ? { site } : {}), groups: [...groups, ...unqueriedUtilityGroups()].map((group) => ({ ...group, checkedAt, coverage: group.status === "outside_coverage" ? "outside" : "unknown" })) };
-  if (!signal.aborted && groups.every((group) => group.status !== "unavailable" && group.status !== "source_error" && group.status !== "partial")) {
+  const report: ParcelInspectionReport = { parcelKey, geometry, geometrySource, checkedAt, requestedGroups: retryGroups, ...(site ? { site } : {}), groups: [...groups, ...(retryGroups ? [] : unqueriedUtilityGroups())].map((group) => ({ ...group, checkedAt, coverage: group.status === "outside_coverage" ? "outside" : "unknown" })) };
+  if (!retryGroups && !signal.aborted && groups.every((group) => !["unavailable", "source_error", "partial"].includes(group.status))) {
     if (reportCache.size >= 12) reportCache.delete(reportCache.keys().next().value!);
     reportCache.set(cacheKey, { expires: Date.now() + 3 * 60 * 1000, report });
   }

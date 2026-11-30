@@ -125,7 +125,7 @@ export async function localGroup(group: LocalGroup, geometry: ParcelGeometry, si
 }
 
 /** The local El Paso groups for a parcel inside the county; none elsewhere. */
-export async function localGisGroups(geometry: ParcelGeometry, parcelKey: string, signal?: AbortSignal): Promise<InspectionGroup[]> {
+export async function localGisGroups(geometry: ParcelGeometry, parcelKey: string, signal?: AbortSignal, onlyGroups?: string[]): Promise<InspectionGroup[]> {
   if (!parcelKey.startsWith("co:") || !insideElPaso(geometry)) return [];
-  return Promise.all(LOCAL_GROUPS.map((group) => localGroup(group, geometry, signal)));
+  return Promise.all(LOCAL_GROUPS.filter((group) => !onlyGroups || onlyGroups.includes(group.id)).map((group) => localGroup(group, geometry, signal)));
 }

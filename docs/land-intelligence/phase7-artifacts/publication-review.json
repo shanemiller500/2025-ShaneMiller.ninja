@@ -1,0 +1,58 @@
+{
+  "checkedOn": "2026-11-29",
+  "scope": "Complete tool-parsed publications reviewed for inventory sizing. Aggregates only; source rights/current status unresolved. No bulk corpus, party names, owner names, addresses or source documents republished or enabled.",
+  "publications": [
+    {
+      "county": "Clear Creek",
+      "url": "https://www.clearcreekcounty.us/DocumentCenter/View/7927/Clear-Creek-Tax-Lien-Sale-2026---PUBLISHED?bidId=",
+      "pages": 4,
+      "parsedLines": 2612,
+      "linesCovered": 2612,
+      "entries": 403,
+      "distinctSaleNumbers": 403,
+      "distinctAccounts": 403,
+      "entriesWithAmount": 403,
+      "numericApnReferences": 402,
+      "distinctNumericApns": 400,
+      "missingApnEntries": 1,
+      "rightsUrl": "https://www.clearcreekcounty.us/Copyright",
+      "enabled": false,
+      "permissionStatus": "County reserves rights; intended bulk display/storage/import/automation not cleared"
+    },
+    {
+      "county": "Lake",
+      "url": "https://www.lakecountyco.gov/DocumentCenter/View/3166/Revised-ADVERTISING-LIST-2026-10232026",
+      "pages": 26,
+      "parsedLines": 2113,
+      "linesCovered": 2113,
+      "entries": 348,
+      "distinctSaleNumbers": 348,
+      "distinctAccounts": 348,
+      "entriesWithAmount": 348,
+      "publishedApnColumn": false,
+      "accountPrefixes": {
+        "R": 260,
+        "M": 39,
+        "N": 49
+      },
+      "rightsUrl": "https://www.lakecountyco.gov/copyright",
+      "dateConflict": "Cover says October 2025 publication dates; instructions and filename reference 2026. No single current date assumed.",
+      "enabled": false,
+      "permissionStatus": "County reserves rights; mapping, dates and intended reuse unresolved"
+    },
+    {
+      "county": "Broomfield",
+      "url": "https://www.broomfield.org/4399/2026-Delinquent-Property-Tax-List",
+      "htmlLines": 162,
+      "linesCovered": 162,
+      "entries": 53,
+      "excludedConflictingApns": 1,
+      "technicalMatchCandidates": 52,
+      "rightsUrl": "https://www.broomfield.org/site/copyright",
+      "enabled": false,
+      "permissionStatus": "County reserves rights; current status and intended reuse unresolved"
+    }
+  ],
+  "totalPublishedEntries": 804,
+  "additionalIntegratedFromThesePublications": 0
+}

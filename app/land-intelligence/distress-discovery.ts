@@ -1,8 +1,9 @@
 import { DISTRESS_KINDS, auctionGroups, countyKey, distressFinancials, mountainDay, type DistressFilters, type DistressKind, type DistressProjection, type DistressSource } from "./distress";
 import { canServeDistress } from "./distress-sources";
+import { COLORADO_COUNTIES } from "./land-notices";
 
 export function distressCountyCoverage(sources: DistressSource[], rows: DistressProjection[]) {
-  const counties = ["Boulder", "Larimer", "Weld", "Jefferson", "Adams", "Broomfield", "Gilpin", "Grand"];
+  const counties = [...COLORADO_COUNTIES];
   for (const county of [...sources.map((s) => s.county), ...rows.map((r) => r.record.county)]) if (county !== "Colorado" && !counties.some((c) => countyKey(c) === countyKey(county))) counties.push(county);
   return counties.map((county) => {
     const connected = sources.filter((s) => canServeDistress(s) && countyKey(s.county) === countyKey(county));

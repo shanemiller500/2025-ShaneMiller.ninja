@@ -81,7 +81,13 @@ export function distressTracking(row: DistressProjection, monitor: DistressMonit
 export function filterDistressTracking(rows: DistressProjection[], mode: string | undefined, monitor: DistressMonitor, now = new Date()) {
   if (!mode) return rows;
   const index = distressTrackingIndex(monitor);
-  return rows.filter((row) => { const t = distressTracking(row, monitor, now, index); return mode === "watched" ? t.watched : mode === "new" ? t.newlySeen : mode === "updated" ? t.recentlyUpdated : mode === "changed_date" ? t.changedDate : false; });
+  const today = mountainDay(now), firstDay = new Date(Date.parse(`${today}T12:00:00Z`) - 6 * 86400000).toISOString().slice(0, 10);
+  return rows.filter((row) => {
+    if (mode === "published") return row.record.publishedOn >= firstDay && row.record.publishedOn <= today;
+    if (mode === "confirmed") return row.state === "confirmed";
+    if (mode === "proceeding") return row.state === "unverified" && ["proceeding", "foreclosure", "potential"].includes(row.record.kind) && ["notice", "awaiting_authorization", "unknown"].includes(row.record.status);
+    const t = distressTracking(row, monitor, now, index); return mode === "watched" ? t.watched : mode === "new" ? t.newlySeen : mode === "updated" ? t.recentlyUpdated : mode === "changed_date" ? t.changedDate : false;
+  });
 }
 export function distressLifecycle(row: DistressProjection, now = new Date()): string[] {
   const r = row.record;

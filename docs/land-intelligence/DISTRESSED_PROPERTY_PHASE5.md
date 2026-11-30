@@ -1,5 +1,7 @@
 # Distressed Property Intelligence: Phase 5
 
+**Historical phase snapshot.** Current coverage, permissions, validation and release limits are consolidated in [DISTRESSED_PROPERTY_FINAL_AUDIT.md](DISTRESSED_PROPERTY_FINAL_AUDIT.md).
+
 Reviewed and implemented November 29, 2026 (America/Denver). App: `/land-intelligence`. UTC artifact timestamps after midnight November 30 are still November 29 locally.
 
 **Delivered locally: five actual Weld foreclosure-related court notices, five exact parcel matches and existing inspector integration.** Combined development coverage is **13 observations on 12 parcels**: Boulder 8/7 and Weld 5/5. All 13 observations have exact service geometries at final validation. **Zero confirmed upcoming auctions.** Other researched county publications remain excluded from application ingestion pending their own reuse/status gates. No public deployment, paid service or Phase 6 work occurred. Browser signoff remains blocked.

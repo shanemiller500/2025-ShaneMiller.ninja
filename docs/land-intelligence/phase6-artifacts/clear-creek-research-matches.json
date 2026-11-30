@@ -1,0 +1,94 @@
+{
+  "checkedAt": "2026-11-30T00:45:30.040Z",
+  "scope": "Four reviewed research crosswalks only, not an extracted or licensed complete annual list",
+  "matches": [
+    {
+      "county": "Clear Creek",
+      "parcelId": "208511301010",
+      "publishedAccount": "R161150",
+      "publishedTotalDue": 148.49,
+      "amountClassification": "Published aggregate total due; not tax principal, payoff or property price",
+      "sourceUrl": "https://www.clearcreekcounty.us/DocumentCenter/View/7927/Clear-Creek-Tax-Lien-Sale-2026---PUBLISHED?bidId=",
+      "http": 200,
+      "matched": true,
+      "parcelKey": "co:891198",
+      "address": "",
+      "detail": {
+        "http": 200,
+        "propertyId": "co:CLEAR-CREEK:208511301010",
+        "address": "",
+        "account": "R161150",
+        "legal": "Subdivision: DIAMOND PARK Lot: PT 1"
+      },
+      "ms": 5388,
+      "integrated": false,
+      "rights": "pending"
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183703102020",
+      "publishedAccount": "R005483",
+      "publishedTotalDue": 2424.83,
+      "amountClassification": "Published aggregate total due; not tax principal, payoff or property price",
+      "sourceUrl": "https://www.clearcreekcounty.us/DocumentCenter/View/7927/Clear-Creek-Tax-Lien-Sale-2026---PUBLISHED?bidId=",
+      "http": 200,
+      "matched": true,
+      "parcelKey": "co:911027",
+      "address": "109 NEBRASKA DR, IDAHO SPRINGS",
+      "detail": {
+        "http": 200,
+        "propertyId": "co:CLEAR-CREEK:183703102020",
+        "address": "109 NEBRASKA DR, IDAHO SPRINGS",
+        "account": "R005483",
+        "legal": "Subdivision: SAINT MARYS SUBDIVISION Lot: 839 U5 & IMPS 476/970 476/971 482/839"
+      },
+      "ms": 921,
+      "integrated": false,
+      "rights": "pending"
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "170735317105",
+      "publishedAccount": "R000967",
+      "publishedTotalDue": 998.12,
+      "amountClassification": "Published aggregate total due; not tax principal, payoff or property price",
+      "sourceUrl": "https://www.clearcreekcounty.us/DocumentCenter/View/7927/Clear-Creek-Tax-Lien-Sale-2026---PUBLISHED?bidId=",
+      "http": 200,
+      "matched": true,
+      "parcelKey": "co:887233",
+      "address": "9366 FALL RIVER RD #204, IDAHO SPRINGS",
+      "detail": {
+        "http": 200,
+        "propertyId": "co:CLEAR-CREEK:170735317105",
+        "address": "9366 FALL RIVER RD #204, IDAHO SPRINGS",
+        "account": "R000967",
+        "legal": "Subdivision: SILVER LAKE CONDOS AT WNTLND Unit: 204 DESC: & IMPS 394/485"
+      },
+      "ms": 1541,
+      "integrated": false,
+      "rights": "pending"
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183725201002",
+      "publishedAccount": "R017453",
+      "publishedTotalDue": 8665.16,
+      "amountClassification": "Published aggregate total due; not tax principal, payoff or property price",
+      "sourceUrl": "https://www.clearcreekcounty.us/DocumentCenter/View/7927/Clear-Creek-Tax-Lien-Sale-2026---PUBLISHED?bidId=",
+      "http": 200,
+      "matched": true,
+      "parcelKey": "co:894230",
+      "address": "1501 COUNTY ROAD 308, LAWSON",
+      "detail": {
+        "http": 200,
+        "propertyId": "co:CLEAR-CREEK:183725201002",
+        "address": "1501 COUNTY ROAD 308, LAWSON",
+        "account": "R017453",
+        "legal": "Subdivision: DRURY DIVISION PARCEL 2 - 369/671-672 579/222 675/674 - DIV #220905 675/672"
+      },
+      "ms": 988,
+      "integrated": false,
+      "rights": "pending"
+    }
+  ]
+}

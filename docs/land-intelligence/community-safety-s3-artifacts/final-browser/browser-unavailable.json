@@ -1,0 +1,4 @@
+{
+  "error": "The expression evaluated to a falsy value:\n\n  assert.ok(await evaluate('window.__safetyTestMap.getZoom()')>z)\n",
+  "verified": false
+}

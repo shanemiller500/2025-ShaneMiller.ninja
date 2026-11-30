@@ -23,14 +23,22 @@ function compact(geometry: GeoJSON.Geometry): GeoJSON.Geometry {
 
 async function queryPage(source: ParcelSource, [west, south, east, north]: Bounds, offset: number) {
   const params = new URLSearchParams({ where: "1=1", geometry: JSON.stringify({ xmin: west, ymin: south, xmax: east, ymax: north, spatialReference: { wkid: 4326 } }), geometryType: "esriGeometryEnvelope", inSR: "4326", outSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: source.fields, returnGeometry: "true", maxAllowableOffset: "0.000003", orderByFields: source.fields.split(",")[0], resultOffset: String(offset), resultRecordCount: String(PAGE), f: "geojson" });
-  const response = await fetch(`${source.url}/query`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: params, signal: AbortSignal.timeout(18000), cache: "no-store" });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const raw = await response.text();
-  if (raw.length > 8_000_000) throw new Error("Parcel view too dense");
-  const json = JSON.parse(raw);
-  if (json.error || json.type !== "FeatureCollection" || !Array.isArray(json.features)) throw new Error("Unexpected parcel response");
-  // Services that cap pages below PAGE say so with exceededTransferLimit (or properties.exceededTransferLimit).
-  return { features: json.features as GeoJSON.Feature[], more: !!(json.exceededTransferLimit || json.properties?.exceededTransferLimit) };
+  const read = async (url: string) => {
+    const response = await fetch(`${url}/query`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: params, signal: AbortSignal.timeout(18000), cache: "no-store" });
+    if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { noAlternate: response.status < 500 });
+    const raw = await response.text();
+    if (raw.length > 8_000_000) throw Object.assign(new Error("Parcel view too dense"), { noAlternate: true });
+    const json = JSON.parse(raw);
+    if (json.error) throw Object.assign(new Error("Parcel service error"), { noAlternate: [400, 401, 403, 429, 498, 499].includes(Number(json.error.code)) });
+    if (json.type !== "FeatureCollection" || !Array.isArray(json.features)) throw new Error("Unexpected parcel response");
+    return { features: json.features as GeoJSON.Feature[], more: !!(json.exceededTransferLimit || json.properties?.exceededTransferLimit) };
+  };
+  try { return await read(source.url); }
+  catch (error) {
+    // Same official Colorado service, identical bounded query. Never switch interfaces to evade access or rate limits.
+    if (source.id !== "co" || (error as { noAlternate?: boolean }).noAlternate) throw error;
+    return read(source.url.replace("/MapServer/", "/FeatureServer/"));
+  }
 }
 
 /** Every parcel in the view (up to MAX_PAGES × PAGE), so no part of a dense view is left uncolored. */
@@ -94,5 +102,7 @@ export async function GET(request: NextRequest) {
   const features = results.flatMap((result) => result.status === "fulfilled" ? result.value.features : []);
   const unavailable = sources.filter((_, index) => results[index].status === "rejected").map(label);
   const limited = results.some((result) => result.status === "fulfilled" && result.value.limited);
-  return NextResponse.json({ type: "FeatureCollection", features, coverage: unavailable.length === sources.length ? "unavailable" : "covered", sources: sources.map((source) => ({ state: label(source), url: source.url })), limited, unavailable, ...(parishes.length ? { parishes } : {}) }, { headers: { "Cache-Control": parishes.some((item) => item.preview) ? "private, no-store" : "public, s-maxage=600, stale-while-revalidate=1800" } });
+  const retryable = results.some((result) => result.status === "rejected" && !result.reason?.noAlternate);
+  // Never cache a Louisiana preview (rights-pending) answer publicly; partial answers are not cached at all.
+  return NextResponse.json({ type: "FeatureCollection", features, coverage: unavailable.length === sources.length ? "unavailable" : "covered", sources: sources.map((source) => ({ state: label(source), url: source.url })), limited, unavailable, retryable, ...(parishes.length ? { parishes } : {}) }, { headers: { "Cache-Control": parishes.some((item) => item.preview) ? "private, no-store" : unavailable.length || limited ? "no-store" : "public, s-maxage=600, stale-while-revalidate=1800" } });
 }

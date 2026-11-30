@@ -1,5 +1,7 @@
 # Boulder Distressed Property Intelligence: Phase 2
 
+**Historical phase snapshot.** Current coverage, permissions, validation and release limits are consolidated in [DISTRESSED_PROPERTY_FINAL_AUDIT.md](DISTRESSED_PROPERTY_FINAL_AUDIT.md).
+
 **Historical Phase 2 report.** The approved UI follow-up is recorded in [DISTRESSED_PROPERTY_PHASE3.md](./DISTRESSED_PROPERTY_PHASE3.md). Source restrictions remain in force.
 
 Verified November 29, 2026 (America/Denver). Application: `/land-intelligence`.

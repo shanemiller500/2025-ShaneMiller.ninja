@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CRASH_FIELDS, CRASH_SOURCE, normalizeCrash } from "@/app/land-intelligence/crash";
+import { CRASH_FIELDS, CRASH_SOURCE, FARS_RELEASES, normalizeCrash } from "@/app/land-intelligence/crash";
 import { ALERT_SOURCE, CDOT_CRASH_URL, CONDITIONS_URL, linesNearMeters, pointToRoadMeters, ROAD_SOURCE, roadBounds, validRoadLine, type RoadAlert, type RoadCrash, type RoadLine, type RoadSegmentInfo, type RoadSegmentReport, type RoadSourceResult } from "@/app/land-intelligence/road-segment";
 
 const ROAD_FIELDS = "OBJECTID,ROUTE,ALIAS,REFPT,ENDREFPT,SEG_LENGTH,CITY,COUNTY,FUNCCLASS,AADT,AADTYR,SPEEDLIM,PRISURF,THRULNQTY,DESCRIPTION,TERRAIN,PRIOUTSHLD";
@@ -31,20 +31,21 @@ function mappedResult<T>(items: T[], limited: boolean, note: string, sourceUrl: 
   return { status: limited ? "partial" : items.length ? "found" : "none", items, note: limited ? `${note} Provider limit reached; more records may exist.` : note, sourceUrl };
 }
 
-async function crashRecords(line: RoadLine, signal: AbortSignal): Promise<RoadSourceResult<RoadCrash>> {
-  const note = "2024 FARS fatal crashes mapped within 50 m of this CDOT line. Locations are approximate; this is not all crashes or a verified segment assignment.";
+async function crashRecords(line: RoadLine, signal: AbortSignal, year = 2024): Promise<RoadSourceResult<RoadCrash>> {
+  const release = FARS_RELEASES[year];
+  const note = `${release.label} FARS fatal crashes mapped within 50 m of this CDOT line. Locations are approximate; this is not all crashes or a verified segment assignment.`;
   try {
-    const params = new URLSearchParams({ where: "YEAR=2024", geometry: envelope(roadBounds(line, 60)), geometryType: "esriGeometryEnvelope", inSR: "4326", outSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: CRASH_FIELDS, returnGeometry: "true", resultRecordCount: "500", f: "geojson" });
-    const result = await query(CRASH_SOURCE, params, signal);
+    const params = new URLSearchParams({ where: `YEAR=${year}`, geometry: envelope(roadBounds(line, 60)), geometryType: "esriGeometryEnvelope", inSR: "4326", outSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: CRASH_FIELDS, returnGeometry: "true", resultRecordCount: "500", f: "geojson" });
+    const result = await query(release.url, params, signal);
     const items = result.features.flatMap((feature) => {
       if (feature.geometry?.type !== "Point") return [];
       const distance = pointToRoadMeters(feature.geometry.coordinates as [number, number], line);
       if (distance > 50) return [];
       const id = number(feature.properties?.OBJECTID ?? feature.id);
-      return [{ ...normalizeCrash(feature.properties ?? {}), distanceMeters: Math.round(distance), recordUrl: id == null ? CRASH_SOURCE : `${CRASH_SOURCE}/query?objectIds=${id}&outFields=*&f=pjson` }];
+      return [{ ...normalizeCrash(feature.properties ?? {}), distanceMeters: Math.round(distance), recordUrl: id == null ? release.url : `${release.url}/query?objectIds=${id}&outFields=${CRASH_FIELDS}&f=pjson` }];
     });
-    return mappedResult(items, result.limited, note, CRASH_SOURCE);
-  } catch { return { status: "unavailable", items: [], note: "The FARS fatal-crash service did not respond.", sourceUrl: CRASH_SOURCE }; }
+    return mappedResult(items, result.limited, note, release.url);
+  } catch { return { status: "unavailable", items: [], note: "The FARS fatal-crash service did not respond.", sourceUrl: release.url }; }
 }
 
 async function activeAlerts(line: RoadLine, signal: AbortSignal): Promise<RoadSourceResult<RoadAlert>> {
@@ -65,6 +66,9 @@ async function activeAlerts(line: RoadLine, signal: AbortSignal): Promise<RoadSo
 }
 
 export async function GET(request: NextRequest) {
+  const yearText = request.nextUrl.searchParams.get("year") || "2024";
+  if (!/^202[34]$/.test(yearText)) return NextResponse.json({ error: "Select a verified FARS year." }, { status: 400 });
+  const year = Number(yearText);
   const idText = request.nextUrl.searchParams.get("id") ?? "";
   if (!/^[1-9]\d{0,9}$/.test(idText)) return NextResponse.json({ error: "A valid CDOT segment ID is required." }, { status: 400 });
   const id = Number(idText);
@@ -83,7 +87,7 @@ export async function GET(request: NextRequest) {
   const p = feature.properties ?? {};
   const line = feature.geometry as RoadLine;
   const road: RoadSegmentInfo = { id, route: text(p.ROUTE), alias: text(p.ALIAS), city: text(p.CITY), county: text(p.COUNTY), fromMile: number(p.REFPT), toMile: number(p.ENDREFPT), lengthMiles: number(p.SEG_LENGTH), aadt: number(p.AADT), aadtYear: text(p.AADTYR), speedLimit: number(p.SPEEDLIM), surface: text(p.PRISURF), lanes: number(p.THRULNQTY), terrain: text(p.TERRAIN), shoulder: text(p.PRIOUTSHLD), functionalClass: text(p.FUNCCLASS), sourceUrl: `${ROAD_SOURCE}/query?objectIds=${id}&outFields=*&f=pjson` };
-  const [crashes, alerts] = await Promise.all([crashRecords(line, signal), activeAlerts(line, signal)]);
+  const [crashes, alerts] = await Promise.all([crashRecords(line, signal, year), activeAlerts(line, signal)]);
   const report: RoadSegmentReport = { checkedAt: new Date().toISOString(), road, crashes, alerts, conditionsUrl: CONDITIONS_URL, allCrashDataUrl: CDOT_CRASH_URL };
   return NextResponse.json(report, { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" } });
 }

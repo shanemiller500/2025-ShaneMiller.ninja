@@ -1,3 +1,4 @@
+import { safetySnapshotHtml, type SafetySnapshot } from "./safety-snapshot";
 import { crossSourceObservations, lineInsideParcelMeters, parcelDisciplineSummary, parcelMetrics } from "./parcel-analysis";
 import { parcelBounds, type InspectionGroup, type ParcelFinding, type ParcelGeometry, type ParcelInspectionReport } from "./parcel-inspection";
 import type { ParcelDetail } from "./parcel-detail";
@@ -7,7 +8,7 @@ import type { CompResult } from "./comps";
 import type { MarketContext } from "./market-data";
 import { INSPECTION_SECTIONS, SOURCE_RIGHTS, constraintRollup, coverageProfile, sectionAllowed, sectionTitle, type SectionId } from "./inspection-sections";
 import { distressLinks, listingSearchLinks, marketAreaName, yoy } from "./listing-market";
-import { ownershipCost, rentalAnalysis, residualLandValue, type Scenario } from "./investment";
+import { ownershipCost, rentalAnalysis, residualLandValue, acquisitionBudget, priceScenarios, ACQUISITION_ITEMS, type AcquisitionExtras, type Scenario } from "./investment";
 
 type ParcelHeading = { name: string; id: string; locality: string; sourceUrl: string };
 const escape = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
@@ -143,7 +144,12 @@ function feasibilityHtml(report: ParcelInspectionReport, scenario: Scenario | nu
   const own = ownershipCost(input), rent = rentalAnalysis(input), develop = residualLandValue(input);
   const inputs = `<ul><li>Price ${d(input.price)}${origin("price", input.price)}</li><li>Down payment ${input.downPct}%; interest rate ${input.ratePct}%${origin("ratePct", input.ratePct)}; term ${input.years} years</li><li>Property tax ${d(input.taxAnnual)}/yr${origin("taxAnnual", input.taxAnnual)}; insurance ${d(input.insuranceAnnual)}/yr${origin("insuranceAnnual", input.insuranceAnnual)}; HOA ${d(input.hoaMonthly)}/mo</li><li>Rent ${d(input.monthlyRent)}/mo${origin("monthlyRent", input.monthlyRent)}; vacancy ${input.vacancyPct}%; maintenance ${input.maintenancePct}%, management ${input.managementPct}% and reserves ${input.reservesPct}% of rent; closing costs ${input.closingCostPct}%</li><li>Development: ${input.units} unit(s)${origin("units", input.units)} at ${d(input.salePricePerUnit)} each; ${number(input.buildingSqft)} sq ft${origin("buildingSqft", input.buildingSqft)} at ${d(input.hardCostPerSqft)}/sq ft hard cost; soft costs ${input.softCostPct}%, financing ${input.financingPct}%, sale costs ${input.saleCostPct}%, target profit ${input.profitPct}%</li></ul>`;
   const results = `<ul><li>Ownership: loan ${d(own.loan)}; principal and interest ${d(own.principalInterest)}/mo; monthly total ${d(own.monthlyTotal)}/mo</li><li>Rental: net operating income ${d(rent.noi)}/yr; cap rate ${pctText(rent.capRate, 2)}; cash flow ${d(rent.cashFlow)}/yr; cash-on-cash ${pctText(rent.cashOnCash)}; DSCR ${rent.dscr == null ? "not applicable" : `${rent.dscr.toFixed(2)}×`}; break-even occupancy ${pctText(rent.breakEvenOccupancy)}</li><li>Residual land value: ${d(develop.residualLandValue)}${develop.residualLandValue < 0 ? " (negative: these inputs support no land price)" : ""}</li></ul>`;
-  return `${constraints}<h3>Scenario calculator${edited ? " (inputs edited)" : " (record defaults)"}</h3>${inputs}${results}<p>Calculated scenario arithmetic on the inputs above. Not financial advice, a loan quote or an appraisal. Residual land value does not check zoning, density, utilities or site constraints.</p>`;
+  const acquisition = acquisitionBudget(input);
+  const costInputs = (Object.entries(ACQUISITION_ITEMS) as [keyof AcquisitionExtras, string][]).map(([key, label]) => `<li>${escape(label)}: ${input[key] == null ? "unknown (not zero)" : d(input[key]!)}</li>`).join("");
+  const budget = acquisition ? `<p>Price plus entered costs subtotal ${d(acquisition.subtotal)}; down payment plus entered costs subtotal ${d(acquisition.cashSubtotal)}. ${acquisition.missing.length ? `Full budget undetermined; unknown: ${escape(acquisition.missing.map((key) => ACQUISITION_ITEMS[key]).join(", "))}.` : `Scenario acquisition budget ${d(acquisition.total!)}; scenario cash requirement ${d(acquisition.cashRequired!)}.`}</p>` : "<p>Acquisition budget unavailable: price or cost inputs are invalid.</p>";
+  const sensitivity = input.priceSpreadPct == null ? [] : priceScenarios(input, input.priceSpreadPct);
+  const comparison = sensitivity.length ? `<p>Hypothetical price variation: ${input.priceSpreadPct}% either side (user assumption).</p><table><thead><tr><th>Price assumption</th><th>Monthly ownership</th><th>Cash subtotal</th></tr></thead><tbody>${sensitivity.map((item) => `<tr><td>${d(item.price)}</td><td>${d(item.ownership.monthlyTotal)}</td><td>${d(item.acquisition!.cashSubtotal)}</td></tr>`).join("")}</tbody></table>` : "";
+  return `${constraints}<h3>Scenario calculator${edited ? " (inputs edited)" : " (record-derived proxies and assumptions)"}</h3>${inputs}${results}<h3>Acquisition scenario</h3><ul>${costInputs}</ul>${budget}${comparison}<p>The scenario price is not a published asking price, outstanding debt or confirmed bid. Blank costs remain unknown. Includes only entered buyer-paid costs; not a complete auction quote or an offer recommendation. Calculated scenario arithmetic on the inputs above. Not financial advice, a loan quote or an appraisal. Residual land value does not check zoning, density, utilities or site constraints.</p>`;
 }
 
 /** Section 4: county listing market (when Map Inspection loaded it) and the public search links. Never individual listings. */
@@ -172,7 +178,7 @@ function rightsHtml(used: SectionId[], market: MarketContext | null, detail: Par
 }
 
 /** Standalone printable report built only from the already returned public records, in Map Inspection's section order. */
-export function parcelReportHtml(report: ParcelInspectionReport, geometry: ParcelGeometry, heading: ParcelHeading, detail: ParcelDetail | null = null, comparables: CompResult | null = null, market: MarketContext | null = null, scenario: Scenario | null = null) {
+export function parcelReportHtml(report: ParcelInspectionReport, geometry: ParcelGeometry, heading: ParcelHeading, detail: ParcelDetail | null = null, comparables: CompResult | null = null, market: MarketContext | null = null, scenario: Scenario | null = null, safety: SafetySnapshot | null = null) {
   const notLoaded = (what: string) => `<p>${what} had not been opened in Map Inspection when this report was downloaded.</p>`;
   const body: Record<SectionId, () => string> = {
     overview: () => overviewHtml(detail, geometry),
@@ -183,6 +189,7 @@ export function parcelReportHtml(report: ParcelInspectionReport, geometry: Parce
     market: () => marketHtml(market) || notLoaded("Market intelligence"),
     engineering: () => engineeringHtml(report, geometry),
     feasibility: () => feasibilityHtml(report, scenario),
+    safety: () => safetySnapshotHtml(safety),
   };
   // A section whose sources do not allow export says why instead of printing the data.
   const sections = INSPECTION_SECTIONS.map((section) => `<section class="part"><h2>${escape(sectionTitle(section.id))}</h2>${sectionAllowed(section.id, "export") ? body[section.id]() : `<p>Not included: ${escape(section.sources.map((id) => SOURCE_RIGHTS[id].basis).join("; "))}.</p>`}</section>`).join("");
@@ -190,8 +197,8 @@ export function parcelReportHtml(report: ParcelInspectionReport, geometry: Parce
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Parcel inspection - ${escape(heading.id)}</title><style>body{font:14px/1.5 system-ui,sans-serif;color:#172333;max-width:900px;margin:36px auto;padding:0 24px}h1{margin-bottom:0}h2{font-size:20px;margin-top:30px;border-top:2px solid #dce8ed;padding-top:14px}h3{font-size:16px;margin-bottom:4px}small{font-size:11px;font-weight:400;color:#476676}section{border-top:1px solid #e3ebee;padding:10px 0}section section{break-inside:avoid}li{margin:8px 0;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #e3ebee;padding:4px 6px;text-align:left;vertical-align:top}a{color:#087389}footer{border-top:2px solid #dce8ed;margin-top:28px;padding-top:14px;color:#52616d}@media print{body{margin:0;max-width:none}a{color:inherit}}</style></head><body><h1>Land Intelligence parcel inspection</h1><p><b>${escape(heading.name)}</b><br>${escape(heading.locality)}<br>Parcel ID: ${escape(heading.id)}<br>Checked: ${escape(new Date(report.checkedAt).toLocaleString("en-US"))}<br>${link(heading.sourceUrl, "Parcel source record")}</p><p>Official records, calculated figures (marked “calculated”) and assumptions are labeled throughout.</p><ol>${INSPECTION_SECTIONS.map((section) => `<li>${escape(section.title)}</li>`).join("")}</ol>${sections}${rightsHtml(exported, market, detail, report)}<footer>Preliminary public GIS screening. An empty, unavailable, outside-coverage, or not-queried result is not proof of absence. Parcel lines are not legal boundaries. Verify conditions, utility alignments and depths, regulatory status, and design criteria with the responsible agency, utility owner, and qualified professional before design or excavation.</footer></body></html>`;
 }
 
-export function downloadParcelReport(report: ParcelInspectionReport, geometry: ParcelGeometry, heading: ParcelHeading, detail: ParcelDetail | null = null, comparables: CompResult | null = null, market: MarketContext | null = null, scenario: Scenario | null = null) {
-  const html = parcelReportHtml(report, geometry, heading, detail, comparables, market, scenario);
+export function downloadParcelReport(report: ParcelInspectionReport, geometry: ParcelGeometry, heading: ParcelHeading, detail: ParcelDetail | null = null, comparables: CompResult | null = null, market: MarketContext | null = null, scenario: Scenario | null = null, safety: SafetySnapshot | null = null) {
+  const html = parcelReportHtml(report, geometry, heading, detail, comparables, market, scenario, safety);
   const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;

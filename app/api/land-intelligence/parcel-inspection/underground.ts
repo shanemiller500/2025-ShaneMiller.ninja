@@ -1,3 +1,4 @@
+import { inspectionIssue } from "./source-errors";
 import { esriParcelGeometry, parcelBounds, pointToParcelMeters, type InspectionGroup, type ParcelFinding, type ParcelGeometry } from "@/app/land-intelligence/parcel-inspection";
 import { CGS_AML_OPENINGS, DRMS_UNDERMINED, amlHazard, mineNames } from "@/app/land-intelligence/underground";
 import { queryUsmin } from "@/utils/geo/usmin-server";
@@ -42,8 +43,8 @@ export async function mineGroup(geometry: ParcelGeometry, signal?: AbortSignal):
       }];
     }).sort(byDistance);
     return { id, label, source, sourceUrl, status: result.truncated ? "partial" : findings.length ? "found" : "no_features", note, findings, recordLimit: 1400 };
-  } catch {
-    return { id, label, source, sourceUrl, status: "source_error", note: `USMIN did not respond; mine records may still exist. ${note}`, findings: [] };
+  } catch (error) {
+    return { issue: inspectionIssue(error), id, label, source, sourceUrl, status: "source_error", note: `USMIN did not respond; mine records may still exist. ${note}`, findings: [] };
   }
 }
 
@@ -68,8 +69,8 @@ export async function underminedGroup(geometry: ParcelGeometry, parcelKey: strin
       }];
     }).sort(byDistance);
     return { id, label, source, sourceUrl, status: result.capped ? "partial" : findings.length ? "found" : "no_features", note, findings };
-  } catch {
-    return { id, label, source, sourceUrl, status: "source_error", note: `DRMS did not respond. ${note}`, findings: [] };
+  } catch (error) {
+    return { issue: inspectionIssue(error), id, label, source, sourceUrl, status: "source_error", note: `DRMS did not respond. ${note}`, findings: [] };
   }
 }
 
@@ -80,12 +81,8 @@ export async function coloradoAmlGroup(geometry: ParcelGeometry, parcelKey: stri
   if (!parcelKey.startsWith("co:")) return { id, label, source, sourceUrl, status: "outside_coverage", note: `Colorado only. ${note}`, findings: [] };
   try {
     // The CGS server rejects paged queries, so this is one request capped by the service's record limit.
-    const body = new URLSearchParams({ where: "1=1", geometry: JSON.stringify(esriParcelGeometry(geometry)), geometryType: "esriGeometryPolygon", inSR: "4326", outSR: "4326", spatialRel: "esriSpatialRelIntersects", distance: String(MINE_RADIUS), units: "esriSRUnit_Meter", outFields: "FID,SITENAME_1,HTYPE,CONDITION,HAZ_RATING,COMMOD_T,MINE_DIST,DepthCalc", returnGeometry: "true", f: "geojson" });
-    const response = await fetch(`${CGS_AML_OPENINGS}/query`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, cache: "no-store", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000) });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const json = JSON.parse(await response.text());
-    if (json.error || json.type !== "FeatureCollection" || !Array.isArray(json.features)) throw new Error("Unexpected CGS response");
-    const findings: ParcelFinding[] = (json.features as GeoJSON.Feature[]).flatMap((feature) => {
+    const result = await arcgisFeatures(CGS_AML_OPENINGS, geometry, "FID,SITENAME_1,HTYPE,CONDITION,HAZ_RATING,COMMOD_T,MINE_DIST,DepthCalc", MINE_RADIUS, signal, {}, { paged: false });
+    const findings: ParcelFinding[] = result.features.flatMap((feature) => {
       if (!feature.geometry) return [];
       const match = relation(feature.geometry, geometry, MINE_RADIUS);
       if (!match) return [];
@@ -97,8 +94,8 @@ export async function coloradoAmlGroup(geometry: ParcelGeometry, parcelKey: stri
         ...match, sourceId: id, sourceRecordId: value(p.FID), recordUrl: sourceUrl, recordDate: "1991–1999", geometry: feature.geometry, verification: "official_map" as const,
       }];
     }).sort(byDistance);
-    return { id, label, source, sourceUrl, status: json.exceededTransferLimit || json.properties?.exceededTransferLimit ? "partial" : findings.length ? "found" : "no_features", note, findings };
-  } catch {
-    return { id, label, source, sourceUrl, status: "source_error", note: `The CGS service did not respond. ${note}`, findings: [] };
+    return { id, label, source, sourceUrl, status: result.capped ? "partial" : findings.length ? "found" : "no_features", note, findings };
+  } catch (error) {
+    return { issue: inspectionIssue(error), id, label, source, sourceUrl, status: "source_error", note: `The CGS service did not respond. ${note}`, findings: [] };
   }
 }

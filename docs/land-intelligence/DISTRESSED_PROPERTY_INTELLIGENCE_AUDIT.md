@@ -710,3 +710,10 @@ The approved Phase 4 extended the existing observation model, hook, source store
 ## 19. Phase 5 regional follow-up
 
 Five court-hosted Weld factual summaries were added through the existing finite development-only review path. All five exact parcel/inspector matches succeeded, including two independently reviewed legal crosswalks. Larimer, Broomfield and Gilpin research samples also matched, but county feed reuse/current-status gates remain unresolved. Larimer and Weld county website restrictions were verified; their original provider feeds remain disabled. The December 9 Larimer notice is not a current auction confirmation. See [Phase 5](./DISTRESSED_PROPERTY_PHASE5.md) for per-county evidence, counts, diagnostics and tests, and [unsent request drafts](./DISTRESSED_PROPERTY_PHASE5_PERMISSION_REQUESTS.md). Stop before Phase 6.
+
+
+## 20. Final consolidation: Phases 6 and 7
+
+The current authority is [DISTRESSED_PROPERTY_FINAL_AUDIT.md](DISTRESSED_PROPERTY_FINAL_AUDIT.md), with implementation details in [DISTRESSED_PROPERTY_PHASE7.md](DISTRESSED_PROPERTY_PHASE7.md). The development app contains 18 dated observations across five counties, 16 observations on 15 mapped parcels, two list-only records and zero confirmed upcoming auctions. Full parsed-publication review counted 804 research-only county entries; 285 of 452 technical APN checks returned unique geometries. These research entries are not enabled opportunities. All 64 counties have a consolidated coverage entry; statewide data completeness is not claimed.
+
+Final regression: 292 tests passed; TypeScript passed. Browser/device verification and screenshots remain blocked. Five finite local corpora retain development-only restrictions; 13 provider sources remain disabled and no automated distress collection is enabled. No permission request, expenditure, public deployment or further phase was authorized by the report. See the final audit for verified contacts, draft requests, costs and release gates.

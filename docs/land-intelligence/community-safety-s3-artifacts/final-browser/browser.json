@@ -1,0 +1,112 @@
+{
+  "startedAt": "2026-11-30T05:57:26.807Z",
+  "completedAt": "2026-11-30T05:59:45.255Z",
+  "appUrl": "http://localhost:3000/land-intelligence?communitySafetyReview=2026-11-30T05%3A57%3A26.807Z",
+  "checks": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 1000,
+      "policeOn": true,
+      "overflow": false,
+      "years": [
+        "2023",
+        "2024"
+      ],
+      "unsupportedPeriods": [
+        "30d",
+        "90d",
+        "12m",
+        "5y"
+      ],
+      "canvas": true,
+      "parcelReportBlobGenerated": true,
+      "parcelJurisdiction": "Utah",
+      "parcelNavigation": true,
+      "zoomOutDeselected": true,
+      "selectedTwoDistinctParcels": true,
+      "repeatPanRequests": 0,
+      "crimeNeighborhoods": 58,
+      "facilityClusterExpanded": true,
+      "providerFailureRecovered": true,
+      "printPdfGenerated": true,
+      "browserMetrics": {
+        "LayoutDuration": 0.081267,
+        "ScriptDuration": 0,
+        "TaskDuration": 0.204894,
+        "JSHeapUsedSize": 568140
+      }
+    },
+    {
+      "name": "tablet",
+      "width": 820,
+      "height": 1180,
+      "policeOn": true,
+      "overflow": false,
+      "years": [
+        "2023",
+        "2024"
+      ],
+      "unsupportedPeriods": [
+        "30d",
+        "90d",
+        "12m",
+        "5y"
+      ],
+      "canvas": true,
+      "parcelJurisdiction": "Utah",
+      "parcelNavigation": true,
+      "zoomOutDeselected": true,
+      "selectedTwoDistinctParcels": true,
+      "repeatPanRequests": 0,
+      "crimeNeighborhoods": 58,
+      "facilityClusterExpanded": true,
+      "providerFailureRecovered": true,
+      "browserMetrics": {
+        "LayoutDuration": 0.119814,
+        "ScriptDuration": 6.061374,
+        "TaskDuration": 26.370058,
+        "JSHeapUsedSize": 98485676
+      }
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "policeOn": true,
+      "overflow": false,
+      "years": [
+        "2023",
+        "2024"
+      ],
+      "unsupportedPeriods": [
+        "30d",
+        "90d",
+        "12m",
+        "5y"
+      ],
+      "canvas": true,
+      "parcelJurisdiction": "Utah",
+      "parcelNavigation": true,
+      "zoomOutDeselected": true,
+      "selectedTwoDistinctParcels": true,
+      "repeatPanRequests": 0,
+      "crimeNeighborhoods": 58,
+      "facilityClusterExpanded": true,
+      "providerFailureRecovered": true,
+      "browserMetrics": {
+        "LayoutDuration": 0.060968,
+        "ScriptDuration": 6.817753,
+        "TaskDuration": 20.606017,
+        "JSHeapUsedSize": 116386864
+      }
+    },
+    {
+      "name": "drawing-and-pin-reports",
+      "areaHtmlGenerated": true,
+      "pinHtmlGenerated": true,
+      "pinPdfGenerated": true
+    }
+  ],
+  "exceptions": []
+}

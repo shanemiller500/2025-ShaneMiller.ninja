@@ -1,3 +1,4 @@
+import { SAFETY_RIGHTS } from "./community-safety";
 // The unified property inspection: one section list, source rights and jurisdiction coverage shared by Map Inspection
 // and the printable report, so the screen and the printout always show the same sections in the same order.
 // Client-safe and pure.
@@ -7,7 +8,7 @@ import { COMPOSITE_COUNTIES, COMPOSITE_COVERAGE } from "./colorado-coverage";
 import { restrictedPublishersFor } from "./source-rights-guard";
 import { LA_COVERAGE_LABELS, laSourceCleared, parishByName, parishCoverage } from "./louisiana-parishes";
 
-export type SectionId = "overview" | "ownership" | "sales" | "listings" | "comparables" | "market" | "engineering" | "feasibility";
+export type SectionId = "overview" | "ownership" | "sales" | "listings" | "comparables" | "market" | "engineering" | "feasibility" | "safety";
 export type InspectionSection = { id: SectionId; title: string; summary: string; sources: SourceId[]; lazy: boolean };
 
 export const INSPECTION_SECTIONS: InspectionSection[] = [
@@ -19,6 +20,7 @@ export const INSPECTION_SECTIONS: InspectionSection[] = [
   { id: "market", title: "Market intelligence", summary: "Census housing, FHFA prices, permits, rates and rents", sources: ["census-acs", "fhfa-hpi", "census-bps", "fred-pmms", "hud-fmr"], lazy: true },
   { id: "engineering", title: "Land and engineering research", summary: "Mapped public records across 12 subject areas", sources: ["federal-gis", "la-public-sources", "ecmc-wells", "usa-structures", "usfs-whp", "dola-districts", "nces-schools"], lazy: false },
   { id: "feasibility", title: "Development feasibility", summary: "Zoning, mapped constraints and scenario calculators", sources: ["zoning", "user-input", "local-permits", "la-public-sources", "blm-notices", "blm-sma"], lazy: true },
+  { id: "safety", title: "Community Safety", summary: "Public facilities, reported crime context, traffic history and official registry links", sources: [], lazy: true },
 ];
 
 export const sectionNumber = (id: SectionId) => INSPECTION_SECTIONS.findIndex((section) => section.id === id) + 1;
@@ -28,11 +30,12 @@ export const sectionTitle = (id: SectionId) => `${sectionNumber(id)}. ${INSPECTI
 // Rights. A section is displayed or exported only when every source it draws on allows it. Data whose rights are
 // unresolved (Boulder) is withheld by the server, so it never reaches the client unless publication is approved.
 
-export type SourceId = "statewide-parcels" | "la-parish-parcels" | "la-public-sources" | "boulder-assessor" | "denver-sales" | "adams-sales" | "douglas-sales" | "adams-values" | "co-entities" | "ecmc-wells" | "listings" | "realtor-inventory" | "zillow-research" | "listing-links" | "local-permits" | "blm-notices" | "blm-sma" | "census-acs" | "fhfa-hpi" | "census-bps" | "fred-pmms" | "hud-fmr" | "federal-gis" | "zoning" | "user-input"
+export type SourceId = "la-parish-parcels" | "la-public-sources" | "fbi-national-2025" | "boulder-crashes" | "boulder-calls" | "milwaukee-crime" | "usfa-fire-2023" | "seattle-crime" | "seattle-calls" | "seattle-mcpp" | "seattle-code" | "denver-crime" | "usgs-structures" | "fars-2023" | "fars-2024" | "fbi-national-2024" | "statewide-parcels" | "boulder-assessor" | "denver-sales" | "adams-sales" | "douglas-sales" | "adams-values" | "co-entities" | "ecmc-wells" | "listings" | "realtor-inventory" | "zillow-research" | "listing-links" | "local-permits" | "blm-notices" | "blm-sma" | "census-acs" | "fhfa-hpi" | "census-bps" | "fred-pmms" | "hud-fmr" | "federal-gis" | "zoning" | "user-input"
   | "co-addresses" | "dola-districts" | "usfs-whp" | "csfs-cowra" | "nces-schools" | "usa-structures" | "elpaso-assessor" | "elpaso-gis" | "cos-gis";
 export type SourceRights = { label: string; basis: string; display: boolean; export: boolean; attribution?: string; reviewed: string };
 
 export const SOURCE_RIGHTS: Record<SourceId, SourceRights> = {
+  ...Object.fromEntries(["fbi-national-2025", "boulder-crashes", "boulder-calls", "milwaukee-crime", "usfa-fire-2023", "seattle-crime", "seattle-calls", "seattle-mcpp", "seattle-code", "denver-crime", "usgs-structures", "fars-2023", "fars-2024", "fbi-national-2024"].map((id) => { const r = SAFETY_RIGHTS[id]; return [id, { label: r.publisher, basis: r.basis, display: r.display, export: r.export, reviewed: r.reviewed, attribution: `${r.publisher}. ${r.termsUrl}` }]; })) as Record<"fbi-national-2025" | "boulder-crashes" | "boulder-calls" | "milwaukee-crime" | "usfa-fire-2023" | "seattle-crime" | "seattle-calls" | "seattle-mcpp" | "seattle-code" | "denver-crime" | "usgs-structures" | "fars-2023" | "fars-2024" | "fbi-national-2024", SourceRights>,
   "statewide-parcels": { label: "Statewide public parcel services (CO, UT, WA, FL, NC, WI)", basis: "Public records published by each state for public use", display: true, export: true, reviewed: "2026-11-01" },
   // Louisiana (LOUISIANA_PHASE1.md): only parish layers whose publisher licenses reuse are served (East Baton Rouge,
   // Public Domain; Tangipahoa, TanGIS terms). Pending parishes are refused by the server outside local preview.

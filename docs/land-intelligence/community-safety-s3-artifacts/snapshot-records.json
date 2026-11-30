@@ -1,0 +1,1550 @@
+{
+  "checkedAt": "2026-11-30T05:47:03.181Z",
+  "results": [
+    {
+      "state": "Colorado",
+      "place": "Boulder",
+      "point": [
+        -105.283,
+        40.019
+      ],
+      "status": 200,
+      "ms": 7082,
+      "bytes": 27096,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 5
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "none",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 0
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 2,
+          "measures": {
+            "crashes": 4,
+            "fatalities": 4
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 2,
+          "measures": {
+            "crashes": 4,
+            "fatalities": 4
+          }
+        },
+        {
+          "source": "boulder-calls",
+          "title": "Boulder police calls by published problem type",
+          "status": "found",
+          "period": "2023 calendar year (provider response-date field)",
+          "geography": "City of Boulder citywide, not Boulder County or a selected parcel",
+          "sourceDate": "2026-11-26T01:45:19.725Z",
+          "lines": 143
+        },
+        {
+          "source": "boulder-crashes",
+          "title": "Boulder reported traffic crash classifications",
+          "status": "found",
+          "period": "2023 reported calendar year (ReportedYear), not necessarily collision year",
+          "geography": "City of Boulder published crash dataset, not crashes at the selected property",
+          "sourceDate": "Dynamic city publication; retrieved 2026-11-30T05:46:17.474Z",
+          "lines": 12
+        },
+        {
+          "source": "boulder-calls",
+          "title": "Boulder police calls by published problem type",
+          "status": "found",
+          "period": "2024 calendar year (provider response-date field)",
+          "geography": "City of Boulder citywide, not Boulder County or a selected parcel",
+          "sourceDate": "2026-11-26T01:45:19.725Z",
+          "lines": 141
+        },
+        {
+          "source": "boulder-crashes",
+          "title": "Boulder reported traffic crash classifications",
+          "status": "found",
+          "period": "2024 reported calendar year (ReportedYear), not necessarily collision year",
+          "geography": "City of Boulder published crash dataset, not crashes at the selected property",
+          "sourceDate": "Dynamic city publication; retrieved 2026-11-30T05:46:17.608Z",
+          "lines": 12
+        },
+        {
+          "source": "boulder-calls",
+          "title": "Boulder police calls by published problem type",
+          "status": "found",
+          "period": "2025 calendar year (provider response-date field)",
+          "geography": "City of Boulder citywide, not Boulder County or a selected parcel",
+          "sourceDate": "2026-11-26T01:45:19.725Z",
+          "lines": 135
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Colorado statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Colorado",
+      "place": "Alamosa",
+      "point": [
+        -105.87,
+        37.47
+      ],
+      "status": 200,
+      "ms": 2250,
+      "bytes": 6992,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "none",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 1,
+          "measures": {
+            "crashes": 0,
+            "fatalities": 0
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 2,
+          "measures": {
+            "crashes": 1,
+            "fatalities": 1
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Colorado statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Utah",
+      "place": "Salt Lake City",
+      "point": [
+        -111.89,
+        40.76
+      ],
+      "status": 200,
+      "ms": 2351,
+      "bytes": 8333,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 3
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 7
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 9
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 3,
+          "measures": {
+            "crashes": 14,
+            "fatalities": 16
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 2,
+          "measures": {
+            "crashes": 13,
+            "fatalities": 13
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Utah statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Utah",
+      "place": "Moab",
+      "point": [
+        -109.55,
+        38.57
+      ],
+      "status": 200,
+      "ms": 1397,
+      "bytes": 6894,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 1,
+          "measures": {
+            "crashes": 2,
+            "fatalities": 2
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 2,
+          "measures": {
+            "crashes": 1,
+            "fatalities": 1
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Utah statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Washington",
+      "place": "Seattle",
+      "point": [
+        -122.335,
+        47.61
+      ],
+      "status": 200,
+      "ms": 8460,
+      "bytes": 13643,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 4
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "partial",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 12
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "none",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 0
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 6
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 2,
+          "measures": {
+            "crashes": 22,
+            "fatalities": 24
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 2,
+          "measures": {
+            "crashes": 21,
+            "fatalities": 23
+          }
+        },
+        {
+          "source": "seattle-crime",
+          "title": "Seattle property offenses",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Published MCPP neighborhood containing reference point",
+          "sourceDate": "2026-11-29T17:01:42.000Z",
+          "lines": 1
+        },
+        {
+          "source": "seattle-calls",
+          "title": "Seattle police calls",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Published MCPP neighborhood containing reference point",
+          "sourceDate": "2026-11-29T21:34:19.000Z",
+          "lines": 1
+        },
+        {
+          "source": "seattle-crime",
+          "title": "Seattle property offenses",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Published MCPP neighborhood containing reference point",
+          "sourceDate": "2026-11-29T17:01:42.000Z",
+          "lines": 1
+        },
+        {
+          "source": "seattle-calls",
+          "title": "Seattle police calls",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Published MCPP neighborhood containing reference point",
+          "sourceDate": "2026-11-29T21:34:19.000Z",
+          "lines": 1
+        },
+        {
+          "source": "seattle-crime",
+          "title": "Seattle property offenses",
+          "status": "found",
+          "period": "2025 calendar year",
+          "geography": "Published MCPP neighborhood containing reference point",
+          "sourceDate": "2026-11-29T17:01:42.000Z",
+          "lines": 1
+        },
+        {
+          "source": "seattle-calls",
+          "title": "Seattle police calls",
+          "status": "found",
+          "period": "2025 calendar year",
+          "geography": "Published MCPP neighborhood containing reference point",
+          "sourceDate": "2026-11-29T21:34:19.000Z",
+          "lines": 1
+        },
+        {
+          "source": "seattle-code",
+          "title": "Seattle nearby property code cases",
+          "status": "found",
+          "period": "Available case history; provider opening/inspection dates",
+          "geography": "Within 50 m of reference point; not a confirmed parcel match",
+          "sourceDate": "2026-11-27T01:02:58.000Z",
+          "lines": 3
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Washington statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Washington",
+      "place": "Forks",
+      "point": [
+        -124.39,
+        47.95
+      ],
+      "status": 200,
+      "ms": 1794,
+      "bytes": 6568,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "none",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 0
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "none",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 0
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "none",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 1,
+          "measures": {
+            "crashes": 0,
+            "fatalities": 0
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 1,
+          "measures": {
+            "crashes": 1,
+            "fatalities": 1
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Washington statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Florida",
+      "place": "Tampa",
+      "point": [
+        -82.46,
+        27.95
+      ],
+      "status": 200,
+      "ms": 3920,
+      "bytes": 7930,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 8
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "none",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 0
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 6
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 3,
+          "measures": {
+            "crashes": 16,
+            "fatalities": 17
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 3,
+          "measures": {
+            "crashes": 19,
+            "fatalities": 19
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Florida statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Florida",
+      "place": "Clewiston",
+      "point": [
+        -80.93,
+        26.75
+      ],
+      "status": 200,
+      "ms": 895,
+      "bytes": 6852,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "none",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 1,
+          "measures": {
+            "crashes": 0,
+            "fatalities": 0
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "none",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 1,
+          "measures": {
+            "crashes": 0,
+            "fatalities": 0
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Florida statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "North Carolina",
+      "place": "Raleigh",
+      "point": [
+        -78.64,
+        35.78
+      ],
+      "status": 200,
+      "ms": 3288,
+      "bytes": 8090,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 3
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 7
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 4
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 2,
+          "measures": {
+            "crashes": 21,
+            "fatalities": 26
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 3,
+          "measures": {
+            "crashes": 17,
+            "fatalities": 20
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "North Carolina statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "North Carolina",
+      "place": "Boone",
+      "point": [
+        -81.67,
+        36.22
+      ],
+      "status": 200,
+      "ms": 1352,
+      "bytes": 7054,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 2,
+          "measures": {
+            "crashes": 1,
+            "fatalities": 1
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "none",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 1,
+          "measures": {
+            "crashes": 0,
+            "fatalities": 0
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "North Carolina statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Wisconsin",
+      "place": "Milwaukee",
+      "point": [
+        -87.91,
+        43.04
+      ],
+      "status": 200,
+      "ms": 1710,
+      "bytes": 9040,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 6
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 11
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 4
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 2,
+          "measures": {
+            "crashes": 29,
+            "fatalities": 31
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 2,
+          "measures": {
+            "crashes": 24,
+            "fatalities": 27
+          }
+        },
+        {
+          "source": "milwaukee-crime",
+          "title": "Milwaukee district burglary",
+          "status": "unavailable",
+          "period": "Published monthly window",
+          "geography": "Milwaukee districts",
+          "sourceDate": "Unknown",
+          "lines": 0
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Wisconsin statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Wisconsin",
+      "place": "Ashland",
+      "point": [
+        -90.88,
+        46.59
+      ],
+      "status": 200,
+      "ms": 1005,
+      "bytes": 6828,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "none",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 0
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 1
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 1,
+          "measures": {
+            "crashes": 1,
+            "fatalities": 1
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 2,
+          "measures": {
+            "crashes": 1,
+            "fatalities": 1
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Wisconsin statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Louisiana",
+      "place": "New Orleans",
+      "point": [
+        -90.07,
+        29.95
+      ],
+      "status": 200,
+      "ms": 11601,
+      "bytes": 9499,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 11
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "partial",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 12
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "none",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 0
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 7
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 3,
+          "measures": {
+            "crashes": 32,
+            "fatalities": 33
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 3,
+          "measures": {
+            "crashes": 35,
+            "fatalities": 36
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Louisiana statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    },
+    {
+      "state": "Louisiana",
+      "place": "Natchitoches",
+      "point": [
+        -93.09,
+        31.76
+      ],
+      "status": 200,
+      "ms": 2408,
+      "bytes": 7369,
+      "blocks": [
+        {
+          "source": "usgs-structures",
+          "title": "Police stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Fire and EMS stations",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 4
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Ambulance facilities",
+          "status": "none",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 0
+        },
+        {
+          "source": "usgs-structures",
+          "title": "Hospitals",
+          "status": "found",
+          "period": "Current published inventory",
+          "geography": "Within approximately 5 km of reference point",
+          "sourceDate": "Per-record load dates",
+          "lines": 2
+        },
+        {
+          "source": "fars-2023",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2023 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2023 final release",
+          "lines": 2,
+          "measures": {
+            "crashes": 3,
+            "fatalities": 3
+          }
+        },
+        {
+          "source": "fars-2024",
+          "title": "Fatal traffic crash history",
+          "status": "found",
+          "period": "2024 calendar year",
+          "geography": "Fixed five-kilometer context envelope (not parcel crashes)",
+          "sourceDate": "2024 initial release",
+          "lines": 3,
+          "measures": {
+            "crashes": 3,
+            "fatalities": 3
+          }
+        },
+        {
+          "source": "fbi-national-2024",
+          "title": "FBI historical national crime estimates",
+          "status": "found",
+          "period": "2024 calendar year, original publication",
+          "geography": "United States, not state/agency/neighborhood/parcel",
+          "sourceDate": "August 2025",
+          "lines": 2
+        },
+        {
+          "source": "fbi-national-2025",
+          "title": "FBI national estimates and published annual changes",
+          "status": "found",
+          "period": "2025 estimates; 2024-to-2025 changes on revised baseline",
+          "geography": "United States only; no smaller-area allocation",
+          "sourceDate": "2026-08",
+          "lines": 8
+        },
+        {
+          "source": "usfa-fire-2023",
+          "title": "USFA historical fire statistics",
+          "status": "found",
+          "period": "2023 calendar year; pinned published summary",
+          "geography": "Louisiana statewide NFIRS participants, not parcel/neighborhood findings",
+          "sourceDate": "NFIRS 2023; reviewed 2026-11-29",
+          "lines": 3
+        }
+      ]
+    }
+  ]
+}

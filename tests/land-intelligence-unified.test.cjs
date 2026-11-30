@@ -32,8 +32,8 @@ const report = { parcelKey: 'co:1', checkedAt: '2026-11-02T12:00:00Z', groups: [
 const heading = { name: 'Example parcel', id: '123', locality: 'Boulder, Colorado', sourceUrl: 'https://example.org/parcel' };
 const detail = { parcel: { state: 'Colorado', county: 'Boulder', address: '1 Main <St>', landUse: 'Residential', zoning: '', received: '2026-10-24', recordUrl: 'https://example.org/parcel', sourceUrl: 'https://example.org/source', propertyId: 'co:BOULDER:123' }, owners: ['OWNER'], sales: [], valueLabels: { market: 'County actual value' }, estimatedMarketValue: 900000, valueYear: '2026', legalDescription: '', boulder: { status: 'rights_pending' } };
 
-test('eight unique sections in the audit order, numbered from one', () => {
-  assert.deepEqual(plain(sections.INSPECTION_SECTIONS.map((s) => s.id)), ['overview', 'ownership', 'sales', 'listings', 'comparables', 'market', 'engineering', 'feasibility']);
+test('nine unique sections in the audit order, numbered from one', () => {
+  assert.deepEqual(plain(sections.INSPECTION_SECTIONS.map((s) => s.id)), ['overview', 'ownership', 'sales', 'listings', 'comparables', 'market', 'engineering', 'feasibility', 'safety']);
   assert.equal(sections.sectionTitle('engineering'), '7. Land and engineering research');
   for (const section of sections.INSPECTION_SECTIONS) for (const source of section.sources) assert.ok(sections.SOURCE_RIGHTS[source], `${section.id} names a known source ${source}`);
 });
@@ -97,7 +97,7 @@ test('report carries the calculator scenario with record, assumption and user la
   const defaults = invest.scenarioDefaults(null, { estimate: { value: 800000 }, subject: { basis: 'building', units: 2000 } }, null);
   const input = { price: 800000, downPct: 20, ratePct: 6.5, years: 30, taxAnnual: defaults.taxAnnual.value, insuranceAnnual: defaults.insuranceAnnual.value, hoaMonthly: 0, closingCostPct: 3, monthlyRent: 3200, vacancyPct: 5, maintenancePct: 8, managementPct: 8, reservesPct: 5, units: 1, salePricePerUnit: 800000, buildingSqft: 2000, hardCostPerSqft: 250, softCostPct: 20, financingPct: 6, saleCostPct: 6, profitPct: 15 };
   const html = parcelReportHtml(report, polygon, heading, detail, null, null, { input, defaults, edited: true });
-  assert.match(html, /Price \$800,000 <small>\(from records: Comparable-sales midpoint/);
+  assert.match(html, /Price \$800,000 <small>\(assumption: Price proxy: Comparable-sales midpoint/);
   assert.match(html, /interest rate 6\.5% <small>\(entered by the user\)/, 'a changed default is labeled as user input');
   assert.match(html, /Rent \$3,200\/mo <small>\(entered by the user\)/);
   assert.match(html, /insurance \$4,000\/yr <small>\(assumption/);

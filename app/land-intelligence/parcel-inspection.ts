@@ -20,7 +20,9 @@ export type ParcelFinding = {
   /** Louisiana distressed-property record behind this finding (Phase L3). */
   distress?: import("./louisiana-distress").LaDistressRecord;
 };
+export type InspectionIssue = { code: string; message: string; retryable: boolean; httpStatus?: number; retryAfter?: string };
 export type InspectionGroup = {
+  issue?: InspectionIssue;
   id: string;
   label: string;
   source: string;
@@ -36,7 +38,7 @@ export type InspectionGroup = {
 };
 /** A location-based study area (Phase L3): never a parcel, so it carries no owner, acreage, value or legal description. */
 export type SiteStudy = { center: [number, number]; radiusMeters: number | null; drawn: boolean; areaSquareMeters: number; parish: { fips: string; name: string } | null; state: string };
-export type ParcelInspectionReport = { parcelKey: string; checkedAt: string; groups: InspectionGroup[]; geometry?: ParcelGeometry; geometrySource?: string;
+export type ParcelInspectionReport = { requestedGroups?: string[]; parcelKey: string; checkedAt: string; groups: InspectionGroup[]; geometry?: ParcelGeometry; geometrySource?: string;
   /** Present on site reports only. */
   site?: SiteStudy;
   /** True until every group has answered (streamed reports). */

@@ -47,7 +47,7 @@ test('parcel geometry keeps holes and separate islands and measures point distan
 test('parcel API queries polygon sources, distinguishes unavailable and unknown coverage, and returns map geometry', async () => {
   const calls = [];
   const fetchMock = async (url, options = {}) => {
-    calls.push({ url: String(url), body: String(options.body ?? '') });
+    calls.push({ url: String(url), body: String(options.body ?? new URL(String(url)).searchParams) });
     if (String(url).includes('Colorado_Public_Parcels')) return parcelSourceResult(options);
     if (String(url).includes('geodesy.noaa.gov/api/nde/bounds')) return { ok: true, text: async () => '[]' };
     if (String(url).includes('api.waterdata.usgs.gov/ogcapi')) return { ok: true, text: async () => JSON.stringify({ type: 'FeatureCollection', features: [] }) };
@@ -152,7 +152,7 @@ test('Phase 2 providers distinguish truncation from an unavailable source', asyn
 test('Phase 2 EPA Superfund boundaries are queried against the selected parcel polygon', async () => {
   const calls = [];
   const fetchMock = async (url, options = {}) => {
-    calls.push({ url: String(url), body: String(options.body ?? '') });
+    calls.push({ url: String(url), body: String(options.body ?? new URL(String(url)).searchParams) });
     if (String(url).includes('Colorado_Public_Parcels')) return parcelSourceResult(options);
     if (String(url).includes('geodesy.noaa.gov')) return { ok: true, text: async () => '[]' };
     if (String(url).includes('mrdata.usgs.gov')) return { ok: true, text: async () => '<gml:FeatureCollection />' };
@@ -175,7 +175,7 @@ test('Phase 3 screens Denver storm mains by coverage and retains line geometry',
   const calls = [];
   const line = { type: 'LineString', coordinates: [[-105.001, 39.75], [-104.999, 39.75]] };
   const fetchMock = async (url, options = {}) => {
-    calls.push({ url: String(url), body: String(options.body ?? '') });
+    calls.push({ url: String(url), body: String(options.body ?? new URL(String(url)).searchParams) });
     return { ok: true, text: async () => JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: line, properties: { OBJECTID: 12, assetid: 'STM-12', material: 'RCP', ownedby: 'DPUB' } }] }) };
   };
   const { denverStormGroup } = load('app/api/land-intelligence/parcel-inspection/phase3.ts', fetchMock);
@@ -194,7 +194,7 @@ test('Phase 3 screens Denver storm mains by coverage and retains line geometry',
 test('Phase 3 tank facilities and Florida subsidence reports use boundary distance and honest source states', async () => {
   const calls = [];
   const fetchMock = async (url, options = {}) => {
-    calls.push({ url: String(url), body: String(options.body ?? '') });
+    calls.push({ url: String(url), body: String(options.body ?? new URL(String(url)).searchParams) });
     const features = String(url).includes('Regulated_Storage_Tank') ? [
       { type: 'Feature', geometry: { type: 'Point', coordinates: [-104.9985, 40.0005] }, properties: { OBJECTID: 1, Facility_ID: 89, Facility_Name: 'Fuel shop', Facility_Category: 'Retail', Number_of_Active_Tanks: 2, Release_Number: 'R1' } },
       { type: 'Feature', geometry: { type: 'Point', coordinates: [-104.98, 40.0005] }, properties: { OBJECTID: 2, Facility_ID: 90 } },
@@ -343,7 +343,7 @@ test('inspection ignores a forged client polygon and verifies the source OBJECTI
   const other = { type: 'Polygon', coordinates: [[[-104.9, 40], [-104.899, 40], [-104.899, 40.001], [-104.9, 40.001], [-104.9, 40]]] };
   const calls = [];
   const fetchMock = async (url, options = {}) => {
-    calls.push({ url: String(url), body: String(options.body ?? '') });
+    calls.push({ url: String(url), body: String(options.body ?? new URL(String(url)).searchParams) });
     if (String(url).includes('Colorado_Public_Parcels')) return parcelSourceResult(options);
     if (String(url).includes('geodesy.noaa.gov')) return { ok: true, text: async () => '[]' };
     if (String(url).includes('mrdata.usgs.gov')) return { ok: true, text: async () => '<gml:FeatureCollection />' };

@@ -1,0 +1,1193 @@
+{
+  "checkedAt": "2026-11-30T01:08:28.000Z",
+  "scope": "Technical exact county/APN geometry checks against existing permitted OIT resolver only; not county source clearance, legal-interest allocation or current delinquency verification. No source ingestion enabled.",
+  "requested": 452,
+  "processed": 452,
+  "complete": true,
+  "byCounty": {
+    "Clear Creek": {
+      "requested": 400,
+      "processed": 400,
+      "matched": 233,
+      "failed": 167
+    },
+    "Broomfield": {
+      "requested": 52,
+      "processed": 52,
+      "matched": 52,
+      "failed": 0
+    }
+  },
+  "failures": [
+    {
+      "county": "Clear Creek",
+      "parcelId": "183529200623",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183531200650",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183722300656",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183727100655",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183734100612",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183532100002",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183532100643",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183532100644",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183533200600",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183533200603",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183533200614",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183533200615",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183533200616",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183533200633",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183534100629",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183534200001",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183534200663",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183534200665",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195908405003",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195908414005",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "196111100604",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "170736200634",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183728207007",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183529200628",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195906300631",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195906300630",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183517300628",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183521200605",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195912100643",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183529200632",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183529200630",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183529300634",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183529300639",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183529400683",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183529400686",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183720100602",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195713100604",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195918200607",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195918100636",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195901400663",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183531200653",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195713407011",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195724111213",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183520300633",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195908406008",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183530300617",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195908308201",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183534200650",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183716400625",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183716400626",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195901200602",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183725100056",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183728209003",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183534300004",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "170735400613",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183519400015",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "196101300024",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183526300719",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183525200763",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183702221017",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195713411017",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195713400631",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "209103400645",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183527400718",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "196104200612",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183723400641",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195902100606",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195902100642",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195902100646",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195902200621",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195902200630",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195902200626",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183517300627",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195902300663",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183517300637",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183517300629",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195917227001",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183527400614",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183723400623",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "208527400047",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "196123400002",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195912400686",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "196107300631",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "196105400649",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183535308051",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183728100617",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "208511201027",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "208501300006",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183725209019",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183725209018",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183725209020",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183725209021",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183725103063",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183728218007",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "208536202045",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183528100628",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183528200613",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183528200623",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183528200633",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183530400635",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183525300738",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183723400638",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183723400642",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183723400643",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183724300614",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183724300615",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183531200002",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "196108200013",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183533400005",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183517200615",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183535100611",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183703405046",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183527100655",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183703102030",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "170735309001",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195908100616",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183527400733",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183330300601",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183534100610",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195902200602",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195714300683",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195713100609",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195714300634",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195705200601",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195713100608",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "209103200602",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195909100611",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195909200602",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183734400617",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183724300612",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "170735400604",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183723200602",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183535400023",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "196106100615",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "196101204002",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195908133006",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195908100620",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195912400684",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195912400687",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195912400688",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195912400689",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195912400698",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195912400699",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195908413003",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183920307003",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183525300737",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183516400002",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183722300615",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183726300680",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195917206201",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183723400652",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183723400660",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183535100601",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183728218201",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183535316010",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183703100600",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183703100636",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183520400649",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183726400637",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183726400644",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "195908302204",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183726200703",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183726200001",
+      "http": 503,
+      "matched": false,
+      "error": "Parcel response is invalid or incomplete."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183726200721",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183728325005",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183531200626",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    },
+    {
+      "county": "Clear Creek",
+      "parcelId": "183531200628",
+      "http": 503,
+      "matched": false,
+      "error": "Several parcel rows match. Review multipart/split records before selection."
+    }
+  ],
+  "integratedNewRecords": 0
+}
