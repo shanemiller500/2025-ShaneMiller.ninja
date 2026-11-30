@@ -1,0 +1,88 @@
+{
+  "startedAt": "2026-11-30T05:37:12.647Z",
+  "completedAt": "2026-11-30T05:38:52.365Z",
+  "appUrl": "http://localhost:3000/land-intelligence?communitySafetyReview=2026-11-30T05%3A37%3A12.647Z",
+  "checks": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 1000,
+      "policeOn": true,
+      "overflow": false,
+      "years": [
+        "2023",
+        "2024"
+      ],
+      "unsupportedPeriods": [
+        "30d",
+        "90d",
+        "12m",
+        "5y"
+      ],
+      "canvas": true,
+      "parcelReportBlobGenerated": true,
+      "parcelJurisdiction": "Utah",
+      "parcelNavigation": true,
+      "zoomOutDeselected": true,
+      "selectedTwoDistinctParcels": true,
+      "repeatPanRequests": 0,
+      "crimeNeighborhoods": 58,
+      "facilityClusterExpanded": true,
+      "providerFailureRecovered": true,
+      "printPdfGenerated": true
+    },
+    {
+      "name": "tablet",
+      "width": 820,
+      "height": 1180,
+      "policeOn": true,
+      "overflow": false,
+      "years": [
+        "2023",
+        "2024"
+      ],
+      "unsupportedPeriods": [
+        "30d",
+        "90d",
+        "12m",
+        "5y"
+      ],
+      "canvas": true,
+      "parcelJurisdiction": "Utah",
+      "parcelNavigation": true,
+      "zoomOutDeselected": true,
+      "selectedTwoDistinctParcels": true,
+      "repeatPanRequests": 0,
+      "crimeNeighborhoods": 58,
+      "facilityClusterExpanded": true,
+      "providerFailureRecovered": true
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "policeOn": true,
+      "overflow": false,
+      "years": [
+        "2023",
+        "2024"
+      ],
+      "unsupportedPeriods": [
+        "30d",
+        "90d",
+        "12m",
+        "5y"
+      ],
+      "canvas": true,
+      "parcelJurisdiction": "Utah",
+      "parcelNavigation": true,
+      "zoomOutDeselected": true,
+      "selectedTwoDistinctParcels": true,
+      "repeatPanRequests": 0,
+      "crimeNeighborhoods": 58,
+      "facilityClusterExpanded": true,
+      "providerFailureRecovered": true
+    }
+  ],
+  "exceptions": []
+}

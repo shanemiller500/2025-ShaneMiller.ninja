@@ -32,8 +32,8 @@ const report = { parcelKey: 'co:1', checkedAt: '2026-11-02T12:00:00Z', groups: [
 const heading = { name: 'Example parcel', id: '123', locality: 'Boulder, Colorado', sourceUrl: 'https://example.org/parcel' };
 const detail = { parcel: { state: 'Colorado', county: 'Boulder', address: '1 Main <St>', landUse: 'Residential', zoning: '', received: '2026-10-24', recordUrl: 'https://example.org/parcel', sourceUrl: 'https://example.org/source', propertyId: 'co:BOULDER:123' }, owners: ['OWNER'], sales: [], valueLabels: { market: 'County actual value' }, estimatedMarketValue: 900000, valueYear: '2026', legalDescription: '', boulder: { status: 'rights_pending' } };
 
-test('eight unique sections in the audit order, numbered from one', () => {
-  assert.deepEqual(plain(sections.INSPECTION_SECTIONS.map((s) => s.id)), ['overview', 'ownership', 'sales', 'listings', 'comparables', 'market', 'engineering', 'feasibility']);
+test('nine unique sections in the audit order, numbered from one', () => {
+  assert.deepEqual(plain(sections.INSPECTION_SECTIONS.map((s) => s.id)), ['overview', 'ownership', 'sales', 'listings', 'comparables', 'market', 'engineering', 'feasibility', 'safety']);
   assert.equal(sections.sectionTitle('engineering'), '7. Land and engineering research');
   for (const section of sections.INSPECTION_SECTIONS) for (const source of section.sources) assert.ok(sections.SOURCE_RIGHTS[source], `${section.id} names a known source ${source}`);
 });

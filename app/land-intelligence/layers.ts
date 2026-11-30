@@ -37,7 +37,7 @@ export const LAND_OVERLAYS = [
   { id: "wildfire-wui", label: "Wildfire risk to homes (WUI)", scope: "Colorado · CSFS CO-WRA 2022", source: "Colorado State Forest Service", url: "https://tiles.arcgis.com/tiles/unh8qj8OkZd7wlfi/arcgis/rest/services/2022_Wildland_Urban_Interface_Risk_v2/MapServer", layer: 0, minzoom: 7, opacity: 0.6, type: "tiles" },
   // ECMC withdrew its public map service in Nov 2026; Colorado DNR still publishes the well spots as vector tiles.
   { id: "oil-gas-wells", label: "Oil and gas wells", scope: "Colorado · ECMC well locations (DNR tiles)", source: "ECMC via Colorado DNR", url: "https://gisdnr.state.co.us/arcgis/rest/services/Hosted/Wells_Tile/VectorTileServer", layer: 0, minzoom: 10, opacity: 1, type: "vector" },
-  { id: "crashes", label: "Fatal crashes (2024)", scope: "U.S. mapped fatal crashes only", source: "USDOT BTS / NHTSA FARS", url: CRASH_SOURCE, layer: 0, minzoom: 8, opacity: 1, type: "vector" },
+  { id: "crashes", label: "Fatal crash history", scope: "U.S. mapped fatal crashes; verified year in Community Safety", source: "USDOT BTS / NHTSA FARS", url: CRASH_SOURCE, layer: 0, minzoom: 8, opacity: 1, type: "vector" },
   { id: "facilities", label: "Regulated facilities", scope: "U.S. reported points", source: "EPA ECHO", url: "https://echogeo.epa.gov/arcgis/rest/services/ECHO/Facilities/MapServer", layer: 0, minzoom: 10, opacity: 0.85, type: "vector" },
   { id: "underground", label: "Underground & mines", scope: "Colorado undermined areas · U.S. historical mine symbols", source: "DRMS · USGS USMIN · CGS", url: "https://mrdata.usgs.gov/usmin/", layer: 0, minzoom: 11, opacity: 1, type: "vector" },
   { id: "recent-sales", label: "Recent home sales", scope: "Colorado · Denver, Adams, Douglas live; elsewhere the statewide last sale", source: "Denver · Adams · Douglas open data · Colorado parcels", url: "https://opendata-geospatialdenver.hub.arcgis.com/", layer: 0, minzoom: 15, opacity: 1, type: "vector" },
@@ -100,7 +100,7 @@ export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer =>
       return ["land-parcels-fill", "land-parcels-outline", "land-parcels-selected-fill", "land-parcels-selected-halo", "land-parcels-selected"];
     }
     if (item.id === "crashes") {
-      map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: `<a href="${CRASH_SOURCE}" target="_blank">USDOT BTS / NHTSA FARS 2024</a>` });
+      map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: `<a href="${CRASH_SOURCE}" target="_blank">USDOT BTS / NHTSA FARS</a>` });
       map.addLayer({ id: "land-crashes-halo", type: "circle", source: sourceId, minzoom: 8, paint: { "circle-radius": 9, "circle-color": "#fb7185", "circle-opacity": 0.2 } });
       map.addLayer({ id: "land-crashes-points", type: "circle", source: sourceId, minzoom: 8, paint: { "circle-radius": 5, "circle-color": "#e11d48", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
       return ["land-crashes-halo", "land-crashes-points"];

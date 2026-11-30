@@ -1,0 +1,13 @@
+"use client";
+import {CRIME_CATEGORIES,CRIME_YEARS,SEATTLE_CRIME_URL,type CrimeCategory} from "./municipal-safety";
+export function MunicipalSafetyFilters({enabled,toggle,category,onCategory,year,onYear,status}:{enabled:boolean;toggle:(value:boolean)=>void;category:CrimeCategory;onCategory:(value:CrimeCategory)=>void;year:number;onYear:(value:number)=>void;status:string}){
+ return <section className="space-y-2 border-t border-white/15 pt-3" aria-label="Municipal reported crime">
+  <label className="li-filter-row"><input type="checkbox" checked={enabled} onChange={e=>toggle(e.target.checked)}/><span className="text-xs font-semibold">Seattle reported crime and police calls</span></label>
+  <p className="text-[10px] text-slate-400">Published neighborhood count bands; sensitive offenses use citywide statistics. Calls, reported offenses, arrests and convictions are different measures.</p>
+  {enabled&&<><fieldset className="grid grid-cols-1 gap-1"><legend className="text-[11px]">Displayed category (one at a time; categories overlap)</legend>{CRIME_CATEGORIES.map(c=><label key={c.id} className="flex min-h-9 items-center gap-2 text-[11px]"><input type="radio" name="municipal-crime-category" disabled={!c.where} checked={category===c.id} onChange={()=>onCategory(c.id)}/>{c.label}{!c.where?" — firearm-specific classification not verified":"sensitive" in c&&c.sensitive?" — citywide only":""}</label>)}</fieldset>
+  <label className="block text-[11px]">Municipal published year<select aria-label="Municipal crime year" className="ml-2 rounded bg-slate-900 p-2" value={year} onChange={e=>onYear(Number(e.target.value))}>{CRIME_YEARS.map(y=><option key={y}>{y}</option>)}</select></label>
+  <label className="block text-[11px]">Municipal historical period<select aria-label="Municipal historical period" className="mt-1 w-full rounded bg-slate-900 p-2" value="annual" onChange={()=>{}}><option value="annual">Selected published calendar year</option>{["Previous 30 days","Previous 90 days","Previous 12 months","Previous five years","Custom date range"].map(p=><option key={p} disabled>{p} — unavailable under aggregate privacy controls</option>)}</select></label>
+  <p role="status" className="text-[10px] leading-relaxed text-slate-300">{status}</p><p className="text-[10px] text-slate-400">Legend: cyan → blue → violet = 5–19, 20–49, 50–99, 100–249, 250+ reported offenses/calls per neighborhood per year. Blank areas include suppressed, unmatched or unavailable data. Counts are not rates or risk scores.</p></>}
+  <a href={SEATTLE_CRIME_URL} target="_blank" rel="noopener noreferrer" className="text-[10px] text-cyan-300 underline">Seattle Police official data · public domain ↗</a>
+ </section>;
+}

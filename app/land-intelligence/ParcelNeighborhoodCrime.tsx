@@ -1,0 +1,9 @@
+"use client";
+import {useEffect,useState} from "react";
+import {pointInParcel,type ParcelGeometry} from "./parcel-inspection";
+import type {Coord} from "./geometry";
+export function ParcelNeighborhoodCrime({point}:{point:Coord}){
+ const [rows,setRows]=useState<{year:number;name?:string;label:string;date?:string}[]>([]),[error,setError]=useState('');
+ useEffect(()=>{const c=new AbortController();setRows([]);setError('');const bbox=[point[0]-.01,point[1]-.01,point[0]+.01,point[1]+.01].join(',');Promise.all([2023,2024,2025].map(async year=>{const r=await fetch('/api/land-intelligence/community-safety/crime?category=property&year='+year+'&bbox='+bbox,{signal:c.signal});const j=await r.json();if(!r.ok)throw Error(j.error);const f=j.features.find((f:GeoJSON.Feature)=>pointInParcel(point,f.geometry as ParcelGeometry));return{year,name:f?.properties.name,label:f?.properties.label||'Not published / no matched neighborhood',date:j.updatedAt?.slice(0,10)};})).then(rows=>{if(!c.signal.aborted)setRows(rows);}).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[point[0],point[1]]);
+ return <section className="mt-2 rounded border border-white/15 p-2" aria-label="Neighborhood property offense history"><h4 className="font-semibold">Published neighborhood property-offense bands</h4>{error?<p role="status">{error}. Coverage unknown.</p>:rows.length?<ul>{rows.map(r=><li key={r.year}>{r.year} | {r.name||'No matched neighborhood'}: {r.label}{r.date?' | source updated '+r.date:''}</li>)}</ul>:<p role="status">Loading annual neighborhood context...</p>}<p className="text-slate-400">Official MCPP neighborhood containing the selected point, not offenses at this property. Annual count bands cannot establish precise year-over-year changes. Boundaries may change; under-five and unmatched values withheld.</p></section>;
+}

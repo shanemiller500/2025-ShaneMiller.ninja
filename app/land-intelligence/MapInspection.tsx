@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { BadgeDollarSign, Building2, Calculator, CalendarDays, ChevronDown, Database, Download, FileText, Hammer, House, Landmark, LockKeyhole, MapPinned, Receipt, RotateCcw, Scale, ShieldAlert, Sparkles, Sprout, UserRound, Waves, X, type LucideIcon } from "lucide-react";
+import { BadgeDollarSign, Building2, Calculator, CalendarDays, ChevronDown, Database, Download, FileText, Hammer, House, Landmark, MapPinned, Receipt, RotateCcw, Scale, ShieldAlert, Sparkles, Sprout, UserRound, Waves, X, type LucideIcon } from "lucide-react";
 import type { ParcelRecord } from "./parcel-sources";
 import type { DistressController } from "./use-distress";
 import type { DistressProjection } from "./distress";
@@ -24,6 +24,8 @@ import { parcelHeadline } from "./parcel-headline";
 import { displayMoney, displayNumber, scrollReaderTo } from "./inspection-display";
 import { comparableMapFeatures, comparableMapId, comparableMapTarget, type ComparableMapTarget } from "./comparable-map";
 import { SourceRecovery } from "./SourceRecovery";
+import { useSafetySnapshot } from "./use-safety-snapshot";
+import { ParcelCommunitySafety } from "./ParcelCommunitySafety";
 import { PropertySourceLink, SourceBrandMark } from "./PropertySourceLink";
 import { ENTITY_LABELS, boulderSaleClass, propertyHistory, type SaleStatus } from "./property-history";
 import { COMP_TIERS, type CompResult } from "./comps";
@@ -54,7 +56,8 @@ type WellSelection = { kind: "well"; point: [number, number]; properties: WellIn
 type OverlaySelection = { kind: "overlay"; results: { id: string; label: string; url: string; status: string; features: Record<string, unknown>[] }[] };
 type SoilComponent = { name: string; percentage: number | null; hydric: string; drainage: string; classification: string; slopePercent: number | null };
 
-export function MapInspection({ onRetrySources, selectedComparableId = null, comparablePreview = null, onSelectComparable, onBackToSelected, inspection, loading, components, error, propertyDetail, propertyLoading, propertyError, parcelInspection, parcelGeometry, parcelInspectionLoading, parcelInspectionError, visibleFindingGroups, selectedFindingId, onToggleFindingGroup, onSetFindingGroupsVisible, onSelectFinding, onClose, onInspectOther, onComparablesMap, distressRows = [], onOpenDistress, distressController }: {
+export function MapInspection({ crashYear = 2024, onRetrySources, selectedComparableId = null, comparablePreview = null, onSelectComparable, onBackToSelected, inspection, loading, components, error, propertyDetail, propertyLoading, propertyError, parcelInspection, parcelGeometry, parcelInspectionLoading, parcelInspectionError, visibleFindingGroups, selectedFindingId, onToggleFindingGroup, onSetFindingGroupsVisible, onSelectFinding, onClose, onInspectOther, onComparablesMap, distressRows = [], onOpenDistress, distressController }: {
+  crashYear?: number;
   onRetrySources?: (ids?: string[]) => void;
   selectedComparableId?: string | null; comparablePreview?: ComparableMapTarget | null; onSelectComparable?: (comp: ComparableMapTarget) => void; onBackToSelected?: () => void;
   distressController?: DistressController; distressRows?: DistressProjection[]; onOpenDistress?: () => void;
@@ -73,6 +76,7 @@ export function MapInspection({ onRetrySources, selectedComparableId = null, com
   const [activeSection, setActiveSection] = useState<SectionId | null>("overview");
   const [openDiscipline, setOpenDiscipline] = useState<string | null>(null);
   const parcelKey = inspection?.kind === "parcel" ? inspection.properties.parcelKey : null;
+  const safetyContext = useSafetySnapshot(inspection?.kind === "parcel" ? inspection.point : null, parcelGeometry, inspection?.kind === "parcel" ? inspection.properties.state : "");
   const readerRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnToMap = useRef(onClose);
@@ -102,9 +106,10 @@ export function MapInspection({ onRetrySources, selectedComparableId = null, com
   const toggleSection = (id: SectionId) => {
     const opening = activeSection !== id;
     setActiveSection(opening ? id : null);
+    if (opening && id === "safety") void safetyContext.load().catch(()=>{});
     requestAnimationFrame(() => scrollReaderTo(document.getElementById(`li-section-${id}`)));
   };
-  const openSection = (id: SectionId) => { setActiveSection(id); requestAnimationFrame(() => scrollReaderTo(document.getElementById(`li-section-${id}`))); };
+  const openSection = (id: SectionId) => { setActiveSection(id); if (id === "safety") void safetyContext.load().catch(()=>{}); requestAnimationFrame(() => scrollReaderTo(document.getElementById(`li-section-${id}`))); };
   const toMap = useRef(onComparablesMap);
   toMap.current = onComparablesMap;
   useEffect(() => { toMap.current?.(comparablesGeoJSON(parcelComparables?.status === "ready" ? parcelComparables.result : null)); }, [parcelComparables]);
@@ -137,6 +142,7 @@ export function MapInspection({ onRetrySources, selectedComparableId = null, com
     {inspection?.kind === "parcel" && <div className="li-property-story mt-2 space-y-2">
       <ParcelIntroduction summary={inspection.properties} detail={propertyDetail} />
       <ParcelHeadlineCard detail={propertyDetail} loading={propertyLoading} error={propertyError} />
+      <button type="button" data-testid="open-parcel-safety" onClick={() => openSection("safety")} className="min-h-11 w-full rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-3 text-left text-xs font-semibold text-cyan-600">Community Safety - official registry, nearby facilities and history</button>
       {onOpenDistress && <details className="li-distress-parcel-wrap"><summary>Property notices and auction evidence ({distressRows.filter((r) => r.record.propertyId === inspection.properties.propertyId).length} dated records)</summary><DistressParcelEvidence controller={distressController} rows={distressRows} propertyId={inspection.properties.propertyId} onOpen={() => { onClose(); requestAnimationFrame(onOpenDistress); }} /></details>}
       <InspectionPanel id="overview" open={activeSection === "overview"} onToggle={toggleSection} status={coverage.length ? `${coverage.filter((row) => row.level !== "no").length} of ${coverage.length} record types published here` : undefined}>{() => <>
         <PropertyFacts part="overview" summary={inspection.properties} detail={propertyDetail} loading={propertyLoading} error={propertyError} fill={parcelFill} />
@@ -150,7 +156,7 @@ export function MapInspection({ onRetrySources, selectedComparableId = null, com
       <InspectionPanel id="market" open={activeSection === "market"} onToggle={toggleSection} status={parcelMarket && !("error" in parcelMarket) ? [parcelMarket.geography.tract?.name, parcelMarket.geography.county?.name].filter(Boolean).join(" · ") : "Loads when opened"}>{() => <MarketSection point={inspection.point} data={parcelMarket} onLoaded={(data) => setMarket({ key: inspection.properties.parcelKey, data })} />}</InspectionPanel>
       <InspectionPanel id="engineering" open={activeSection === "engineering"} onToggle={toggleSection} status={parcelReport ? `${parcelReport.groups.reduce((sum, group) => sum + group.findings.length, 0)} mapped records across 12 subject areas` : parcelInspectionLoading ? "Checking parcel sources…" : undefined}>{() => <>
         <SourceRecovery report={parcelReport} loading={parcelInspectionLoading} error={parcelInspectionError} onRetry={onRetrySources} fallbackSource={{ label: inspection.properties.source, url: inspection.properties.sourceUrl }} />
-        <ParcelFindings report={parcelReport} geometry={parcelGeometry} propertyDetail={propertyDetail} loading={parcelInspectionLoading} error={parcelInspectionError} visible={visibleFindingGroups} selectedId={selectedFindingId} onToggle={onToggleFindingGroup} onSetVisible={onSetFindingGroupsVisible} onSelect={onSelectFinding} openSection={openDiscipline} onOpenSection={setOpenDiscipline} propertyArea={(id) => <><PropertyAreaSummary id={id} summary={inspection.properties} detail={propertyDetail} onOpenFull={() => openSection(id === "legal" ? "ownership" : id === "permits" ? "sales" : "overview")} />{id === "permits" && <ZoningSection point={inspection.point} />}</>} />
+        <ParcelFindings crashYear={crashYear} report={parcelReport} geometry={parcelGeometry} propertyDetail={propertyDetail} loading={parcelInspectionLoading} error={parcelInspectionError} visible={visibleFindingGroups} selectedId={selectedFindingId} onToggle={onToggleFindingGroup} onSetVisible={onSetFindingGroupsVisible} onSelect={onSelectFinding} openSection={openDiscipline} onOpenSection={setOpenDiscipline} propertyArea={(id) => <><PropertyAreaSummary id={id} summary={inspection.properties} detail={propertyDetail} onOpenFull={() => openSection(id === "legal" ? "ownership" : id === "permits" ? "sales" : "overview")} />{id === "permits" && <ZoningSection point={inspection.point} />}</>} />
         <PointConditions point={inspection.point} />
       </>}</InspectionPanel>
       <InspectionPanel id="feasibility" open={activeSection === "feasibility"} onToggle={toggleSection} status={rollup ? `${rollup.rows.reduce((sum, row) => sum + row.onParcel, 0)} mapped records on the parcel · calculators` : "Zoning, constraints and calculators"}>{() => <>
@@ -159,7 +165,8 @@ export function MapInspection({ onRetrySources, selectedComparableId = null, com
         {inspection.properties.state === "Colorado" && <DevelopmentActivity key={inspection.properties.parcelKey} point={inspection.point} county={propertyDetail?.parcel.county || inspection.properties.county || ""} landUse={propertyDetail?.parcel.landUse || inspection.properties.landUse || ""} />}
         <CalculationDisclosure title="Scenario calculators" description="Open ownership, rental and development scenarios. Inputs are assumptions, not offers or appraisals.">{() => <div className="mt-2"><InvestmentSection key={inspection.properties.parcelKey} point={inspection.point} detail={propertyDetail} comps={parcelComparables?.status === "ready" ? parcelComparables.result : null} market={parcelMarket} onMarketLoaded={(data) => setMarket({ key: inspection.properties.parcelKey, data })} onScenario={(data) => setScenario({ key: inspection.properties.parcelKey, data })} /></div>}</CalculationDisclosure>
       </>}</InspectionPanel>
-      {parcelReport && parcelGeometry ? <button type="button" onClick={() => downloadParcelReport(parcelReport, parcelGeometry, { name: inspection.properties.address || propertyDetail?.parcel.address || `Parcel ${inspection.properties.id || "record"}`, id: inspection.properties.id || inspection.properties.parcelKey, locality: [inspection.properties.county, inspection.properties.state].filter(Boolean).join(", "), sourceUrl: inspection.properties.recordUrl || inspection.properties.sourceUrl }, propertyDetail, parcelComparables?.status === "ready" ? parcelComparables.result : null, parcelMarket && !("error" in parcelMarket) ? parcelMarket : null, parcelScenario)} className="li-inspection-download flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-semibold"><Download className="h-3.5 w-3.5" />Download printable report (8 sections)</button>
+      <InspectionPanel id="safety" open={activeSection === "safety"} onToggle={toggleSection} status={safetyContext.loading ? "Loading independent safety sources..." : safetyContext.snapshot ? "Loaded snapshot - source coverage applies" : "Official searches and source context"}>{() => <ParcelCommunitySafety snapshot={safetyContext.snapshot} loading={safetyContext.loading} error={safetyContext.error} onLoad={() => safetyContext.load(true)} key={inspection.properties.parcelKey} state={inspection.properties.state} address={inspection.properties.address} point={inspection.point} geometry={parcelGeometry} onEngineering={() => openSection("engineering")} />}</InspectionPanel>
+      {parcelReport && parcelGeometry ? <button type="button" onClick={async () => { let snapshot; try { snapshot = await safetyContext.load(); } catch (error) { if (error instanceof Error && error.name === "AbortError") return; snapshot = null; } downloadParcelReport(parcelReport, parcelGeometry, { name: inspection.properties.address || propertyDetail?.parcel.address || `Parcel ${inspection.properties.id || "record"}`, id: inspection.properties.id || inspection.properties.parcelKey, locality: [inspection.properties.county, inspection.properties.state].filter(Boolean).join(", "), sourceUrl: inspection.properties.recordUrl || inspection.properties.sourceUrl }, propertyDetail, parcelComparables?.status === "ready" ? parcelComparables.result : null, parcelMarket && !("error" in parcelMarket) ? parcelMarket : null, parcelScenario, snapshot); }} disabled={safetyContext.loading} className="li-inspection-download flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-semibold"><Download className="h-3.5 w-3.5" />Download printable report (9 sections)</button>
         : <p className="text-[10px] text-slate-400">{parcelInspectionLoading ? "The printable report is available once parcel sources finish." : "The printable report needs the parcel boundary and source check."}</p>}
       <p className="text-[10px] leading-relaxed text-slate-400">The report includes comparables, market data and the calculator scenario once those sections have been opened.</p>
       {(propertyDetail?.parcel.recordUrl || inspection.properties.recordUrl) && <a href={propertyDetail?.parcel.recordUrl || inspection.properties.recordUrl} target="_blank" rel="noopener noreferrer" className="block text-[11px] text-cyan-300 underline">County parcel record ↗</a>}
@@ -171,17 +178,17 @@ export function MapInspection({ onRetrySources, selectedComparableId = null, com
     {inspection?.kind === "well" && (inspection.properties ? <WellDetails well={inspection.properties} /> : inspection.error && <p role="alert" className="mt-2 text-[11px] text-amber-200">{inspection.error}</p>)}
     {inspection?.kind === "crash" && <div className="mt-3 space-y-3 text-[11px] text-slate-200">
       <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><p>{[inspection.properties.city, inspection.properties.county, inspection.properties.state].filter(Boolean).join(", ") || "Location not named"}</p>{inspection.properties.road && <p className="mt-1">Road: {inspection.properties.road}</p>}<p className="mt-1">Fatalities: {inspection.properties.fatalities ?? "Not reported"} · Vehicles: {inspection.properties.vehicles ?? "Not reported"}</p><p className="mt-1">Case: {inspection.properties.id || "Not reported"}</p></div>
-      <p className="text-slate-400">2024 FARS initial release. Fatal crashes only; locations and case details are reported by the source.</p>
+      <p className="text-slate-400">{inspection.properties.release || "2024 initial release"} FARS. Fatal crashes only; locations and case details are reported by the source.</p>
       <a href={inspection.properties.sourceUrl} target="_blank" rel="noopener noreferrer" className="block text-cyan-300 underline">USDOT / NHTSA source ↗</a>
     </div>}
-    {inspection?.kind === "overlay" && <div className="mt-3 space-y-2">{inspection.results.flatMap((result) => result.features.map((feature, index) => <section key={`${result.id}-${index}`} className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><h3 className="font-semibold text-white">{result.label}</h3><dl className="mt-1.5 space-y-1 text-[11px]">{Object.entries(feature).map(([key, value]) => <div key={key} className="grid grid-cols-[110px_1fr] gap-2"><dt className="text-slate-400">{key.replaceAll("_", " ")}</dt><dd className="break-words text-slate-100">{/^https:\/\//.test(String(value)) ? <a href={String(value)} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Open record ↗</a> : String(value)}</dd></div>)}</dl>{result.id === "roads" && Number.isSafeInteger(Number(feature.OBJECTID)) && Number(feature.OBJECTID) > 0 && <RoadOverlayControl segmentId={String(feature.OBJECTID)} />}<a href={result.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[10px] text-cyan-300 underline">Source service ↗</a></section>))}{!inspection.results.some((result) => result.features.length) && <p className="text-slate-300">No mapped feature returned at this click. Turn on layers or click a visible feature; a blank result does not establish absence.</p>}{inspection.results.some((result) => result.status === "unavailable") && <p className="text-amber-200">Some source services did not respond.</p>}</div>}
+    {inspection?.kind === "overlay" && <div className="mt-3 space-y-2">{inspection.results.flatMap((result) => result.features.map((feature, index) => <section key={`${result.id}-${index}`} className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><h3 className="font-semibold text-white">{result.label}</h3><dl className="mt-1.5 space-y-1 text-[11px]">{Object.entries(feature).map(([key, value]) => <div key={key} className="grid grid-cols-[110px_1fr] gap-2"><dt className="text-slate-400">{key.replaceAll("_", " ")}</dt><dd className="break-words text-slate-100">{/^https:\/\//.test(String(value)) ? <a href={String(value)} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Open record ↗</a> : String(value)}</dd></div>)}</dl>{result.id === "roads" && Number.isSafeInteger(Number(feature.OBJECTID)) && Number(feature.OBJECTID) > 0 && <RoadOverlayControl segmentId={String(feature.OBJECTID)} year={crashYear} />}<a href={result.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[10px] text-cyan-300 underline">Source service ↗</a></section>))}{!inspection.results.some((result) => result.features.length) && <p className="text-slate-300">No mapped feature returned at this click. Turn on layers or click a visible feature; a blank result does not establish absence.</p>}{inspection.results.some((result) => result.status === "unavailable") && <p className="text-amber-200">Some source services did not respond.</p>}</div>}
     </div>
   </aside>;
 }
 
-function RoadOverlayControl({ segmentId }: { segmentId: string }) {
+function RoadOverlayControl({ segmentId, year = 2024 }: { segmentId: string; year?: number }) {
   const [open, setOpen] = useState(false);
-  return <div className="mt-2"><button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="rounded-lg border border-cyan-300/40 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-400/10">{open ? "Hide" : "View"} crashes, incidents, and conditions for this segment</button>{open && <RoadSegmentDetails segmentId={segmentId} />}</div>;
+  return <div className="mt-2"><button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="rounded-lg border border-cyan-300/40 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-400/10">{open ? "Hide" : "View"} crashes, incidents, and conditions for this segment</button>{open && <RoadSegmentDetails segmentId={segmentId} year={year} />}</div>;
 }
 
 const money = displayMoney;
@@ -193,7 +200,7 @@ function ParcelIntroduction({ summary, detail }: { summary: ParcelRecord; detail
     <div className="li-reader-eyebrow"><MapPinned aria-hidden="true" className="h-4 w-4" />{[parcel.county, parcel.state].filter(Boolean).join(", ") || "Selected property"}</div>
     <h3>Get to know this property</h3>
     <p>{parcel.landUse && !isUseCode(parcel.landUse) ? <>The public parcel record describes this property as <strong>{parcel.landUse.toLowerCase()}</strong>. </> : <>Start with the public record for this parcel. </>}{parcel.acres != null ? <>Its mapped area is <strong>{displayNumber(parcel.acres, 6)} acres</strong>. </> : null}Follow the sections below from ownership and past sales to market context and site considerations.</p>
-    <div className="li-reader-focus-note"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /><span>Click nearby parcels or comparable sales to explore. Close property focus to zoom freely.</span></div>
+    <div className="li-reader-focus-note"><MapPinned aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /><span>Pan and zoom freely. Select another parcel to explore; zoom out below parcel detail to close this inspector.</span></div>
   </section>;
 }
 
@@ -277,8 +284,8 @@ function WellDetails({ well }: { well: WellInfo }) {
 }
 
 /** One numbered inspection section: a disclosure button with a one-line status, content rendered only while open. */
-const INSPECTION_ICONS: Record<SectionId, LucideIcon> = { overview: House, ownership: Landmark, sales: CalendarDays, listings: Building2, comparables: Scale, market: BadgeDollarSign, engineering: MapPinned, feasibility: Sprout };
-const INSPECTION_PROMPTS: Record<SectionId, string> = { overview: "Start with the site", ownership: "Understand the recorded ownership", sales: "Follow the property's history", listings: "Explore availability in context", comparables: "Put values in perspective", market: "See the wider housing market", engineering: "Understand the land and its constraints", feasibility: "Explore what may be possible" };
+const INSPECTION_ICONS: Record<SectionId, LucideIcon> = { overview: House, ownership: Landmark, sales: CalendarDays, listings: Building2, comparables: Scale, market: BadgeDollarSign, engineering: MapPinned, feasibility: Sprout, safety: ShieldAlert };
+const INSPECTION_PROMPTS: Record<SectionId, string> = { overview: "Start with the site", ownership: "Understand the recorded ownership", sales: "Follow the property's history", listings: "Explore availability in context", comparables: "Put values in perspective", market: "See the wider housing market", engineering: "Understand the land and its constraints", feasibility: "Explore what may be possible", safety: "Review community safety coverage" };
 
 function InspectionPanel({ id, open, onToggle, status, children }: { id: SectionId; open: boolean; onToggle: (id: SectionId) => void; status?: string; children: () => React.ReactNode }) {
   const section = INSPECTION_SECTIONS.find((item) => item.id === id)!;

@@ -3,7 +3,7 @@ import { areaSquareMeters, lengthMeters, shapeCenter, validShape, type AnalysisS
 import type { CensusContext, Facility, FatalCrash, Finding, FeatureSet, NamedFeature, Parcel, Report, Road, SoilUnit } from "@/app/land-intelligence/report-types";
 import { normalizeParcel, sourcesForBounds } from "@/app/land-intelligence/parcel-sources";
 import { tractAcsAt } from "@/app/land-intelligence/market-data";
-import { CRASH_FIELDS, CRASH_SOURCE, normalizeCrash } from "@/app/land-intelligence/crash";
+import { CRASH_FIELDS, CRASH_SOURCE, FARS_RELEASES, normalizeCrash } from "@/app/land-intelligence/crash";
 
 export const runtime = "nodejs";
 
@@ -267,34 +267,38 @@ async function roads(shape: AnalysisShape): Promise<BaseFinding<FeatureSet<Road>
   } catch { return { status: "unavailable", value: null, note: "The CDOT highway service did not respond.", source, url }; }
 }
 
-async function crashes(shape: AnalysisShape): Promise<BaseFinding<FeatureSet<FatalCrash>>> {
-  const source = "USDOT BTS / NHTSA FARS 2024 initial release";
+async function crashes(shape: AnalysisShape, year = 2024): Promise<BaseFinding<FeatureSet<FatalCrash>>> {
+  const release = FARS_RELEASES[year];
+  const source = `USDOT BTS / NHTSA FARS ${release.label}`;
   try {
     const search = shape.kind === "pin" ? nearPinKm(shape.points[0], 1) : shape;
-    const value = await featureSet(CRASH_SOURCE + "/query", search, CRASH_FIELDS, normalizeCrash, { where: "YEAR=2024" });
-    return { status: value.count ? "found" : "none", value, note: `${shape.kind === "pin" ? "Fatal crash points within about 1 km of the pin" : "Fatal crash points intersecting the drawing"}; showing up to five. This is the 2024 initial release, not a count of all crashes or a current safety rating.`, source, url: CRASH_SOURCE };
-  } catch { return { status: "unavailable", value: null, note: "The national fatal crash service did not respond.", source, url: CRASH_SOURCE }; }
+    const value = await featureSet(release.url + "/query", search, CRASH_FIELDS, normalizeCrash, { where: `YEAR=${year}` });
+    return { status: value.count ? "found" : "none", value, note: `${shape.kind === "pin" ? "Fatal crash points within about 1 km of the pin" : "Fatal crash points intersecting the drawing"}; showing up to five. This is the ${release.label}, not a count of all crashes or a current safety rating.`, source, url: release.url };
+  } catch { return { status: "unavailable", value: null, note: "The national fatal crash service did not respond.", source, url: release.url }; }
 }
 
 export async function POST(request: NextRequest) {
+  const yearText = request.nextUrl?.searchParams.get("crashYear") || "2024";
+  if (!/^202[34]$/.test(yearText)) return NextResponse.json({ error: "Select a verified FARS year." }, { status: 400 });
+  const crashYear = Number(yearText);
   let shape: AnalysisShape;
   try { shape = (await request.json()) as AnalysisShape; } catch { return NextResponse.json({ error: "Invalid shape." }, { status: 400 }); }
   if (!shape || !["pin", "line", "area"].includes(shape.kind) || !Array.isArray(shape.points) || !validShape(shape)) return NextResponse.json({ error: "Draw a valid pin, line or area with at most 40 points." }, { status: 400 });
   if ((shape.kind === "line" && lengthMeters(shape.points) > 100000) || (shape.kind === "area" && (areaSquareMeters(shape.points) > 250000000 || lengthMeters(shape.points, true) > 100000))) {
     return NextResponse.json({ error: "This first release supports lines up to 100 km and areas up to 250 km² with a perimeter under 100 km. Draw a smaller study area." }, { status: 400 });
   }
-  const key = JSON.stringify(shape);
+  const key = JSON.stringify({ shape, crashYear });
   const cached = reportCache.get(key);
   if (request.headers.get("x-land-refresh") !== "1" && cached && cached.expires > Date.now()) return NextResponse.json(cached.report);
   const [elevationResult, floodResult, waterwaysResult, wetlandsResult, faultsResult, parcelsResult, roadsResult, soilsResult, facilitiesResult, censusResult, crashesResult] = await Promise.all([
-    elevation(shape), flood(shape), waterways(shape), wetlands(shape), faults(shape), parcels(shape), roads(shape), soils(shape), facilities(shape), census(shape), crashes(shape),
+    elevation(shape), flood(shape), waterways(shape), wetlands(shape), faults(shape), parcels(shape), roads(shape), soils(shape), facilities(shape), census(shape), crashes(shape, crashYear),
   ]);
   const report: Report = {
     checkedAt: new Date().toISOString(),
     elevation: { ...elevationResult, ...sourceMeta.elevation }, flood: { ...floodResult, ...sourceMeta.flood },
     waterways: { ...waterwaysResult, ...sourceMeta.waterways }, wetlands: { ...wetlandsResult, ...sourceMeta.wetlands },
     faults: { ...faultsResult, ...sourceMeta.faults }, parcels: { ...parcelsResult, ...sourceMeta.parcels }, roads: { ...roadsResult, ...sourceMeta.roads },
-    crashes: { ...crashesResult, ...sourceMeta.crashes },
+    crashes: { ...crashesResult, ...sourceMeta.crashes, freshness: `${FARS_RELEASES[crashYear].label}; fatal crashes only` },
     soils: { ...soilsResult, ...sourceMeta.soils }, facilities: { ...facilitiesResult, ...sourceMeta.facilities }, census: { ...censusResult, ...sourceMeta.census },
   };
   if (![elevationResult, floodResult, waterwaysResult, wetlandsResult, faultsResult, parcelsResult, roadsResult, soilsResult, facilitiesResult, censusResult, crashesResult].some((result) => result.status === "unavailable")) {

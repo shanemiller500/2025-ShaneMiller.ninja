@@ -1,0 +1,11 @@
+
+// Each test file runs in a fresh process. Kill an unresponsive file directly, so a blocked
+// event loop cannot defeat an in-process test timeout or strand the full repository run.
+import {readdirSync,mkdirSync,writeFileSync,appendFileSync} from 'node:fs';
+import {spawn} from 'node:child_process';
+const dir=process.env.LAND_TEST_ARTIFACTS||'docs/land-intelligence/community-safety-s1-artifacts';mkdirSync(dir,{recursive:true});
+const files=readdirSync('tests').filter(n=>(!process.env.LAND_TEST_PREFIX||n.startsWith(process.env.LAND_TEST_PREFIX))&&(n.endsWith('.test.cjs')||n.endsWith('.test.mjs'))).map(n=>'tests/'+n);
+const results=[];let index=0;writeFileSync(dir+'/regression.txt','');
+async function run(file){return new Promise(resolve=>{const start=performance.now();let output='',timedOut=false;const child=spawn(process.execPath,['--test','--test-isolation=none','--test-reporter=tap',file],{windowsHide:true,stdio:['ignore','pipe','pipe']});const timer=setTimeout(()=>{timedOut=true;child.kill();},60000);child.stdout.on('data',d=>{output+=d});child.stderr.on('data',d=>{output+=d});child.on('error',e=>{output+='\n'+e.message});child.on('close',(code,signal)=>{clearTimeout(timer);const num=key=>Number(output.match(new RegExp('^# '+key+' (\\d+)','m'))?.[1]||0);const result={file,exit:code,signal,timedOut,ms:Math.round(performance.now()-start),tests:num('tests'),pass:num('pass'),fail:num('fail'),cancelled:num('cancelled'),skipped:num('skipped')};results.push(result);appendFileSync(dir+'/regression.txt','\n# FILE '+file+'\n'+output+'\n# FILE RESULT '+JSON.stringify(result)+'\n');console.log(JSON.stringify(result));writeFileSync(dir+'/regression-status.json',JSON.stringify({complete:results.length===files.length,files:files.length,completed:results.length,perFileTimeoutMs:60000,results},null,2));resolve();});});}
+await Promise.all([0,1].map(async()=>{while(index<files.length){const file=files[index++];await run(file);}}));
+const failures=results.filter(r=>r.exit!==0||r.timedOut);const summary={complete:true,files:files.length,failedFiles:failures,pass:results.reduce((n,r)=>n+r.pass,0),fail:results.reduce((n,r)=>n+r.fail,0),timedOutFiles:failures.filter(r=>r.timedOut).length};writeFileSync(dir+'/regression-summary.json',JSON.stringify(summary,null,2));console.log(JSON.stringify(summary));if(failures.length)process.exitCode=1;

@@ -33,6 +33,7 @@ export type TerrainResult = {
 };
 
 export type Report = {
+  safety?: import("./safety-snapshot").SafetySnapshot | null;
   checkedAt: string;
   elevation: Finding<number>;
   flood: Finding<FloodZone[]>;

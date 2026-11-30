@@ -1,0 +1,1028 @@
+{
+  "checkedAt": "2026-11-30T04:08:12.013Z",
+  "base": "http://localhost:3000",
+  "results": [
+    {
+      "state": "Colorado",
+      "type": "urban",
+      "place": "Denver",
+      "bounds": [
+        -105.1,
+        39.6,
+        -104.9,
+        39.8
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 2907,
+          "bytes": 10517,
+          "count": 19,
+          "limited": false,
+          "named": 19,
+          "uniqueIds": 19
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 2868,
+          "bytes": 20046,
+          "count": 37,
+          "limited": false,
+          "named": 37,
+          "uniqueIds": 37
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 2832,
+          "bytes": 3662,
+          "count": 6,
+          "limited": false,
+          "named": 6,
+          "uniqueIds": 6
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 2830,
+          "bytes": 8670,
+          "count": 15,
+          "limited": false,
+          "named": 15,
+          "uniqueIds": 15
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 600,
+          "bytes": 948,
+          "crashes": 82,
+          "fatalities": 86,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 161,
+          "bytes": 950,
+          "crashes": 66,
+          "fatalities": 67,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Colorado",
+      "type": "rural",
+      "place": "Alamosa",
+      "bounds": [
+        -106,
+        37.4,
+        -105.8,
+        37.6
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 105,
+          "bytes": 1450,
+          "count": 2,
+          "limited": false,
+          "named": 2,
+          "uniqueIds": 2
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 112,
+          "bytes": 1456,
+          "count": 2,
+          "limited": false,
+          "named": 2,
+          "uniqueIds": 2
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 121,
+          "bytes": 936,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 124,
+          "bytes": 958,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 231,
+          "bytes": 472,
+          "crashes": 0,
+          "fatalities": 0,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 129,
+          "bytes": 555,
+          "crashes": 2,
+          "fatalities": 2,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Utah",
+      "type": "urban",
+      "place": "Salt Lake City",
+      "bounds": [
+        -112,
+        40.65,
+        -111.8,
+        40.85
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 139,
+          "bytes": 7446,
+          "count": 13,
+          "limited": false,
+          "named": 13,
+          "uniqueIds": 13
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 123,
+          "bytes": 15424,
+          "count": 28,
+          "limited": false,
+          "named": 28,
+          "uniqueIds": 28
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 135,
+          "bytes": 2592,
+          "count": 4,
+          "limited": false,
+          "named": 4,
+          "uniqueIds": 4
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 118,
+          "bytes": 8651,
+          "count": 15,
+          "limited": false,
+          "named": 15,
+          "uniqueIds": 15
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 274,
+          "bytes": 905,
+          "crashes": 39,
+          "fatalities": 43,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 236,
+          "bytes": 909,
+          "crashes": 32,
+          "fatalities": 32,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Utah",
+      "type": "rural",
+      "place": "Moab",
+      "bounds": [
+        -109.65,
+        38.5,
+        -109.45,
+        38.7
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 110,
+          "bytes": 1445,
+          "count": 2,
+          "limited": false,
+          "named": 2,
+          "uniqueIds": 2
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 118,
+          "bytes": 2011,
+          "count": 3,
+          "limited": false,
+          "named": 3,
+          "uniqueIds": 3
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 121,
+          "bytes": 947,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 123,
+          "bytes": 932,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 127,
+          "bytes": 550,
+          "crashes": 2,
+          "fatalities": 2,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 135,
+          "bytes": 553,
+          "crashes": 2,
+          "fatalities": 3,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Washington",
+      "type": "urban",
+      "place": "Seattle",
+      "bounds": [
+        -122.45,
+        47.5,
+        -122.25,
+        47.7
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 117,
+          "bytes": 3622,
+          "count": 6,
+          "limited": false,
+          "named": 6,
+          "uniqueIds": 6
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 128,
+          "bytes": 19002,
+          "count": 35,
+          "limited": false,
+          "named": 35,
+          "uniqueIds": 35
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 120,
+          "bytes": 938,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 102,
+          "bytes": 5392,
+          "count": 9,
+          "limited": false,
+          "named": 9,
+          "uniqueIds": 9
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 129,
+          "bytes": 904,
+          "crashes": 31,
+          "fatalities": 33,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 129,
+          "bytes": 948,
+          "crashes": 42,
+          "fatalities": 44,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Washington",
+      "type": "rural",
+      "place": "Forks",
+      "bounds": [
+        -124.5,
+        47.85,
+        -124.3,
+        48.05
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 109,
+          "bytes": 917,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 111,
+          "bytes": 396,
+          "count": 0,
+          "limited": false,
+          "named": 0,
+          "uniqueIds": 0
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 114,
+          "bytes": 396,
+          "count": 0,
+          "limited": false,
+          "named": 0,
+          "uniqueIds": 0
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 117,
+          "bytes": 935,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 148,
+          "bytes": 472,
+          "crashes": 0,
+          "fatalities": 0,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 127,
+          "bytes": 553,
+          "crashes": 2,
+          "fatalities": 2,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Florida",
+      "type": "urban",
+      "place": "Tampa",
+      "bounds": [
+        -82.55,
+        27.85,
+        -82.35,
+        28.05
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 132,
+          "bytes": 4746,
+          "count": 8,
+          "limited": false,
+          "named": 8,
+          "uniqueIds": 8
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 191,
+          "bytes": 14194,
+          "count": 26,
+          "limited": false,
+          "named": 26,
+          "uniqueIds": 26
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 134,
+          "bytes": 932,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 194,
+          "bytes": 4779,
+          "count": 8,
+          "limited": false,
+          "named": 8,
+          "uniqueIds": 8
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 134,
+          "bytes": 944,
+          "crashes": 64,
+          "fatalities": 66,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 140,
+          "bytes": 951,
+          "crashes": 70,
+          "fatalities": 73,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Florida",
+      "type": "rural",
+      "place": "Clewiston",
+      "bounds": [
+        -81.05,
+        26.65,
+        -80.85,
+        26.85
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 145,
+          "bytes": 1476,
+          "count": 2,
+          "limited": false,
+          "named": 2,
+          "uniqueIds": 2
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 106,
+          "bytes": 927,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 120,
+          "bytes": 948,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 134,
+          "bytes": 940,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 189,
+          "bytes": 589,
+          "crashes": 4,
+          "fatalities": 4,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 127,
+          "bytes": 476,
+          "crashes": 0,
+          "fatalities": 0,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "North Carolina",
+      "type": "urban",
+      "place": "Raleigh",
+      "bounds": [
+        -78.75,
+        35.65,
+        -78.55,
+        35.85
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 206,
+          "bytes": 3618,
+          "count": 6,
+          "limited": false,
+          "named": 6,
+          "uniqueIds": 6
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 100,
+          "bytes": 11552,
+          "count": 21,
+          "limited": false,
+          "named": 21,
+          "uniqueIds": 21
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 192,
+          "bytes": 4288,
+          "count": 7,
+          "limited": false,
+          "named": 7,
+          "uniqueIds": 7
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 106,
+          "bytes": 3670,
+          "count": 6,
+          "limited": false,
+          "named": 6,
+          "uniqueIds": 6
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 311,
+          "bytes": 944,
+          "crashes": 38,
+          "fatalities": 44,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 484,
+          "bytes": 948,
+          "crashes": 30,
+          "fatalities": 36,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "North Carolina",
+      "type": "rural",
+      "place": "Boone",
+      "bounds": [
+        -81.75,
+        36.15,
+        -81.55,
+        36.35
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 131,
+          "bytes": 1445,
+          "count": 2,
+          "limited": false,
+          "named": 2,
+          "uniqueIds": 2
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 149,
+          "bytes": 3583,
+          "count": 6,
+          "limited": false,
+          "named": 6,
+          "uniqueIds": 6
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 211,
+          "bytes": 1476,
+          "count": 2,
+          "limited": false,
+          "named": 2,
+          "uniqueIds": 2
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 189,
+          "bytes": 933,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 686,
+          "bytes": 629,
+          "crashes": 5,
+          "fatalities": 5,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 167,
+          "bytes": 514,
+          "crashes": 1,
+          "fatalities": 1,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Wisconsin",
+      "type": "urban",
+      "place": "Milwaukee",
+      "bounds": [
+        -88,
+        42.95,
+        -87.8,
+        43.15
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 101,
+          "bytes": 9992,
+          "count": 18,
+          "limited": false,
+          "named": 18,
+          "uniqueIds": 18
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 135,
+          "bytes": 16346,
+          "count": 30,
+          "limited": false,
+          "named": 30,
+          "uniqueIds": 30
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 110,
+          "bytes": 5317,
+          "count": 9,
+          "limited": false,
+          "named": 9,
+          "uniqueIds": 9
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 98,
+          "bytes": 4275,
+          "count": 7,
+          "limited": false,
+          "named": 7,
+          "uniqueIds": 7
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 867,
+          "bytes": 946,
+          "crashes": 61,
+          "fatalities": 69,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 1183,
+          "bytes": 912,
+          "crashes": 58,
+          "fatalities": 65,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Wisconsin",
+      "type": "rural",
+      "place": "Ashland",
+      "bounds": [
+        -91,
+        46.5,
+        -90.8,
+        46.7
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 138,
+          "bytes": 2503,
+          "count": 4,
+          "limited": false,
+          "named": 4,
+          "uniqueIds": 4
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 114,
+          "bytes": 1448,
+          "count": 2,
+          "limited": false,
+          "named": 2,
+          "uniqueIds": 2
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 122,
+          "bytes": 937,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 133,
+          "bytes": 949,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 165,
+          "bytes": 511,
+          "crashes": 1,
+          "fatalities": 1,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 162,
+          "bytes": 514,
+          "crashes": 1,
+          "fatalities": 1,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Louisiana",
+      "type": "urban",
+      "place": "New Orleans",
+      "bounds": [
+        -90.2,
+        29.85,
+        -90,
+        30.05
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 122,
+          "bytes": 9559,
+          "count": 17,
+          "limited": false,
+          "named": 17,
+          "uniqueIds": 17
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 179,
+          "bytes": 34031,
+          "count": 62,
+          "limited": false,
+          "named": 62,
+          "uniqueIds": 62
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 126,
+          "bytes": 948,
+          "count": 1,
+          "limited": false,
+          "named": 1,
+          "uniqueIds": 1
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 129,
+          "bytes": 8603,
+          "count": 15,
+          "limited": false,
+          "named": 15,
+          "uniqueIds": 15
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 2173,
+          "bytes": 944,
+          "crashes": 66,
+          "fatalities": 68,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 3096,
+          "bytes": 948,
+          "crashes": 63,
+          "fatalities": 66,
+          "release": "2024 initial release"
+        }
+      ]
+    },
+    {
+      "state": "Louisiana",
+      "type": "rural",
+      "place": "Natchitoches",
+      "bounds": [
+        -93.2,
+        31.65,
+        -93,
+        31.85
+      ],
+      "facilities": [
+        {
+          "kind": "police",
+          "http": 200,
+          "ms": 207,
+          "bytes": 1471,
+          "count": 2,
+          "limited": false,
+          "named": 2,
+          "uniqueIds": 2
+        },
+        {
+          "kind": "fire",
+          "http": 200,
+          "ms": 175,
+          "bytes": 4139,
+          "count": 7,
+          "limited": false,
+          "named": 7,
+          "uniqueIds": 7
+        },
+        {
+          "kind": "ambulance",
+          "http": 200,
+          "ms": 213,
+          "bytes": 396,
+          "count": 0,
+          "limited": false,
+          "named": 0,
+          "uniqueIds": 0
+        },
+        {
+          "kind": "hospital",
+          "http": 200,
+          "ms": 171,
+          "bytes": 1511,
+          "count": 2,
+          "limited": false,
+          "named": 2,
+          "uniqueIds": 2
+        }
+      ],
+      "crashes": [
+        {
+          "year": 2023,
+          "http": 200,
+          "ms": 2039,
+          "bytes": 628,
+          "crashes": 5,
+          "fatalities": 5,
+          "release": "2023 final release"
+        },
+        {
+          "year": 2024,
+          "http": 200,
+          "ms": 138,
+          "bytes": 671,
+          "crashes": 5,
+          "fatalities": 5,
+          "release": "2024 initial release"
+        }
+      ]
+    }
+  ]
+}

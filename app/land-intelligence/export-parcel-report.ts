@@ -1,3 +1,4 @@
+import { safetySnapshotHtml, type SafetySnapshot } from "./safety-snapshot";
 import { crossSourceObservations, lineInsideParcelMeters, parcelDisciplineSummary, parcelMetrics } from "./parcel-analysis";
 import { parcelBounds, type InspectionGroup, type ParcelFinding, type ParcelGeometry, type ParcelInspectionReport } from "./parcel-inspection";
 import type { ParcelDetail } from "./parcel-detail";
@@ -164,7 +165,7 @@ function rightsHtml(used: SectionId[], market: MarketContext | null, detail: Par
 }
 
 /** Standalone printable report built only from the already returned public records, in Map Inspection's section order. */
-export function parcelReportHtml(report: ParcelInspectionReport, geometry: ParcelGeometry, heading: ParcelHeading, detail: ParcelDetail | null = null, comparables: CompResult | null = null, market: MarketContext | null = null, scenario: Scenario | null = null) {
+export function parcelReportHtml(report: ParcelInspectionReport, geometry: ParcelGeometry, heading: ParcelHeading, detail: ParcelDetail | null = null, comparables: CompResult | null = null, market: MarketContext | null = null, scenario: Scenario | null = null, safety: SafetySnapshot | null = null) {
   const notLoaded = (what: string) => `<p>${what} had not been opened in Map Inspection when this report was downloaded.</p>`;
   const body: Record<SectionId, () => string> = {
     overview: () => overviewHtml(detail, geometry),
@@ -175,6 +176,7 @@ export function parcelReportHtml(report: ParcelInspectionReport, geometry: Parce
     market: () => marketHtml(market) || notLoaded("Market intelligence"),
     engineering: () => engineeringHtml(report, geometry),
     feasibility: () => feasibilityHtml(report, scenario),
+    safety: () => safetySnapshotHtml(safety),
   };
   // A section whose sources do not allow export says why instead of printing the data.
   const sections = INSPECTION_SECTIONS.map((section) => `<section class="part"><h2>${escape(sectionTitle(section.id))}</h2>${sectionAllowed(section.id, "export") ? body[section.id]() : `<p>Not included: ${escape(section.sources.map((id) => SOURCE_RIGHTS[id].basis).join("; "))}.</p>`}</section>`).join("");
@@ -182,8 +184,8 @@ export function parcelReportHtml(report: ParcelInspectionReport, geometry: Parce
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Parcel inspection - ${escape(heading.id)}</title><style>body{font:14px/1.5 system-ui,sans-serif;color:#172333;max-width:900px;margin:36px auto;padding:0 24px}h1{margin-bottom:0}h2{font-size:20px;margin-top:30px;border-top:2px solid #dce8ed;padding-top:14px}h3{font-size:16px;margin-bottom:4px}small{font-size:11px;font-weight:400;color:#476676}section{border-top:1px solid #e3ebee;padding:10px 0}section section{break-inside:avoid}li{margin:8px 0;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #e3ebee;padding:4px 6px;text-align:left;vertical-align:top}a{color:#087389}footer{border-top:2px solid #dce8ed;margin-top:28px;padding-top:14px;color:#52616d}@media print{body{margin:0;max-width:none}a{color:inherit}}</style></head><body><h1>Land Intelligence parcel inspection</h1><p><b>${escape(heading.name)}</b><br>${escape(heading.locality)}<br>Parcel ID: ${escape(heading.id)}<br>Checked: ${escape(new Date(report.checkedAt).toLocaleString("en-US"))}<br>${link(heading.sourceUrl, "Parcel source record")}</p><p>Official records, calculated figures (marked “calculated”) and assumptions are labeled throughout.</p><ol>${INSPECTION_SECTIONS.map((section) => `<li>${escape(section.title)}</li>`).join("")}</ol>${sections}${rightsHtml(exported, market, detail, report)}<footer>Preliminary public GIS screening. An empty, unavailable, outside-coverage, or not-queried result is not proof of absence. Parcel lines are not legal boundaries. Verify conditions, utility alignments and depths, regulatory status, and design criteria with the responsible agency, utility owner, and qualified professional before design or excavation.</footer></body></html>`;
 }
 
-export function downloadParcelReport(report: ParcelInspectionReport, geometry: ParcelGeometry, heading: ParcelHeading, detail: ParcelDetail | null = null, comparables: CompResult | null = null, market: MarketContext | null = null, scenario: Scenario | null = null) {
-  const html = parcelReportHtml(report, geometry, heading, detail, comparables, market, scenario);
+export function downloadParcelReport(report: ParcelInspectionReport, geometry: ParcelGeometry, heading: ParcelHeading, detail: ParcelDetail | null = null, comparables: CompResult | null = null, market: MarketContext | null = null, scenario: Scenario | null = null, safety: SafetySnapshot | null = null) {
+  const html = parcelReportHtml(report, geometry, heading, detail, comparables, market, scenario, safety);
   const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;

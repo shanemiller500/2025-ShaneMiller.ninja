@@ -179,7 +179,7 @@
 .li-app:not(.dark) :is(.li-filter-chevron,.li-filter-opportunities) { color: #0e7490; }
 
 /* A selected parcel becomes a quiet, focused reading experience. */
-.li-parcel-focused #li-map-controls { visibility: hidden; pointer-events: none; }
+
 .li-reader-close { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 11px; }
 .li-reader-close:focus-visible { outline: 2px solid #06b6d4; outline-offset: 2px; }
 .li-property-reader { --reader-muted: #a8bdcf; height: 68dvh; max-height: 68dvh; background: #102033; }
@@ -424,3 +424,7 @@
 .li-app:not(.dark) .li-sale-nonmarket { color: #334155; background: #e2e8f0; border-color: #64748b; }
 .li-app:not(.dark) .li-sale-pending { color: #92400e; background: #fef3c7; border-color: #b45309; }
 .li-app:not(.dark) .li-sale-unknown { color: #475569; background: #f1f5f9; border-color: #64748b; }
+.li-safety-popup { color: #172333; font: 12px/1.5 system-ui, sans-serif; }
+.li-safety-popup p { margin: 8px 0; }
+.li-safety-popup a { color: #087389; text-decoration: underline; }
+.li-community-safety .li-filter-content { padding-bottom: 12px; }

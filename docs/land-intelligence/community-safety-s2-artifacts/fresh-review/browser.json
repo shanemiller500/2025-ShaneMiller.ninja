@@ -1,0 +1,80 @@
+{
+  "startedAt": "2026-11-30T05:08:17.020Z",
+  "completedAt": "2026-11-30T05:09:42.426Z",
+  "appUrl": "http://localhost:3000/land-intelligence?communitySafetyReview=2026-11-30T05%3A08%3A17.020Z",
+  "checks": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 1000,
+      "policeOn": true,
+      "overflow": false,
+      "years": [
+        "2023",
+        "2024"
+      ],
+      "unsupportedPeriods": [
+        "30d",
+        "90d",
+        "12m",
+        "5y"
+      ],
+      "canvas": true,
+      "parcelNavigation": true,
+      "zoomOutDeselected": true,
+      "selectedTwoDistinctParcels": true,
+      "crimeNeighborhoods": 58,
+      "facilityClusterExpanded": true,
+      "providerFailureRecovered": true
+    },
+    {
+      "name": "tablet",
+      "width": 820,
+      "height": 1180,
+      "policeOn": true,
+      "overflow": false,
+      "years": [
+        "2023",
+        "2024"
+      ],
+      "unsupportedPeriods": [
+        "30d",
+        "90d",
+        "12m",
+        "5y"
+      ],
+      "canvas": true,
+      "parcelNavigation": true,
+      "zoomOutDeselected": true,
+      "selectedTwoDistinctParcels": true,
+      "crimeNeighborhoods": 58,
+      "facilityClusterExpanded": true,
+      "providerFailureRecovered": true
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "policeOn": true,
+      "overflow": false,
+      "years": [
+        "2023",
+        "2024"
+      ],
+      "unsupportedPeriods": [
+        "30d",
+        "90d",
+        "12m",
+        "5y"
+      ],
+      "canvas": true,
+      "parcelNavigation": true,
+      "zoomOutDeselected": true,
+      "selectedTwoDistinctParcels": true,
+      "crimeNeighborhoods": 58,
+      "facilityClusterExpanded": true,
+      "providerFailureRecovered": true
+    }
+  ],
+  "exceptions": []
+}

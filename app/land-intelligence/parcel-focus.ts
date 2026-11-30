@@ -1,4 +1,3 @@
-import type { Map as MlMap } from "maplibre-gl";
 import type { ParcelGeometry } from "./parcel-inspection";
 
 /** Fit every part of a parcel; never substitute a neighbor or the clicked tile fragment. */
@@ -15,14 +14,4 @@ export function parcelFocusPadding(width: number, height: number) {
   return width >= 768
     ? { top: 64, bottom: 64, left: 40, right: Math.min(Math.max(width * 0.48, 400), 860) + 52 }
     : { top: 24, bottom: Math.round(height * 0.68) + 20, left: 24, right: 24 };
-}
-
-/** Lock user zoom/rotation while leaving drag-pan and map selection available. */
-export function lockParcelNavigation(map: Pick<MlMap, "scrollZoom" | "boxZoom" | "dragRotate" | "dragPan" | "keyboard" | "doubleClickZoom" | "touchZoomRotate" | "touchPitch">) {
-  const handlers = [map.scrollZoom, map.boxZoom, map.dragRotate, map.keyboard, map.doubleClickZoom, map.touchZoomRotate, map.touchPitch];
-  const enabled = handlers.map((handler) => handler.isEnabled());
-  handlers.forEach((handler) => handler.disable());
-  return () => {
-    handlers.forEach((handler, index) => { if (enabled[index]) handler.enable(); });
-  };
 }
