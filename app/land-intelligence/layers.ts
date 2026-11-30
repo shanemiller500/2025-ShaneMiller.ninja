@@ -24,9 +24,9 @@ export const LAND_OVERLAYS = [
   { id: "market-value", label: "Home values (tracts)", scope: "U.S. · ACS 2020–2024 median", source: "Census ACS · TIGERweb", url: "https://www.census.gov/programs-surveys/acs/data/summary-file.html", layer: 0, minzoom: 9, opacity: 0.62, type: "vector" },
   { id: "market-rent", label: "Rents (tracts)", scope: "U.S. · ACS 2020–2024 median", source: "Census ACS · TIGERweb", url: "https://www.census.gov/programs-surveys/acs/data/summary-file.html", layer: 0, minzoom: 9, opacity: 0.62, type: "vector" },
   { id: "market-trend", label: "Home price change, 5 yr (tracts)", scope: "U.S. · FHFA tract index", source: "FHFA HPI · TIGERweb", url: "https://www.fhfa.gov/data/hpi/datasets", layer: 0, minzoom: 9, opacity: 0.62, type: "vector" },
-  { id: "market-hmda", label: "Purchase prices (CO tracts)", scope: "Colorado · HMDA 2025 median, financed purchases", source: "FFIEC / CFPB HMDA · TIGERweb", url: "https://ffiec.cfpb.gov/data-browser/", layer: 0, minzoom: 9, opacity: 0.62, type: "vector" },
-  { id: "market-dom", label: "Days on market (CO counties)", scope: "Colorado · median, monthly", source: "Realtor.com Economic Research", url: "https://www.realtor.com/research/data/", layer: 0, minzoom: 5, opacity: 0.55, type: "vector" },
-  { id: "market-price-cuts", label: "Price cuts (CO counties)", scope: "Colorado · share of listings, monthly", source: "Realtor.com Economic Research", url: "https://www.realtor.com/research/data/", layer: 0, minzoom: 5, opacity: 0.55, type: "vector" },
+  { id: "market-hmda", label: "Purchase prices (CO, LA tracts)", scope: "Colorado and Louisiana · HMDA 2025 median, financed purchases", source: "FFIEC / CFPB HMDA · TIGERweb", url: "https://ffiec.cfpb.gov/data-browser/", layer: 0, minzoom: 9, opacity: 0.62, type: "vector" },
+  { id: "market-dom", label: "Days on market (CO counties, LA parishes)", scope: "Colorado and Louisiana · median, monthly", source: "Realtor.com Economic Research", url: "https://www.realtor.com/research/data/", layer: 0, minzoom: 5, opacity: 0.55, type: "vector" },
+  { id: "market-price-cuts", label: "Price cuts (CO counties, LA parishes)", scope: "Colorado and Louisiana · share of listings, monthly", source: "Realtor.com Economic Research", url: "https://www.realtor.com/research/data/", layer: 0, minzoom: 5, opacity: 0.55, type: "vector" },
   { id: "market-permits", label: "New construction (counties)", scope: "U.S. · permits per 1,000 homes", source: "Census Building Permits Survey", url: "https://www.census.gov/construction/bps/", layer: 0, minzoom: 5, opacity: 0.55, type: "vector" },
   { id: "soils", label: "Soil map units", scope: "U.S. survey areas", source: "USDA NRCS", url: "https://apps.geo.fpac.usda.gov/nrcs-geodata/rest/services/soils/cg_soils/MapServer/0", layer: 0, minzoom: 12, opacity: 0.58, type: "vector" },
   { id: "parcels", label: "Parcel boundaries", scope: "CO, UT, WA, FL, NC, WI public sources", source: "State and county GIS", url: "https://gis.utah.gov/products/sgid/cadastre/parcels/", layer: 0, minzoom: 14, opacity: 0.7, type: "vector" },
@@ -36,6 +36,12 @@ export const LAND_OVERLAYS = [
   // CSFS asks that its data be viewed from its own services, not rehosted: these are CSFS's cached tiles (levels 0–16).
   { id: "wildfire-wui", label: "Wildfire risk to homes (WUI)", scope: "Colorado · CSFS CO-WRA 2022", source: "Colorado State Forest Service", url: "https://tiles.arcgis.com/tiles/unh8qj8OkZd7wlfi/arcgis/rest/services/2022_Wildland_Urban_Interface_Risk_v2/MapServer", layer: 0, minzoom: 7, opacity: 0.6, type: "tiles" },
   // ECMC withdrew its public map service in Nov 2026; Colorado DNR still publishes the well spots as vector tiles.
+  // Louisiana Phase L2 (LOUISIANA_PHASE2.md): NOAA's own cached tiles (public domain) and LDOTD bridges ("no use limitations").
+  // Modeled scenarios, not flood zones: the parcel inspection never reads these as a property's exposure.
+  { id: "surge-cat1", label: "Storm surge, Category 1 (NHC)", scope: "Gulf and Atlantic coasts · NOAA NHC SLOSH, modeled", source: "NOAA/NWS National Hurricane Center", url: "https://tiles.arcgis.com/tiles/C8EMgrsFcRFL6LrL/arcgis/rest/services/Storm_Surge_HazardMaps_Category1_v3/MapServer", layer: 0, minzoom: 6, opacity: 0.6, type: "tiles" },
+  { id: "surge-cat3", label: "Storm surge, Category 3 (NHC)", scope: "Gulf and Atlantic coasts · NOAA NHC SLOSH, modeled", source: "NOAA/NWS National Hurricane Center", url: "https://tiles.arcgis.com/tiles/C8EMgrsFcRFL6LrL/arcgis/rest/services/Storm_Surge_HazardMaps_Category3_v3/MapServer", layer: 0, minzoom: 6, opacity: 0.6, type: "tiles" },
+  { id: "slr-3ft", label: "Sea-level rise, 3 ft (NOAA)", scope: "U.S. coasts · NOAA Office for Coastal Management, modeled", source: "NOAA Office for Coastal Management", url: "https://coast.noaa.gov/arcgis/rest/services/dc_slr/slr_3ft/MapServer", layer: 0, minzoom: 6, opacity: 0.55, type: "tiles" },
+  { id: "la-bridge-map", label: "Bridges (Louisiana)", scope: "Louisiana · LDOTD bridge route events", source: "Louisiana DOTD", url: "https://maps.dotd.la.gov/road/rest/services/Roads_and_Highways_OpenData/MapServer", layer: 24, minzoom: 11, opacity: 0.9 },
   { id: "oil-gas-wells", label: "Oil and gas wells", scope: "Colorado · ECMC well locations (DNR tiles)", source: "ECMC via Colorado DNR", url: "https://gisdnr.state.co.us/arcgis/rest/services/Hosted/Wells_Tile/VectorTileServer", layer: 0, minzoom: 10, opacity: 1, type: "vector" },
   { id: "crashes", label: "Fatal crashes (2024)", scope: "U.S. mapped fatal crashes only", source: "USDOT BTS / NHTSA FARS", url: CRASH_SOURCE, layer: 0, minzoom: 8, opacity: 1, type: "vector" },
   { id: "facilities", label: "Regulated facilities", scope: "U.S. reported points", source: "EPA ECHO", url: "https://echogeo.epa.gov/arcgis/rest/services/ECHO/Facilities/MapServer", layer: 0, minzoom: 10, opacity: 0.85, type: "vector" },
@@ -204,6 +210,12 @@ export const LAND_LAYERS: AtlasLayer[] = LAND_OVERLAYS.map((item): AtlasLayer =>
     if (item.id === "land-status") {
       // BLM's cached surface management tiles (all zooms; private and unknown ownership left transparent).
       map.addSource(sourceId, { type: "raster", tiles: [`${item.url}/tile/{z}/{y}/{x}`], tileSize: 256, minzoom: item.minzoom, maxzoom: 16, attribution: `<a href="https://www.blm.gov/services/geospatial/GISData" target="_blank">${item.source}</a>` });
+      map.addLayer({ id: layerId, type: "raster", source: sourceId, minzoom: item.minzoom, paint: { "raster-opacity": item.opacity } });
+      return [layerId];
+    }
+    if ("type" in item && item.type === "tiles" && item.id !== "wildfire-wui") {
+      // Publisher-cached tiles drawn from the publisher's own service (NOAA surge and sea-level rise).
+      map.addSource(sourceId, { type: "raster", tiles: [`${item.url}/tile/{z}/{y}/{x}`], tileSize: 256, minzoom: item.minzoom, maxzoom: 16, attribution: `<a href="${item.url}" target="_blank">${item.source}</a>` });
       map.addLayer({ id: layerId, type: "raster", source: sourceId, minzoom: item.minzoom, paint: { "raster-opacity": item.opacity } });
       return [layerId];
     }

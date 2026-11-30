@@ -46,10 +46,13 @@ export function marketTone(realtor: RealtorCounty | null) {
 
 const plus = (value: number | null) => value == null ? "" : `${value >= 0 ? "+" : "−"}${Math.abs(value * 100).toFixed(1)}%`;
 /** One-line summary for the section status chip. */
+/** "Adams County"; Louisiana (state FIPS 22) county equivalents are parishes: "East Baton Rouge Parish". */
+export const marketAreaName = (market: Pick<ListingMarket, "name"> & { fips?: string }) => `${market.name} ${String(market.fips ?? "").startsWith("22") ? "Parish" : "County"}`;
+
 export function listingStatus(market: ListingMarket | null) {
   const r = market?.realtor;
   if (!market || !r) return "";
-  return [`${market.name} County`, r.active != null ? `${r.active.toLocaleString()} active listings` : "", r.dom != null ? `${r.dom} days on market` : ""].filter(Boolean).join(" · ");
+  return [marketAreaName(market), r.active != null ? `${r.active.toLocaleString()} active listings` : "", r.dom != null ? `${r.dom} days on market` : ""].filter(Boolean).join(" · ");
 }
 export const yoy = plus;
 
@@ -57,8 +60,8 @@ export const yoy = plus;
 // Outbound links. Plain links to public search pages: nothing is fetched, framed or copied from them.
 
 /** Searches for the parcel's own address (Zillow) and its ZIP (Realtor.com, Redfin), plus HUD-owned homes. */
-export function listingSearchLinks(address: string, city: string, zip: string): OfficialLink[] {
-  const place = [address, city, "CO", zip].map((part) => part.trim()).filter(Boolean).join(" ");
+export function listingSearchLinks(address: string, city: string, zip: string, stateCode = "CO"): OfficialLink[] {
+  const place = [address, city, stateCode, zip].map((part) => part.trim()).filter(Boolean).join(" ");
   const links: OfficialLink[] = [];
   if (address.trim()) links.push({ label: `Zillow: search this address`, url: `https://www.zillow.com/homes/${encodeURIComponent(place.replace(/\s+/g, "-"))}_rb/` });
   if (/^\d{5}$/.test(zip)) {
@@ -85,4 +88,5 @@ const DISTRESS_LINKS: Record<string, OfficialLink[]> = {
   ],
   weld: [{ label: "Weld County Treasurer: tax lien sale", url: "https://www.weld.gov/Government/Departments/Treasurer-Public-Trustee/Treasurer/Tax-Lien-Sale-Information" }],
 };
-export const distressLinks = (county: string) => DISTRESS_LINKS[county.trim().toLowerCase().replace(/\s+county$/, "")] ?? [];
+// Colorado county pages only: county names repeat across states (Jefferson, Lincoln and Washington are also Louisiana parishes).
+export const distressLinks = (county: string, state = "Colorado") => state === "Colorado" ? DISTRESS_LINKS[county.trim().toLowerCase().replace(/\s+county$/, "")] ?? [] : [];

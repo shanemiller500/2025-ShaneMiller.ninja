@@ -5,19 +5,20 @@ import { parcelDisciplineSummary } from "./parcel-analysis";
 import type { ParcelInspectionReport } from "./parcel-inspection";
 import { COMPOSITE_COUNTIES, COMPOSITE_COVERAGE } from "./colorado-coverage";
 import { restrictedPublishersFor } from "./source-rights-guard";
+import { LA_COVERAGE_LABELS, laSourceCleared, parishByName, parishCoverage } from "./louisiana-parishes";
 
 export type SectionId = "overview" | "ownership" | "sales" | "listings" | "comparables" | "market" | "engineering" | "feasibility";
 export type InspectionSection = { id: SectionId; title: string; summary: string; sources: SourceId[]; lazy: boolean };
 
 export const INSPECTION_SECTIONS: InspectionSection[] = [
-  { id: "overview", title: "Property overview", summary: "Parcel, address, land use, mapped area and what records exist here", sources: ["statewide-parcels", "co-addresses"], lazy: false },
-  { id: "ownership", title: "Ownership and legal", summary: "Owners, legal description, assessor accounts and values", sources: ["statewide-parcels", "boulder-assessor", "adams-values", "co-entities"], lazy: false },
+  { id: "overview", title: "Property overview", summary: "Parcel, address, land use, mapped area and what records exist here", sources: ["statewide-parcels", "la-parish-parcels", "co-addresses"], lazy: false },
+  { id: "ownership", title: "Ownership and legal", summary: "Owners, legal description, assessor accounts and values", sources: ["statewide-parcels", "la-parish-parcels", "boulder-assessor", "adams-values", "co-entities"], lazy: false },
   { id: "sales", title: "Sales history", summary: "Recorded sales and deeds with qualification, permits and tax estimate", sources: ["statewide-parcels", "boulder-assessor", "denver-sales", "adams-sales", "douglas-sales", "adams-values"], lazy: false },
   { id: "listings", title: "Listings and market availability", summary: "County listing inventory, days on market, price cuts, value and rent indexes; links to public listing, foreclosure and tax lien searches", sources: ["realtor-inventory", "zillow-research", "listing-links"], lazy: true },
   { id: "comparables", title: "Comparables and valuation", summary: "Qualified nearby sales and a backtested value range; recent recorded sales elsewhere in Colorado", sources: ["boulder-assessor", "denver-sales", "adams-sales", "douglas-sales", "statewide-parcels"], lazy: true },
   { id: "market", title: "Market intelligence", summary: "Census housing, FHFA prices, permits, rates and rents", sources: ["census-acs", "fhfa-hpi", "census-bps", "fred-pmms", "hud-fmr"], lazy: true },
-  { id: "engineering", title: "Land and engineering research", summary: "Mapped public records across 12 subject areas", sources: ["federal-gis", "ecmc-wells", "usa-structures", "usfs-whp", "dola-districts", "nces-schools"], lazy: false },
-  { id: "feasibility", title: "Development feasibility", summary: "Zoning, mapped constraints and scenario calculators", sources: ["zoning", "user-input", "local-permits", "blm-notices", "blm-sma"], lazy: true },
+  { id: "engineering", title: "Land and engineering research", summary: "Mapped public records across 12 subject areas", sources: ["federal-gis", "la-public-sources", "ecmc-wells", "usa-structures", "usfs-whp", "dola-districts", "nces-schools"], lazy: false },
+  { id: "feasibility", title: "Development feasibility", summary: "Zoning, mapped constraints and scenario calculators", sources: ["zoning", "user-input", "local-permits", "la-public-sources", "blm-notices", "blm-sma"], lazy: true },
 ];
 
 export const sectionNumber = (id: SectionId) => INSPECTION_SECTIONS.findIndex((section) => section.id === id) + 1;
@@ -27,12 +28,18 @@ export const sectionTitle = (id: SectionId) => `${sectionNumber(id)}. ${INSPECTI
 // Rights. A section is displayed or exported only when every source it draws on allows it. Data whose rights are
 // unresolved (Boulder) is withheld by the server, so it never reaches the client unless publication is approved.
 
-export type SourceId = "statewide-parcels" | "boulder-assessor" | "denver-sales" | "adams-sales" | "douglas-sales" | "adams-values" | "co-entities" | "ecmc-wells" | "listings" | "realtor-inventory" | "zillow-research" | "listing-links" | "local-permits" | "blm-notices" | "blm-sma" | "census-acs" | "fhfa-hpi" | "census-bps" | "fred-pmms" | "hud-fmr" | "federal-gis" | "zoning" | "user-input"
+export type SourceId = "statewide-parcels" | "la-parish-parcels" | "la-public-sources" | "boulder-assessor" | "denver-sales" | "adams-sales" | "douglas-sales" | "adams-values" | "co-entities" | "ecmc-wells" | "listings" | "realtor-inventory" | "zillow-research" | "listing-links" | "local-permits" | "blm-notices" | "blm-sma" | "census-acs" | "fhfa-hpi" | "census-bps" | "fred-pmms" | "hud-fmr" | "federal-gis" | "zoning" | "user-input"
   | "co-addresses" | "dola-districts" | "usfs-whp" | "csfs-cowra" | "nces-schools" | "usa-structures" | "elpaso-assessor" | "elpaso-gis" | "cos-gis";
 export type SourceRights = { label: string; basis: string; display: boolean; export: boolean; attribution?: string; reviewed: string };
 
 export const SOURCE_RIGHTS: Record<SourceId, SourceRights> = {
   "statewide-parcels": { label: "Statewide public parcel services (CO, UT, WA, FL, NC, WI)", basis: "Public records published by each state for public use", display: true, export: true, reviewed: "2026-11-01" },
+  // Louisiana (LOUISIANA_PHASE1.md): only parish layers whose publisher licenses reuse are served (East Baton Rouge,
+  // Public Domain; Tangipahoa, TanGIS terms). Pending parishes are refused by the server outside local preview.
+  "la-parish-parcels": { label: "Louisiana parish parcel services (rights-cleared parishes)", basis: "Each parish layer is served only after its publisher's licence is recorded in louisiana-parishes.ts; layers with unresolved rights are not served", display: true, export: true, attribution: "Tax parcels: East Baton Rouge Parish Assessor's Office, EBRGIS (Public Domain); Tangipahoa Parish (TanGIS) and the Tangipahoa Parish Assessor.", reviewed: "2026-11-29" },
+  // Louisiana Phase L2: cleared state, city and federal sources (louisiana-sources.ts). Pending ones (SONRIS, CPRA, LDWF,
+  // NSI, TanGIS assessments) are gated per finding group and never listed here, so no section is hidden for them.
+  "la-public-sources": { label: "Louisiana public sources: LDOTD, Baton Rouge and New Orleans open data, OpenFEMA, FEMA NRI, NOAA, USDOT BTS, EPA, USFWS, USGS", basis: "LDOTD states no use limitations; data.brla.gov Public Domain; data.nola.gov CC0; the federal sources are U.S. government works", display: true, export: true, attribution: "Louisiana DOTD; City-Parish of East Baton Rouge Open Data (Public Domain); City of New Orleans Open Data (CC0); FEMA OpenFEMA and National Risk Index; NOAA; USDOT BTS; U.S. EPA; USFWS; USGS.", reviewed: "2026-11-29" },
   "boulder-assessor": { label: "Boulder County Assessor files", basis: "Republication not yet confirmed by the county: served only where approved (LAND_BOULDER_DATA_APPROVED)", display: true, export: true, reviewed: "2026-11-01" },
   "denver-sales": { label: "City and County of Denver, Real Property Sales and Transfers", basis: "Denver Open Data Catalog, CC BY 3.0 (per the city's GIS page); queried live per parcel", display: true, export: true, attribution: "Contains information from the City and County of Denver Open Data Catalog, licensed under CC BY 3.0.", reviewed: "2026-11-02" },
   "adams-values": { label: "Adams County Assessor, Property Values", basis: "Adams County open data, CC BY 4.0 (stated on the dataset); queried live per parcel", display: true, export: true, attribution: "Contains Adams County Assessor data, licensed under CC BY 4.0.", reviewed: "2026-11-02" },
@@ -126,8 +133,43 @@ function coloradoCounty(county: string, statewide: StateCoverage): StateCoverage
   };
 }
 
+/**
+ * Louisiana has no statewide layer, so coverage is the parish layer's own field map (louisiana-parishes.ts). Owner is
+ * counted only where the publisher licenses it; building facts, taxes and districts come from later phases or other layers.
+ */
+function louisianaCoverage(parishName: string): CoverageRow[] {
+  const parish = parishByName(parishName);
+  const state = parish ? parishCoverage(parish.fips) : null;
+  const source = state?.source;
+  const rows: [CoverageFamily, CoverageLevel, string][] = [];
+  if (!parish || !source) {
+    rows.push(["countyDetail", "no", parish ? `${LA_COVERAGE_LABELS[state!.coverage]}: ${parish.note}` : "Parish not identified"]);
+  } else {
+    const m = source.map, by = source.source;
+    const yes = (field: unknown, label: string): [CoverageLevel, string] => field ? ["yes", `${label} (${by})`] : ["no", `Not in the ${source.parish} Parish layer`];
+    rows.push(
+      ["address", ...yes(m.address?.length, "Site address")],
+      ["owner", ...(laSourceCleared(source) ? yes(m.owner?.length, "Owner of record") : ["no", "Not shown: the publisher has not cleared reuse"] as [CoverageLevel, string])],
+      ["value", ...(m.market || m.assessed ? yes(true, m.market ? "Fair market, assessed, land and improvement value" : "Assessed value") : ["no", `No value in the ${source.parish} Parish layer`] as [CoverageLevel, string])],
+      ["salePrice", ...(m.salePrice ? ["partial", `Last recorded price with the parish's qualified flag (${by})`] : m.saleYear ? ["partial", `Sale year only, no price (${by})`] : ["no", "Not published in this parish layer (Louisiana parishes do not publish sale prices uniformly)"]) as [CoverageLevel, string]],
+      ["buildings", "partial", "Footprints only (FEMA USA Structures); assessor building facts are not in this parish layer"],
+      ["tax", ...(m.taxesOwed ? ["partial", `Current taxes owed as published (${by})`] : ["no", "Not published in this parish layer; the parish tax collector (usually the sheriff) has the bill"]) as [CoverageLevel, string]],
+      ["legal", ...(m.legal ? ["yes", `Legal description (${by})`] : m.subdivision || m.lotNo ? ["partial", "Subdivision, lot and block only"] : ["no", "Not in this parish layer"]) as [CoverageLevel, string]],
+      ["zoning", ...(m.zoning?.length ? ["yes", `Zoning on the parcel record (${by})`] : ["no", "No reviewed zoning source connected for this parish yet"]) as [CoverageLevel, string]],
+      ["districts", ...(m.extra?.some(([label]) => /district/i.test(label)) ? ["yes", `Service and taxing districts on the parcel record (${by})`] : ["no", "No statewide district registry in Louisiana"]) as [CoverageLevel, string]],
+    );
+  }
+  rows.push(
+    ["comparables", "no", "Not connected for Louisiana"],
+    ["market", "yes", "Census, FHFA, permits and rates nationwide"],
+    ["wildfire", "yes", "USFS national hazard class per parcel (conterminous U.S.)"],
+  );
+  return rows.map(([family, level, note]) => ({ family, label: COVERAGE_FAMILIES[family], level, note }));
+}
+
 /** Coverage for a parcel's jurisdiction. `countyStatus` is the county snapshot status (Boulder or El Paso) for Colorado parcels. */
 export function coverageProfile(state: string, county: string, countyStatus?: string): CoverageRow[] {
+  if (state === "Louisiana") return louisianaCoverage(county);
   const base = STATE_COVERAGE[state];
   if (!base) return [];
   const statewide = state === "Colorado" ? coloradoCounty(county, base) : base;

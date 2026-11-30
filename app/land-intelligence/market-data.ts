@@ -27,12 +27,14 @@ export type MarketContext = {
 };
 export type HmdaStats = { n: number; median?: number; p25?: number; p75?: number; medianLoan?: number };
 export type HmdaContext = { year: number; priorYear: number; filter: string; tract: HmdaStats | null; tractPrior: HmdaStats | null; county: HmdaStats | null; countyPrior: HmdaStats | null; state: HmdaStats | null; statePrior: HmdaStats | null; minSales: number };
-type HmdaBundle = { builtAt: string; years: number[]; minSales: number; filter: string; source: string; byYear: Record<string, { state: HmdaStats; counties: Record<string, HmdaStats>; tracts: Record<string, HmdaStats> }> };
+type HmdaBundle = { builtAt: string; state?: string; years: number[]; minSales: number; filter: string; source: string; byYear: Record<string, { state: HmdaStats; counties: Record<string, HmdaStats>; tracts: Record<string, HmdaStats> }> };
 
 /** Colorado HMDA purchase prices (npm run land:market:hmda), or null when not imported. */
-export const loadHmdaBundle = () => gz<HmdaBundle>("co-hmda.json.gz").catch(() => null);
+export const loadHmdaBundle = (stateFips = "08") => MARKET_FILE_STATES[stateFips] ? gz<HmdaBundle>(`${MARKET_FILE_STATES[stateFips]}-hmda.json.gz`).catch(() => null) : Promise.resolve(null);
+/** States with imported listing and HMDA bundles, by state FIPS → file prefix (npm run land:market:* and land:la:*). */
+export const MARKET_FILE_STATES: Record<string, string> = { "08": "co", "22": "la" };
 export function hmdaFor(bundle: HmdaBundle | null, tract: string, county: string): HmdaContext | null {
-  if (!bundle || !county.startsWith("08")) return null;
+  if (!bundle || !county.startsWith(bundle.state ?? "08")) return null;
   const [year, priorYear] = bundle.years, now = bundle.byYear[year], before = bundle.byYear[priorYear];
   return {
     year, priorYear, filter: bundle.filter, minSales: bundle.minSales,
@@ -53,8 +55,8 @@ async function gz<T>(name: string): Promise<T> {
 }
 
 /** Colorado county listing statistics (npm run land:market:listings), or null when the file has not been imported. */
-export const loadListingBundle = () => gz<ListingBundle>("co-listings.json.gz").catch(() => null);
-export async function listingMarketAt(countyFips: string) { return /^08\d{3}$/.test(countyFips) ? listingMarketFor(await loadListingBundle(), countyFips) : null; }
+export const loadListingBundle = (stateFips = "08") => MARKET_FILE_STATES[stateFips] ? gz<ListingBundle>(`${MARKET_FILE_STATES[stateFips]}-listings.json.gz`).catch(() => null) : Promise.resolve(null);
+export async function listingMarketAt(countyFips: string) { const state = countyFips.slice(0, 2); return /^\d{5}$/.test(countyFips) && MARKET_FILE_STATES[state] ? listingMarketFor(await loadListingBundle(state), countyFips) : null; }
 
 /** Imported per-state bundle (counties and tracts), or null when the state has no market file (e.g. territories without ACS). */
 export const loadStateBundle = (fips: string) => /^\d{2}$/.test(fips) ? gz<Bundle>(`state-${fips}.json.gz`).catch(() => null) : Promise.resolve(null);
@@ -155,7 +157,7 @@ export async function marketContext(lng: number, lat: number): Promise<MarketCon
   const tract = geography.tract ? bundle?.tracts[geography.tract.fips] : undefined;
   const metro = geography.metro ? national.metros[geography.metro.division?.code ?? ""] ?? national.metros[geography.metro.cbsa] : undefined;
   const countyAcs = acsProfile(county?.acs);
-  const [rateData, fmr, listings, hmdaBundle] = await Promise.all([rates(), geography.county ? hudFmr(geography.county.fips, geography.zcta, [lng, lat]) : Promise.resolve({ status: "unavailable" as const, reason: "No county at this point." }), geography.county ? listingMarketAt(geography.county.fips) : Promise.resolve(null), geography.county?.fips.startsWith("08") ? loadHmdaBundle() : Promise.resolve(null)]);
+  const [rateData, fmr, listings, hmdaBundle] = await Promise.all([rates(), geography.county ? hudFmr(geography.county.fips, geography.zcta, [lng, lat]) : Promise.resolve({ status: "unavailable" as const, reason: "No county at this point." }), geography.county ? listingMarketAt(geography.county.fips) : Promise.resolve(null), geography.county && MARKET_FILE_STATES[geography.state.fips] ? loadHmdaBundle(geography.state.fips) : Promise.resolve(null)]);
   const hmda = geography.county ? hmdaFor(hmdaBundle, geography.tract?.fips ?? "", geography.county.fips) : null;
   const vintage = (id: string) => manifest.sources.find((source) => source.id === id)?.vintage ?? "";
   return {

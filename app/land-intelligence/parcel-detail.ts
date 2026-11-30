@@ -1,4 +1,6 @@
-import { PARCEL_SOURCES, normalizeParcel, type ParcelRecord, type ParcelSource } from "./parcel-sources";
+import { normalizeParcel, objectIdField, parcelSourceById, type ParcelRecord, type ParcelSource, type StatewideParcelSource } from "./parcel-sources";
+import { isLaSource, laDetailFields, laSourceCleared, normalizeLaDetail } from "./louisiana-parishes";
+import type { LaPropertyHistory } from "./louisiana-property";
 import type { BoulderLookup } from "./boulder-property";
 import type { AddressPoints, CountyLive } from "./colorado-live";
 import type { CountySalesLive } from "./county-sales";
@@ -65,10 +67,19 @@ export type ParcelDetail = {
   schoolDistrict?: string;
   /** The recorded document the statewide record cites (North Carolina deed book/page). */
   sourceDocument?: { reference: string; date: string };
+  /** Louisiana parish layer: which parish publisher answered, its rights state and its further published facts. */
+  louisiana?: {
+    parish: string; fips: string; source: string; sourceUrl: string; idLabel: string; assessmentNumber: string;
+    rights: "cleared" | "preview"; rightsBasis: string; attribution: string; evidenceUrl: string; caution?: string;
+    taxesOwed: number | null; extra: { label: string; value: string }[];
+    /** Value history and recorded transfers from parish rolls (EBR tax roll; Tangipahoa assessment in preview). */
+    history?: LaPropertyHistory[];
+  };
 };
 
 // Keep the map response small. Fetch these public attributes only for a clicked parcel.
-export const PARCEL_DETAIL_FIELDS: Record<ParcelSource["id"], string> = {
+// Louisiana parish layers list theirs in louisiana-parishes.ts (laDetailFields).
+export const PARCEL_DETAIL_FIELDS: Record<StatewideParcelSource["id"], string> = {
   co: "OBJECTID,parcel_id,countyName,situsAdd,sitAddCty,landAcres,zoningCode,zoningDesc,landUseDsc,dateReceived,URL,owner,owner2,account,subName,block,lot,saleDate,salePrice,apprValTot,asedValTot,legalDesc,landSqft",
   ut: "OBJECTID,PARCEL_ID,PARCEL_ADD,PARCEL_CITY,OWN_TYPE,ParcelsCur,County,CoParcel_URL,RECORDER",
   wa: "OBJECTID,PARCEL_ID_NR,ORIG_PARCEL_ID,SITUS_ADDRESS,SITUS_CITY_NM,COUNTY_NM,FIPS_NR,LANDUSE_CD,VALUE_LAND,VALUE_BLDG,DATA_LINK",
@@ -120,16 +131,25 @@ export function floridaInspection(raw: unknown) {
 // NC OneMap fills saledate with 2001-01-01 (978325200000) when the county sent no date; the text field is then blank.
 const NC_PLACEHOLDER_SALE = 978325200000;
 
-export const PARCEL_KEY = /^(co|ut|wa|fl|nc|wi):([1-9]\d{0,11})$/;
+// Louisiana parish keys carry the parish FIPS ("la-22033:107335"). Object IDs reach 9 digits (Orleans).
+export const PARCEL_KEY = /^(co|ut|wa|fl|nc|wi|la-22\d{3}):([1-9]\d{0,11})$/;
+
+/**
+ * The record lookup for one object ID. Parish servers differ: EBR returns nothing for objectIds without geometry and
+ * St. Bernard rejects objectIds outright, while `<oid field>=<id>` works on all of them (the ID is digits only, checked by PARCEL_KEY).
+ */
+const recordLookup = (source: ParcelSource, objectId: string): Record<string, string> =>
+  isLaSource(source) ? { where: `${source.oid}=${objectId}` } : { objectIds: objectId };
 
 /** Fetch the exact selected feature in full resolution. Map viewport polygons are simplified and never authorize an inspection. */
 export async function queryParcelGeometry(key: string, signal?: AbortSignal): Promise<ParcelGeometry | null> {
   const match = key.match(PARCEL_KEY);
-  const source = match && PARCEL_SOURCES.find((item) => item.id === match[1]);
+  // Only active sources answer: a Louisiana parish whose rights are pending resolves to nothing outside local preview.
+  const source = match && parcelSourceById(match[1]);
   if (!match || !source) return null;
-  const objectIdField = source.id === "nc" ? "objectid" : "OBJECTID";
+  const oidField = objectIdField(source);
   const params = new URLSearchParams({
-    objectIds: match[2], outFields: objectIdField, returnGeometry: "true", outSR: "4326", f: "geojson",
+    ...recordLookup(source, match[2]), outFields: oidField, returnGeometry: "true", outSR: "4326", f: "geojson",
   });
   const response = await fetch(`${source.url}/query`, {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -140,7 +160,7 @@ export async function queryParcelGeometry(key: string, signal?: AbortSignal): Pr
   if (raw.length > 2_000_000) throw new Error("Parcel geometry response exceeded limit");
   const json = JSON.parse(raw);
   if (json.error || json.type !== "FeatureCollection" || !Array.isArray(json.features)) throw new Error("Invalid parcel geometry response");
-  const feature = json.features.find((item: GeoJSON.Feature) => String(item.properties?.[objectIdField] ?? item.id ?? "") === match[2]);
+  const feature = json.features.find((item: GeoJSON.Feature) => String(item.properties?.[oidField] ?? item.id ?? "") === match[2]);
   if (!feature) return null;
   if (!validParcelGeometry(feature.geometry)) throw new Error("Parcel source returned invalid geometry");
   return feature.geometry;
@@ -149,20 +169,27 @@ export async function queryParcelGeometry(key: string, signal?: AbortSignal): Pr
 /** One clicked parcel's public record by `<source>:<objectid>` key. Null when the key is invalid or the record is gone; throws when the source fails. */
 export async function queryParcelDetail(key: string): Promise<ParcelDetail | null> {
   const match = key.match(PARCEL_KEY);
-  const source = match && PARCEL_SOURCES.find((item) => item.id === match[1]);
+  const source = match && parcelSourceById(match[1]);
   if (!match || !source) return null;
-  const params = new URLSearchParams({ objectIds: match[2], outFields: PARCEL_DETAIL_FIELDS[source.id], returnGeometry: "false", f: "json" });
-  const response = await fetch(`${source.url}/query`, {
-    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: params, signal: AbortSignal.timeout(15000), cache: "no-store",
-  });
-  if (!response.ok) throw new Error(`Source returned HTTP ${response.status}`);
-  const raw = await response.text();
-  if (raw.length > 200_000) throw new Error("Parcel detail response exceeded limit");
-  const json = JSON.parse(raw);
-  if (json.error) throw new Error(json.error.message || "Source rejected parcel detail request");
-  const attributes = json.features?.[0]?.attributes;
-  return attributes && typeof attributes === "object" ? normalizeParcelDetail(source, attributes) : null;
+  const read = async (fields: string) => {
+    const params = new URLSearchParams({ ...recordLookup(source, match[2]), outFields: fields, returnGeometry: "false", f: "json" });
+    const response = await fetch(`${source.url}/query`, {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: params, signal: AbortSignal.timeout(15000), cache: "no-store",
+    });
+    if (!response.ok) throw new Error(`Source returned HTTP ${response.status}`);
+    const raw = await response.text();
+    if (raw.length > 200_000) throw new Error("Parcel detail response exceeded limit");
+    const json = JSON.parse(raw);
+    if (json.error) throw new Error(json.error.message || "Source rejected parcel detail request");
+    const attributes = json.features?.[0]?.attributes;
+    return attributes && typeof attributes === "object" ? attributes as Record<string, unknown> : null;
+  };
+  if (!isLaSource(source)) { const attributes = await read(PARCEL_DETAIL_FIELDS[source.id]); return attributes ? normalizeParcelDetail(source, attributes) : null; }
+  // Some parish servers silently return no rows when one requested field misbehaves (EBR's SALE_YEAR did): retry once
+  // with the light map fields, so a schema change shows fewer facts instead of losing the record.
+  const attributes = await read(laDetailFields(source)) ?? await read(source.fields);
+  return attributes ? normalizeParcelDetail(source, attributes) : null;
 }
 
 export function normalizeParcelDetail(source: ParcelSource, a: Record<string, unknown>): ParcelDetail {
@@ -173,6 +200,33 @@ export function normalizeParcelDetail(source: ParcelSource, a: Record<string, un
     legalDescription: "", yearBuilt: null, livingAreaSqft: null, buildingCount: null, deedAcres: null,
     valueLabels: { total: "Assessed total", land: "Assessed land", improvements: "Assessed improvements", taxable: "Taxable value", market: "Est. fair market" },
   };
+  if (isLaSource(source)) {
+    const la = normalizeLaDetail(source, a);
+    detail.owners = la.owners;
+    detail.estimatedMarketValue = la.estimatedMarketValue;
+    detail.assessedTotal = la.assessedTotal;
+    detail.assessedLand = la.assessedLand;
+    detail.assessedImprovements = la.assessedImprovements;
+    detail.taxableValue = la.taxableValue;
+    detail.homesteadValue = la.homesteadValue;
+    detail.legalDescription = la.legalDescription;
+    detail.subdivision = la.subdivision || undefined;
+    detail.lot = la.lot || undefined;
+    detail.block = la.block || undefined;
+    detail.accountNumber = la.assessmentNumber || undefined;
+    detail.yearBuilt = la.yearBuilt;
+    detail.livingAreaSqft = la.livingAreaSqft;
+    if (la.sale) detail.sales = sale(la.sale.date, la.sale.price, la.sale.reference, la.sale.qualified == null ? {} : { comparable: la.sale.qualified, statusLabel: la.sale.qualified ? "Marked qualified by the parish" : "Not marked qualified by the parish" });
+    detail.valueLabels = { total: "Assessed value (as published)", land: "Land value (as published)", improvements: "Improvement value (as published)", taxable: "Taxable value (as published)", market: "Assessor fair market value" };
+    // Louisiana assesses property at a share of fair market value set by class; figures are shown exactly as the parish publishes them.
+    detail.valueNote = "Values are the parish publisher's figures, shown as published. In Louisiana the assessed value is a set percentage of fair market value by property class, and the homestead exemption reduces the taxable amount; the parish assessor and tax collector have the bill.";
+    detail.louisiana = {
+      parish: source.parish, fips: source.fips, source: source.source, sourceUrl: source.url, idLabel: la.idLabel, assessmentNumber: la.assessmentNumber,
+      rights: laSourceCleared(source) ? "cleared" : "preview", rightsBasis: source.rights.basis, attribution: source.rights.attribution, evidenceUrl: source.rights.evidenceUrl,
+      ...(source.caution ? { caution: source.caution } : {}), taxesOwed: la.taxesOwed, extra: la.extra,
+    };
+    return detail;
+  }
   if (source.id === "co") {
     detail.accountNumber = str(a.account);
     detail.subdivision = str(a.subName);

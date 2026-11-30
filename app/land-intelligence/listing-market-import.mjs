@@ -127,10 +127,15 @@ export async function buildListingMarket({ state = STATE_FIPS, history = true } 
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const out = join(process.cwd(), 'data', 'land-intelligence', 'market');
-  const bundle = await buildListingMarket();
+  // --state=LA builds Louisiana parishes (la-listings.json.gz); the default stays Colorado (co-listings.json.gz).
+  const code = (process.argv.find((arg) => arg.startsWith('--state='))?.slice(8) ?? 'CO').toUpperCase();
+  const fips = { CO: '08', LA: '22' }[code];
+  if (!fips) throw new Error(`Unsupported --state=${code}`);
+  const bundle = await buildListingMarket({ state: fips });
   await mkdir(out, { recursive: true });
   const gz = gzipSync(JSON.stringify(bundle));
-  await writeFile(join(out, 'co-listings.json.gz'), gz);
+  const file = `${code.toLowerCase()}-listings.json.gz`;
+  await writeFile(join(out, file), gz);
   const active = Object.values(bundle.counties).reduce((sum, item) => sum + (item.realtor?.active ?? 0), 0);
-  console.log(`co-listings.json.gz: ${Object.keys(bundle.counties).length} counties · Realtor.com ${bundle.sources.realtor.month} (${bundle.sources.realtor.counties} counties, ${active.toLocaleString()} active) · ZHVI ${bundle.sources.zhvi.month} (${bundle.sources.zhvi.counties}) · ZORI ${bundle.sources.zori.month} (${bundle.sources.zori.counties}) · ${(gz.length / 1024).toFixed(0)} KB`);
+  console.log(`${file}: ${Object.keys(bundle.counties).length} counties · Realtor.com ${bundle.sources.realtor.month} (${bundle.sources.realtor.counties} counties, ${active.toLocaleString()} active) · ZHVI ${bundle.sources.zhvi.month} (${bundle.sources.zhvi.counties}) · ZORI ${bundle.sources.zori.month} (${bundle.sources.zori.counties}) · ${(gz.length / 1024).toFixed(0)} KB`);
 }

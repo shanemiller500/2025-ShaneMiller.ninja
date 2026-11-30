@@ -1,0 +1,141 @@
+{
+ "base": "http://localhost:3007",
+ "checkedAt": "2026-11-30T19:26:09.641Z",
+ "results": {
+  "desktop: site report opens on click (Lafayette)": true,
+  "desktop: site report locates parish via Census": true,
+  "desktop: site report never shows parcel attributes": true,
+  "desktop: coverage card": true,
+  "desktop: radius change to 500 m": true,
+  "desktop: site distress section explains portals": true,
+  "desktop: rapid taps: report matches the last location": {
+   "ok": true,
+   "extra": "Location 30.22700, -92.02200"
+  },
+  "desktop: study area drawn at the last location": {
+   "ok": true,
+   "extra": "[-92.02199935913086,30.227000142207714]"
+  },
+  "desktop: distress markers load in view": {
+   "ok": true,
+   "extra": "473 records in view"
+  },
+  "desktop: markers cluster when dense": true,
+  "desktop: marker opens its record in the right panel": {
+   "ok": true,
+   "extra": "adjudicated (current)"
+  },
+  "desktop: record shows authority, last verified and limitations": true,
+  "desktop: parcel report opens (EBR)": {
+   "ok": true,
+   "extra": "[684,520]"
+  },
+  "desktop: parcel report labelled as parcel": true,
+  "desktop: parcel distress records section": {
+   "ok": true,
+   "extra": "Distressed-property records (0)"
+  },
+  "desktop: parcel coverage card": true,
+  "desktop: map pans while a parcel is selected": true,
+  "desktop: zoom-out past 13 clears the parcel": true,
+  "desktop: coordinate search opens a report": {
+   "ok": true,
+   "extra": "site report"
+  },
+  "desktop: Deselect closes the report": true,
+  "desktop: no horizontal scroll": true,
+  "desktop: dev overlay": ":host { all: initial; /* the direction property is not reset by 'all' */ direction: ltr; } /*! * Bootstrap Reboot v4.4.1 (https://getbootstrap.com/) * Copyright 2011-2019 The Bootstrap Authors * Copyr",
+  "tablet: site report opens on click (Lafayette)": true,
+  "tablet: site report locates parish via Census": true,
+  "tablet: site report never shows parcel attributes": true,
+  "tablet: coverage card": true,
+  "tablet: radius change to 500 m": true,
+  "tablet: site distress section explains portals": true,
+  "tablet: rapid taps: report matches the last location": {
+   "ok": true,
+   "extra": "Location 30.22700, -92.02200"
+  },
+  "tablet: study area drawn at the last location": {
+   "ok": true,
+   "extra": "[-92.02199935913086,30.227000142207714]"
+  },
+  "tablet: distress markers load in view": {
+   "ok": true,
+   "extra": "422 records in view"
+  },
+  "tablet: markers cluster when dense": true,
+  "tablet: marker opens its record in the right panel": {
+   "ok": true,
+   "extra": "adjudicated (current)"
+  },
+  "tablet: record shows authority, last verified and limitations": true,
+  "tablet: parcel report opens (EBR)": {
+   "ok": true,
+   "extra": "[339,760]"
+  },
+  "tablet: parcel report labelled as parcel": true,
+  "tablet: parcel distress records section": {
+   "ok": true,
+   "extra": "Distressed-property records (0)"
+  },
+  "tablet: parcel coverage card": true,
+  "tablet: map pans while a parcel is selected": true,
+  "tablet: zoom-out past 13 clears the parcel": true,
+  "tablet: coordinate search opens a report": {
+   "ok": true,
+   "extra": "site report"
+  },
+  "tablet: Deselect closes the report": true,
+  "tablet: no horizontal scroll": true,
+  "tablet: dev overlay": ":host { all: initial; /* the direction property is not reset by 'all' */ direction: ltr; } /*! * Bootstrap Reboot v4.4.1 (https://getbootstrap.com/) * Copyright 2011-2019 The Bootstrap Authors * Copyr",
+  "mobile: site report opens on click (Lafayette)": true,
+  "mobile: site report locates parish via Census": true,
+  "mobile: site report never shows parcel attributes": true,
+  "mobile: coverage card": true,
+  "mobile: radius change to 500 m": true,
+  "mobile: site distress section explains portals": true,
+  "mobile: rapid taps: report matches the last location": {
+   "ok": true,
+   "extra": "Location 30.22700, -92.02200"
+  },
+  "mobile: study area drawn at the last location": {
+   "ok": true,
+   "extra": "[-92.02199935913086,30.227000142207714]"
+  },
+  "mobile: distress markers load in view": {
+   "ok": true,
+   "extra": "227 records in view"
+  },
+  "mobile: markers cluster when dense": true,
+  "mobile: marker opens its record in the right panel": {
+   "ok": true,
+   "extra": "adjudicated (current)"
+  },
+  "mobile: record shows authority, last verified and limitations": true,
+  "mobile: parcel report opens (EBR)": {
+   "ok": true,
+   "extra": "[179,450]"
+  },
+  "mobile: parcel report labelled as parcel": true,
+  "mobile: parcel distress records section": {
+   "ok": true,
+   "extra": "Distressed-property records (0)"
+  },
+  "mobile: parcel coverage card": true,
+  "mobile: map pans while a parcel is selected": true,
+  "mobile: zoom-out past 13 clears the parcel": true,
+  "mobile: coordinate search opens a report": {
+   "ok": true,
+   "extra": "site report"
+  },
+  "mobile: Deselect closes the report": true,
+  "mobile: no horizontal scroll": true,
+  "mobile: dev overlay": ":host { all: initial; /* the direction property is not reset by 'all' */ direction: ltr; } /*! * Bootstrap Reboot v4.4.1 (https://getbootstrap.com/) * Copyright 2011-2019 The Bootstrap Authors * Copyr"
+ },
+ "exceptions": [],
+ "consoleErrors": [
+  "Mixpanel token is missing.",
+  "Mixpanel token is missing.",
+  "Mixpanel token is missing."
+ ]
+}

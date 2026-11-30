@@ -1,4 +1,6 @@
-export type ParcelCategory = "residential" | "commercial" | "agricultural" | "industrial" | "public" | "vacant" | "other";
+import { isLaSource, LA_PARCEL_SOURCES, laSourceActive, normalizeLaParcel, type LaParcelSource } from "./louisiana-parishes";
+
+export type ParcelCategory ="residential" | "commercial" | "agricultural" | "industrial" | "public" | "vacant" | "other";
 export type ParcelRecord = {
   id: string; state: string; county: string; address: string; acres: number | null;
   zoning: string; landUse: string; ownerType: string; landValue: number | null;
@@ -29,10 +31,29 @@ export const PARCEL_SOURCES = [
   { id: "wi", state: "Wisconsin", bounds: [-92.9, 42.4, -86.2, 47.2], url: "https://services3.arcgis.com/n6uYoouQZW75n5WI/arcgis/rest/services/Wisconsin_Statewide_Parcels_DB/FeatureServer/0", source: "Wisconsin Statewide Parcels V12", fields: "OBJECTID,PARCELID,TAXPARCELID,CONAME,SITEADRESS,GISACRES,PROPCLASS,LNDVALUE,PARCELDATE,TAXROLLYEAR,CNTASSDVALUE" },
 ] as const;
 
-export type ParcelSource = typeof PARCEL_SOURCES[number];
+export type StatewideParcelSource = typeof PARCEL_SOURCES[number];
+/** A statewide layer, or a reviewed Louisiana parish layer (louisiana-parishes.ts; Louisiana has no statewide layer). */
+export type ParcelSource = StatewideParcelSource | LaParcelSource;
 export type Bounds = [number, number, number, number];
-export function sourcesForBounds([west, south, east, north]: Bounds) {
-  return PARCEL_SOURCES.filter(({ bounds }) => west <= bounds[2] && east >= bounds[0] && south <= bounds[3] && north >= bounds[1]);
+
+/** Every parcel layer that may be queried here: statewide layers, plus Louisiana parish layers whose rights are cleared (or previewed locally). */
+export function activeParcelSources(): ParcelSource[] {
+  return [...PARCEL_SOURCES, ...LA_PARCEL_SOURCES.filter((source) => laSourceActive(source))];
+}
+export function sourcesForBounds([west, south, east, north]: Bounds): ParcelSource[] {
+  return activeParcelSources().filter(({ bounds }) => west <= bounds[2] && east >= bounds[0] && south <= bounds[3] && north >= bounds[1]);
+}
+/** The active source for a parcel key prefix ("co", "la-22033"); undefined when unknown or not active. */
+export function parcelSourceById(id: string): ParcelSource | undefined {
+  return activeParcelSources().find((source) => source.id === id);
+}
+/** Any registered source by id, active or not (client: restores source names on map features). */
+export function registeredParcelSource(id: string): ParcelSource | undefined {
+  return PARCEL_SOURCES.find((source) => source.id === id) ?? LA_PARCEL_SOURCES.find((source) => source.id === id);
+}
+/** The layer's object ID field. Statewide layers use OBJECTID (objectid in NC); parish layers vary (ID, FID, OBJECTID_12). */
+export function objectIdField(source: ParcelSource) {
+  return isLaSource(source) ? source.oid : source.id === "nc" ? "objectid" : "OBJECTID";
 }
 
 const value = (raw: unknown) => raw == null || String(raw).toLowerCase() === "null" ? "" : String(raw).trim();
@@ -95,6 +116,12 @@ export function floridaUse(code: string) {
 }
 
 export function normalizeParcel(source: ParcelSource, a: Record<string, unknown>): ParcelRecord {
+  if (isLaSource(source)) {
+    const { categoryHint, status, totalValue: total, valueBasis, ...record } = normalizeLaParcel(source, a);
+    const category = status === "AJ" ? "other" : categoryHint ?? parcelCategory(record.landUse, "", record.zoning);
+    const parcelNumber = record.id.trim().toUpperCase().replace(/\s+/g, "");
+    return { ...record, state: source.state, source: source.source, sourceUrl: source.url, category, propertyId: parcelNumber ? `la:${source.fips}:${parcelNumber}` : "", totalValue: total, valueBasis };
+  }
   let record: Omit<ParcelRecord, "state" | "source" | "sourceUrl" | "category" | "propertyId">;
   if (source.id === "co") record = { id: value(a.parcel_id), county: value(a.countyName), address: siteAddress(value(a.situsAdd), value(a.sitAddCty)), acres: numeric(a.landAcres), zoning: value(a.zoningDesc) || value(a.zoningCode), landUse: value(a.landUseDsc), ownerType: "", landValue: null, received: value(a.dateReceived), recordUrl: safeUrl(a.URL) };
   else if (source.id === "ut") record = { id: value(a.PARCEL_ID), county: value(a.County), address: siteAddress(value(a.PARCEL_ADD), value(a.PARCEL_CITY)), acres: null, zoning: "", landUse: "", ownerType: value(a.OWN_TYPE), landValue: null, received: date(a.ParcelsCur), recordUrl: safeUrl(a.CoParcel_URL) };
@@ -106,7 +133,7 @@ export function normalizeParcel(source: ParcelSource, a: Record<string, unknown>
 }
 
 // The total each statewide layer publishes, named by what it is. Utah publishes none.
-function totalValue(source: ParcelSource, a: Record<string, unknown>): { totalValue: number | null; valueBasis: string } {
+function totalValue(source: StatewideParcelSource, a: Record<string, unknown>): { totalValue: number | null; valueBasis: string } {
   const positive = (raw: unknown) => { const n = numeric(String(raw ?? "").replace(/[$,]/g, "")); return n != null && n > 0 ? n : null; };
   if (source.id === "co") return { totalValue: positive(a.apprValTot), valueBasis: "County actual value" };
   if (source.id === "fl") return { totalValue: positive(a.JV), valueBasis: "Just value" };
@@ -118,7 +145,7 @@ function totalValue(source: ParcelSource, a: Record<string, unknown>): { totalVa
 }
 
 // The source's own county code where it has one, so a renamed or reformatted county label cannot change the identifier.
-function countyKey(source: ParcelSource, a: Record<string, unknown>) {
+function countyKey(source: StatewideParcelSource, a: Record<string, unknown>) {
   if (source.id === "co") return value(a.countyName);
   if (source.id === "ut") return value(a.County);
   if (source.id === "wa") return value(a.FIPS_NR) || value(a.COUNTY_NM);

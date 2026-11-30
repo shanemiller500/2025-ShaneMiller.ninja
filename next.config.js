@@ -39,7 +39,7 @@ const nextConfig = {
     '/api/land-intelligence/market-map': ['./data/land-intelligence/market/*'],
     '/api/land-intelligence/report': ['./data/land-intelligence/market/*'],
     // ECMC well locations (public state records, ecmc-import.mjs).
-    '/api/land-intelligence/parcel-inspection': ['./data/land-intelligence/ecmc/wells.json.gz'],
+    '/api/land-intelligence/parcel-inspection': ['./data/land-intelligence/ecmc/wells.json.gz', './data/land-intelligence/la/*.json.gz'],
     '/api/land-intelligence/well': ['./data/land-intelligence/ecmc/wells.json.gz'],
     // Open county comparables indexes (CC BY: Adams, Douglas, Denver; county-comps-import.mjs) are always packaged.
     '/api/land-intelligence/comparables': [

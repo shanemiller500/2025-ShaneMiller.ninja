@@ -25,9 +25,11 @@ export function parcelHeadline(detail: ParcelDetail | null): ParcelHeadline {
   const preferStateOwner = accounts.length > 1 && !!detail?.owners.length;
   const displayOwners = preferStateOwner ? detail!.owners : owners.length ? owners : detail?.owners ?? [];
   const value = accounts.length === 1 ? accounts[0].values?.actualTotal ?? null : detail?.estimatedMarketValue ?? detail?.assessedTotal ?? null;
+  // A Louisiana parish layer in local preview may publish owners, but its reuse rights are pending, so none is requested.
+  const withheld = !displayOwners.length && detail?.louisiana?.rights === "preview";
   return {
-    owner: displayOwners.length ? displayOwners.slice(0, 2).join(" · ") : "Not reported by this source",
-    ownerNote: displayOwners.length > 2 ? `${displayOwners.length} names reported; see ownership records` : preferStateOwner ? "Statewide parcel owner; verify current title" : accounts.length > 1 ? `From ${accounts.length} linked assessor accounts; verify current title` : "Reported owner; verify current title",
+    owner: displayOwners.length ? displayOwners.slice(0, 2).join(" · ") : withheld ? "Withheld: rights pending" : "Not reported by this source",
+    ownerNote: withheld ? "The parish layer's reuse rights are not cleared, so owner names are not requested" : displayOwners.length > 2 ?`${displayOwners.length} names reported; see ownership records` : preferStateOwner ? "Statewide parcel owner; verify current title" : accounts.length > 1 ? `From ${accounts.length} linked assessor accounts; verify current title` : "Reported owner; verify current title",
     price: selectedCountySale?.price ?? statewideSale?.price ?? null,
     priceDate: selectedCountySale?.date ?? statewideSale?.date ?? "",
     priceLabel: selectedCountySale ? "Recorded deed price" : "Last reported sale price",

@@ -6,7 +6,7 @@ import { ENTITY_LABELS, boulderSaleClass, propertyHistory } from "./property-his
 import type { CompResult } from "./comps";
 import type { MarketContext } from "./market-data";
 import { INSPECTION_SECTIONS, SOURCE_RIGHTS, constraintRollup, coverageProfile, sectionAllowed, sectionTitle, type SectionId } from "./inspection-sections";
-import { distressLinks, listingSearchLinks, yoy } from "./listing-market";
+import { distressLinks, listingSearchLinks, marketAreaName, yoy } from "./listing-market";
 import { ownershipCost, rentalAnalysis, residualLandValue, type Scenario } from "./investment";
 
 type ParcelHeading = { name: string; id: string; locality: string; sourceUrl: string };
@@ -94,6 +94,18 @@ function ownershipHtml(detail: ParcelDetail | null) {
     [detail.valueLabels?.taxable || "Taxable value", detail.taxableValue == null ? "" : `$${number(detail.taxableValue)}`],
     ["Legal description", detail.legalDescription],
   ].filter(([, value]) => value).map(([label, value]) => `<li><b>${escape(label)}:</b> ${escape(value)}</li>`).join("") + (detail.valueNote ? `<li>${escape(detail.valueNote)}</li>` : "");
+  // Louisiana parish layer: the same parish facts, caution and attribution as Map Inspection.
+  const la = detail.louisiana;
+  if (la) {
+    const rows = [[la.idLabel, la.assessmentNumber], ...la.extra.map((row) => [row.label, row.value]), ...(la.taxesOwed != null ? [["Current taxes owed (as published)", `$${number(la.taxesOwed)}`]] : [])]
+      .filter(([, value]) => value).map(([label, value]) => `<li><b>${escape(label)}:</b> ${escape(value)}</li>`).join("");
+    const history = (la.history ?? []).map((h) => {
+      const values = h.values.slice(0, 8).map((v) => `<li>${v.year}: fair market ${v.fairMarket == null ? "not published" : `$${number(v.fairMarket)}`}; assessed ${v.assessed == null ? "not published" : `$${number(v.assessed)}`}${v.homestead ? `; homestead $${number(v.homestead)}` : ""}</li>`).join("");
+      const transfers = h.transfers.slice(0, 8).map((x) => `<li>${escape(x.date)} ${escape(x.instrument || "transfer")}${x.price != null ? ` $${number(x.price)}` : ""}${x.verified === true ? " (verified by the parish)" : ""}${x.reference ? `, ${escape(x.reference)}` : ""}</li>`).join("");
+      return `<h4>${escape(h.source)}${h.preview ? " (local preview, rights pending)" : ""}</h4>${values ? `<ul>${values}</ul>` : ""}${transfers ? `<p>Recorded transfers:</p><ul>${transfers}</ul>` : ""}<p>${escape(h.note)} ${escape(h.attribution)}</p>`;
+    }).join("");
+    return `<ul>${facts}${rows}</ul><p>${la.rights === "preview" ? "Local preview only: this parish layer's reuse rights are not cleared. " : ""}${la.caution ? `${escape(la.caution)} ` : ""}${escape(la.attribution)} Source: ${escape(la.source)}.</p>${history}`;
+  }
   const county = detail.boulder;
   if (county?.status !== "ready" || !county.property) return `<ul>${facts}</ul><p>${county?.status === "not_loaded" ? "Boulder assessor snapshot not loaded; county account, building, sale and permit records are not included." : county?.status === "rights_pending" ? "Boulder assessor records are withheld until the county confirms republication rights; see the county assessor for the full record." : "County account, building, sale and permit records are not included."}</p>${link(parcel.recordUrl || parcel.sourceUrl, "Parcel source")}`;
   const property = county.property;
@@ -138,14 +150,15 @@ function feasibilityHtml(report: ParcelInspectionReport, scenario: Scenario | nu
 function listingsHtml(detail: ParcelDetail | null, market: MarketContext | null) {
   const listings = market?.listings ?? null, r = listings?.realtor ?? null;
   const change = (value: number | null) => value == null ? "" : ` (${yoy(value)} vs a year earlier)`;
-  const stats = r ? `<h3>${escape(listings!.name)} County listing market, ${escape(r.month)} (Realtor.com® Economic Research)</h3><ul>
+  const stats = r ? `<h3>${escape(marketAreaName(listings!))} listing market, ${escape(r.month)} (Realtor.com® Economic Research)</h3><ul>
     <li>Active listings ${r.active == null ? "not published" : number(r.active)}${change(r.activeYoY)}; new listings ${r.newListings == null ? "—" : number(r.newListings)}; pending ${r.pending == null ? "—" : number(r.pending)}</li>
     <li>Median list price ${r.medianList == null ? "not published" : `$${number(r.medianList)}`}${change(r.medianListYoY)}; median days on market ${r.dom ?? "—"}${change(r.domYoY)}</li>
     <li>Listings with a price cut ${r.reducedShare == null ? "—" : `${(r.reducedShare * 100).toFixed(0)}%`}${r.flagged ? " (Realtor.com flags this month as volatile for this county)" : ""}</li></ul>` : "";
   const zillow = listings?.zhvi || listings?.zori ? `<h3>Typical home value and rent (Zillow Research)</h3><ul>${listings.zhvi ? `<li>ZHVI $${number(listings.zhvi.value)} (${escape(listings.zhvi.month)})${listings.zhvi.oneYear != null ? `; 1 yr ${yoy(listings.zhvi.oneYear)}` : ""}${listings.zhvi.fiveYear != null ? `; 5 yr ${yoy(listings.zhvi.fiveYear)}` : ""}</li>` : ""}${listings.zori ? `<li>ZORI $${number(listings.zori.value)}/mo (${escape(listings.zori.month)})${listings.zori.oneYear != null ? `; 1 yr ${yoy(listings.zori.oneYear)}` : ""}</li>` : ""}</ul>` : "";
-  const missing = market ? (listings ? "" : "<p>County listing statistics are connected for Colorado counties only.</p>") : "<p>The county listing market had not been opened in Map Inspection when this report was downloaded.</p>";
+  const missing = market ? (listings ? "" : "<p>County and parish listing statistics are connected for Colorado counties and Louisiana parishes.</p>") : "<p>The county listing market had not been opened in Map Inspection when this report was downloaded.</p>";
   const address = detail?.parcel.address ?? "";
-  const links = [...listingSearchLinks(address.split(",")[0] ?? "", address.split(",").slice(1).join(" "), market?.geography.zcta ?? ""), ...distressLinks(detail?.parcel.county ?? "")];
+  const state = detail?.parcel.state ?? "Colorado";
+  const links = [...listingSearchLinks(address.split(",")[0] ?? "", address.split(",").slice(1).join(" "), market?.geography.zcta ?? "", state === "Louisiana" ? "LA" : "CO"), ...distressLinks(detail?.parcel.county ?? "", state)];
   return `${stats}${zillow}${missing}<p>County figures describe homes listed for sale across the county, not this parcel. Individual sale and rental listings are MLS data licensed to brokers and are not included.</p><h3>Public searches</h3><ul>${links.map((link) => `<li><a href="${escape(link.url)}">${escape(link.label)}</a></li>`).join("")}</ul>`;
 }
 

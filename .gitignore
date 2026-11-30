@@ -25,6 +25,13 @@
 .DS_Store
 *.pem
 
+# Headless browser profiles (cookies, login databases, crash dumps). Browser checks create theirs in the OS temp
+# folder; never create one inside the repository. Existing tracked profiles: docs/security/BROWSER_PROFILE_REMEDIATION_PLAN.md
+/.chrome-*/
+/.edge-*/
+/.chromium-*/
+/.browser-profile*/
+
 # debug
 npm-debug.log*
 yarn-debug.log*

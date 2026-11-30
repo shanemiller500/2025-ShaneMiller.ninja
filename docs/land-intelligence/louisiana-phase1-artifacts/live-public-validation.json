@@ -1,0 +1,769 @@
+{
+ "base": "http://localhost:3007",
+ "mode": "public",
+ "checkedAt": "2026-11-30T01:27:17.028Z",
+ "fixtures": [
+  {
+   "name": "EBR downtown Baton Rouge",
+   "kind": "urban",
+   "fips": "22033",
+   "at": [
+    -91.1871,
+    30.4495
+   ],
+   "map": {
+    "ms": 405,
+    "status": 200,
+    "kb": 112,
+    "features": 195,
+    "coverage": "covered",
+    "limited": false,
+    "unavailable": [],
+    "sources": [
+     "East Baton Rouge Parish, Louisiana"
+    ],
+    "parishes": [
+     "East Baton Rouge:active",
+     "Iberville:restricted",
+     "St. Martin:none",
+     "West Baton Rouge:restricted"
+    ],
+    "ownParish": 195
+   },
+   "parcelKey": "la-22033:82442",
+   "mapRecord": {
+    "id": "023-0087-7",
+    "address": "339 FLORIDA ST",
+    "acres": null,
+    "category": "other",
+    "zoning": "",
+    "propertyId": "la:22033:023-0087-7"
+   },
+   "detail": {
+    "status": 200,
+    "ms": 176,
+    "id": "023-0087-7",
+    "address": "339 FLORIDA ST",
+    "acres": 0.521,
+    "acresOrigin": "mapped",
+    "ownerShown": true,
+    "market": null,
+    "assessed": 1097870,
+    "land": 54000,
+    "legal": true,
+    "sales": 0,
+    "rights": "cleared",
+    "extra": [
+     "Assessor status code",
+     "PRONO",
+     "Ward / section",
+     "Flood zone (assessor field)"
+    ]
+   },
+   "authoritative": {
+    "assessment": "match",
+    "address": "match",
+    "fmv": "match",
+    "assessed": "match",
+    "legal": "match",
+    "ownerMatchesLayer": "match"
+   },
+   "independent": {
+    "channel": "data.brla.gov ei2c-krsr (Public Domain)",
+    "rowsForAssessment": 1,
+    "address": "match",
+    "fmv": "match",
+    "status": "EX"
+   },
+   "inspection": {
+    "status": 200,
+    "ms": 11104,
+    "groups": 27,
+    "byStatus": {
+     "source_error": 2,
+     "coverage_unknown": 2,
+     "found": 7,
+     "no_features": 4,
+     "outside_coverage": 10,
+     "not_queried": 2
+    },
+    "found": [
+     "soils(1)",
+     "facilities(45)",
+     "survey-control(19)",
+     "groundwater-sites(37)",
+     "structures(2)",
+     "wildfire-hazard(1)",
+     "schools(3)"
+    ],
+    "errors": [
+     "flood",
+     "waterways"
+    ]
+   },
+   "market": {
+    "status": 200,
+    "ms": 9,
+    "state": "22",
+    "county": "East Baton Rouge Parish",
+    "tract": "22033005100",
+    "acsTract": true,
+    "acsCounty": true,
+    "hpi": true,
+    "listings": false
+   }
+  },
+  {
+   "name": "EBR Shenandoah (suburban)",
+   "kind": "suburban",
+   "fips": "22033",
+   "at": [
+    -91.0255,
+    30.3937
+   ],
+   "map": {
+    "ms": 400,
+    "status": 200,
+    "kb": 98,
+    "features": 168,
+    "coverage": "covered",
+    "limited": false,
+    "unavailable": [],
+    "sources": [
+     "East Baton Rouge Parish, Louisiana"
+    ],
+    "parishes": [
+     "East Baton Rouge:active",
+     "Iberville:restricted"
+    ],
+    "ownParish": 168
+   },
+   "parcelKey": "la-22033:112695",
+   "mapRecord": {
+    "id": "308-7121-1",
+    "address": "6149 WOOD WREN DR",
+    "acres": null,
+    "category": "other",
+    "zoning": "",
+    "propertyId": "la:22033:308-7121-1"
+   },
+   "detail": {
+    "status": 200,
+    "ms": 191,
+    "id": "308-7121-1",
+    "address": "6149 WOOD WREN DR",
+    "acres": 0.199,
+    "acresOrigin": "mapped",
+    "ownerShown": true,
+    "market": null,
+    "assessed": 43940,
+    "land": 9500,
+    "legal": true,
+    "sales": 0,
+    "rights": "cleared",
+    "extra": [
+     "Assessor status code",
+     "PRONO",
+     "Ward / section",
+     "Flood zone (assessor field)"
+    ]
+   },
+   "authoritative": {
+    "assessment": "match",
+    "address": "match",
+    "fmv": "match",
+    "assessed": "match",
+    "legal": "match",
+    "ownerMatchesLayer": "match"
+   },
+   "independent": {
+    "channel": "data.brla.gov ei2c-krsr (Public Domain)",
+    "rowsForAssessment": 2,
+    "address": "match",
+    "fmv": "match",
+    "status": "AC"
+   },
+   "inspection": {
+    "status": 200,
+    "ms": 11011,
+    "groups": 27,
+    "byStatus": {
+     "source_error": 2,
+     "coverage_unknown": 2,
+     "found": 8,
+     "no_features": 3,
+     "outside_coverage": 10,
+     "not_queried": 2
+    },
+    "found": [
+     "soils(1)",
+     "facilities(5)",
+     "survey-control(2)",
+     "groundwater-sites(5)",
+     "structures(1)",
+     "expansive-soils(1)",
+     "wildfire-hazard(1)",
+     "schools(1)"
+    ],
+    "errors": [
+     "flood",
+     "waterways"
+    ]
+   },
+   "market": {
+    "status": 200,
+    "ms": 9,
+    "state": "22",
+    "county": "East Baton Rouge Parish",
+    "tract": "22033003913",
+    "acsTract": true,
+    "acsCounty": true,
+    "hpi": true,
+    "listings": false
+   }
+  },
+  {
+   "name": "Tangipahoa Hammond",
+   "kind": "urban",
+   "fips": "22105",
+   "at": [
+    -90.4615,
+    30.5046
+   ],
+   "map": {
+    "ms": 389,
+    "status": 200,
+    "kb": 96,
+    "features": 167,
+    "coverage": "covered",
+    "limited": false,
+    "unavailable": [],
+    "sources": [
+     "Tangipahoa Parish, Louisiana"
+    ],
+    "parishes": [
+     "Tangipahoa:active"
+    ],
+    "ownParish": 167
+   },
+   "parcelKey": "la-22105:1134160",
+   "mapRecord": {
+    "id": "4684818",
+    "address": "108 NORTHWEST RAILROAD AVENUE, Hammond",
+    "acres": null,
+    "category": "other",
+    "zoning": "",
+    "propertyId": "la:22105:4684818"
+   },
+   "detail": {
+    "status": 200,
+    "ms": 271,
+    "id": "4684818",
+    "address": "108 NORTHWEST RAILROAD AVENUE, Hammond",
+    "acres": 0.209,
+    "acresOrigin": "mapped",
+    "ownerShown": true,
+    "market": null,
+    "assessed": null,
+    "land": null,
+    "legal": false,
+    "sales": 0,
+    "rights": "cleared",
+    "extra": [
+     "Township / range / section",
+     "Tax ward",
+     "School district",
+     "School tax district",
+     "Drainage district",
+     "Recreation district",
+     "Mosquito district"
+    ]
+   },
+   "authoritative": {
+    "assessment": "match",
+    "street": "match",
+    "ownerMatchesLayer": "match"
+   },
+   "independent": {
+    "channel": "TanGIS TaxParcelAssessment_A (read for comparison only)",
+    "sameAssessment": "match",
+    "parAddress": "match (prefix)"
+   },
+   "inspection": {
+    "status": 200,
+    "ms": 11023,
+    "groups": 27,
+    "byStatus": {
+     "source_error": 2,
+     "coverage_unknown": 2,
+     "found": 8,
+     "no_features": 3,
+     "outside_coverage": 10,
+     "not_queried": 2
+    },
+    "found": [
+     "soils(1)",
+     "facilities(61)",
+     "survey-control(16)",
+     "groundwater-sites(6)",
+     "structures(1)",
+     "expansive-soils(1)",
+     "wildfire-hazard(1)",
+     "schools(2)"
+    ],
+    "errors": [
+     "flood",
+     "waterways"
+    ]
+   },
+   "market": {
+    "status": 200,
+    "ms": 8,
+    "state": "22",
+    "county": "Tangipahoa Parish",
+    "tract": "22105954200",
+    "acsTract": true,
+    "acsCounty": true,
+    "hpi": true,
+    "listings": false
+   }
+  },
+  {
+   "name": "Tangipahoa rural (Kentwood area)",
+   "kind": "rural",
+   "fips": "22105",
+   "at": [
+    -90.513,
+    30.938
+   ],
+   "map": {
+    "ms": 281,
+    "status": 200,
+    "kb": 48,
+    "features": 84,
+    "coverage": "covered",
+    "limited": false,
+    "unavailable": [],
+    "sources": [
+     "Tangipahoa Parish, Louisiana"
+    ],
+    "parishes": [
+     "Tangipahoa:active"
+    ],
+    "ownParish": 84
+   },
+   "parcelKey": "la-22105:1143628",
+   "mapRecord": {
+    "id": "68209",
+    "address": "501 AVENUE F, Kentwood",
+    "acres": null,
+    "category": "other",
+    "zoning": "",
+    "propertyId": "la:22105:68209"
+   },
+   "detail": {
+    "status": 200,
+    "ms": 250,
+    "id": "68209",
+    "address": "501 AVENUE F, Kentwood",
+    "acres": 0.641,
+    "acresOrigin": "mapped",
+    "ownerShown": true,
+    "market": null,
+    "assessed": null,
+    "land": null,
+    "legal": false,
+    "sales": 0,
+    "rights": "cleared",
+    "extra": [
+     "Township / range / section",
+     "Tax ward",
+     "School district",
+     "School tax district",
+     "Drainage district",
+     "Road district"
+    ]
+   },
+   "authoritative": {
+    "assessment": "match",
+    "street": "match",
+    "ownerMatchesLayer": "match"
+   },
+   "independent": {
+    "channel": "TanGIS TaxParcelAssessment_A (read for comparison only)",
+    "sameAssessment": "match",
+    "parAddress": "match (prefix)"
+   },
+   "inspection": {
+    "status": 200,
+    "ms": 11024,
+    "groups": 27,
+    "byStatus": {
+     "source_error": 2,
+     "coverage_unknown": 2,
+     "found": 7,
+     "no_features": 4,
+     "outside_coverage": 10,
+     "not_queried": 2
+    },
+    "found": [
+     "soils(2)",
+     "facilities(8)",
+     "survey-control(6)",
+     "groundwater-sites(7)",
+     "structures(1)",
+     "wildfire-hazard(1)",
+     "schools(1)"
+    ],
+    "errors": [
+     "flood",
+     "waterways"
+    ]
+   },
+   "market": {
+    "status": 200,
+    "ms": 10,
+    "state": "22",
+    "county": "Tangipahoa Parish",
+    "tract": "22105953300",
+    "acsTract": true,
+    "acsCounty": true,
+    "hpi": true,
+    "listings": false
+   }
+  },
+  {
+   "name": "Orleans French Quarter",
+   "kind": "urban",
+   "fips": "22071",
+   "at": [
+    -90.065,
+    29.9585
+   ],
+   "map": {
+    "ms": 6,
+    "status": 200,
+    "kb": 1,
+    "features": 0,
+    "coverage": "outside",
+    "limited": false,
+    "unavailable": [],
+    "sources": [],
+    "parishes": [
+     "Jefferson:pending",
+     "Orleans:pending"
+    ],
+    "ownParish": 0
+   }
+  },
+  {
+   "name": "Jefferson Metairie",
+   "kind": "suburban",
+   "fips": "22051",
+   "at": [
+    -90.18,
+    30.003
+   ],
+   "map": {
+    "ms": 5,
+    "status": 200,
+    "kb": 1,
+    "features": 0,
+    "coverage": "outside",
+    "limited": false,
+    "unavailable": [],
+    "sources": [],
+    "parishes": [
+     "Jefferson:pending",
+     "St. Charles:none",
+     "St. John the Baptist:unverified"
+    ],
+    "ownParish": 0
+   }
+  },
+  {
+   "name": "St. Tammany Mandeville",
+   "kind": "suburban",
+   "fips": "22103",
+   "at": [
+    -90.065,
+    30.36
+   ],
+   "map": {
+    "ms": 6,
+    "status": 200,
+    "kb": 1,
+    "features": 0,
+    "coverage": "outside",
+    "limited": false,
+    "unavailable": [],
+    "sources": [],
+    "parishes": [
+     "St. Tammany:pending"
+    ],
+    "ownParish": 0
+   }
+  },
+  {
+   "name": "Acadia rural",
+   "kind": "rural",
+   "fips": "22001",
+   "at": [
+    -92.45,
+    30.25
+   ],
+   "map": {
+    "ms": 6,
+    "status": 200,
+    "kb": 1,
+    "features": 0,
+    "coverage": "outside",
+    "limited": false,
+    "unavailable": [],
+    "sources": [],
+    "parishes": [
+     "Acadia:pending"
+    ],
+    "ownParish": 0
+   }
+  },
+  {
+   "name": "East Feliciana Clinton",
+   "kind": "rural",
+   "fips": "22037",
+   "at": [
+    -91.015,
+    30.865
+   ],
+   "map": {
+    "ms": 5,
+    "status": 200,
+    "kb": 1,
+    "features": 0,
+    "coverage": "outside",
+    "limited": false,
+    "unavailable": [],
+    "sources": [],
+    "parishes": [
+     "East Feliciana:pending"
+    ],
+    "ownParish": 0
+   }
+  },
+  {
+   "name": "Ouachita Monroe",
+   "kind": "urban",
+   "fips": "22073",
+   "at": [
+    -92.119,
+    32.509
+   ],
+   "map": {
+    "ms": 6,
+    "status": 200,
+    "kb": 1,
+    "features": 0,
+    "coverage": "outside",
+    "limited": false,
+    "unavailable": [],
+    "sources": [],
+    "parishes": [
+     "Ouachita:pending"
+    ],
+    "ownParish": 0
+   }
+  },
+  {
+   "name": "Calcasieu Lake Charles",
+   "kind": "coastal",
+   "fips": "22019",
+   "at": [
+    -93.217,
+    30.2265
+   ],
+   "map": {
+    "ms": 5,
+    "status": 200,
+    "kb": 1,
+    "features": 0,
+    "coverage": "outside",
+    "limited": false,
+    "unavailable": [],
+    "sources": [],
+    "parishes": [
+     "Calcasieu:pending"
+    ],
+    "ownParish": 0
+   }
+  },
+  {
+   "name": "Terrebonne Chauvin",
+   "kind": "coastal",
+   "fips": "22109",
+   "at": [
+    -90.595,
+    29.44
+   ],
+   "map": {
+    "ms": 5,
+    "status": 200,
+    "kb": 1,
+    "features": 0,
+    "coverage": "outside",
+    "limited": false,
+    "unavailable": [],
+    "sources": [],
+    "parishes": [
+     "Lafourche:unverified",
+     "Terrebonne:pending"
+    ],
+    "ownParish": 0
+   }
+  },
+  {
+   "name": "St. Bernard Chalmette",
+   "kind": "coastal",
+   "fips": "22087",
+   "at": [
+    -89.96,
+    29.94
+   ],
+   "map": {
+    "ms": 5,
+    "status": 200,
+    "kb": 2,
+    "features": 0,
+    "coverage": "outside",
+    "limited": false,
+    "unavailable": [],
+    "sources": [],
+    "parishes": [
+     "Jefferson:pending",
+     "Orleans:pending",
+     "St. Bernard:pending"
+    ],
+    "ownParish": 0
+   }
+  }
+ ],
+ "views": [
+  {
+   "name": "Caddo Shreveport (restricted)",
+   "bbox": [
+    -93.752,
+    32.508,
+    -93.748,
+    32.512
+   ],
+   "ms": 6,
+   "status": 200,
+   "features": 0,
+   "bySource": {},
+   "coverage": "outside",
+   "parishes": [
+    "Bossier:restricted",
+    "Caddo:restricted"
+   ],
+   "kb": 1
+  },
+  {
+   "name": "Winn Winnfield (no source)",
+   "bbox": [
+    -92.643,
+    31.923,
+    -92.639,
+    31.927
+   ],
+   "ms": 5,
+   "status": 200,
+   "features": 0,
+   "bySource": {},
+   "coverage": "outside",
+   "parishes": [
+    "Winn:none"
+   ],
+   "kb": 0
+  },
+  {
+   "name": "Tangipahoa / St. Tammany line (Ponchatoula–Madisonville)",
+   "bbox": [
+    -90.245,
+    30.43,
+    -90.23,
+    30.445
+   ],
+   "ms": 297,
+   "status": 200,
+   "features": 84,
+   "bySource": {
+    "la-22105": 84
+   },
+   "coverage": "covered",
+   "parishes": [
+    "St. Tammany:pending",
+    "Tangipahoa:active"
+   ],
+   "kb": 53
+  },
+  {
+   "name": "EBR / Ascension line (Bluff Rd)",
+   "bbox": [
+    -91.005,
+    30.31,
+    -90.995,
+    30.32
+   ],
+   "ms": 324,
+   "status": 200,
+   "features": 0,
+   "bySource": {},
+   "coverage": "covered",
+   "parishes": [
+    "Ascension:failed",
+    "East Baton Rouge:active"
+   ],
+   "kb": 1
+  },
+  {
+   "name": "Denver (Colorado regression)",
+   "bbox": [
+    -104.992,
+    39.742,
+    -104.988,
+    39.746
+   ],
+   "ms": 399,
+   "status": 200,
+   "features": 188,
+   "bySource": {
+    "co": 188
+   },
+   "coverage": "covered",
+   "parishes": [],
+   "kb": 117
+  },
+  {
+   "name": "Tampa (Florida regression)",
+   "bbox": [
+    -82.46,
+    27.947,
+    -82.456,
+    27.951
+   ],
+   "ms": 2017,
+   "status": 200,
+   "features": 99,
+   "bySource": {
+    "fl": 99
+   },
+   "coverage": "covered",
+   "parishes": [],
+   "kb": 66
+  }
+ ],
+ "gate": {
+  "detail": 403,
+  "inspection": 403,
+  "badKey": 400
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "at": "2026-11-30T15:52:10.679Z",
+ "base": "http://localhost:3007",
+ "env": "VERCEL_ENV=production, LAND_LA_PREVIEW_SOURCES=all, LAND_LA_PREVIEW_PARISHES=all",
+ "checks": [
+  {
+   "name": "Shreveport and Bossier adjudicated: not queried",
+   "ok": true,
+   "detail": "[[\"shreveport-adjudicated\",\"not_queried\"],[\"bossier-adjudicated\",\"not_queried\"]]"
+  },
+  {
+   "name": "New Orleans code enforcement (CC0) live",
+   "ok": true,
+   "detail": "656 records"
+  },
+  {
+   "name": "NORA listings (pending): not queried",
+   "ok": true
+  },
+  {
+   "name": "EBR adjudicated and condemnations live; Build Baton Rouge withheld",
+   "ok": true,
+   "detail": "[[\"ebr-adjudicated\",\"ok\",638],[\"ebr-condemnations\",\"ok\",200],[\"bbr-on-hold\",\"not_queried\",0]]"
+  },
+  {
+   "name": "pending parcel la-22071:109474374 refused",
+   "ok": true,
+   "detail": "Orleans Parish parcels are published by City of New Orleans tax parcels (Orleans Parish As"
+  },
+  {
+   "name": "pending parcel la-22051:17871 refused",
+   "ok": true,
+   "detail": "Jefferson Parish parcels are published by Jefferson Parish Planning Department parcels, bu"
+  },
+  {
+   "name": "pending parcel la-22073:53416 refused",
+   "ok": true,
+   "detail": "Ouachita Parish parcels are published by Ouachita Parish parcels (City of Monroe GIS), but"
+  },
+  {
+   "name": "site report has no parcel attributes",
+   "ok": true,
+   "detail": "A 250 m radius around the selected location; not a parcel boundary"
+  },
+  {
+   "name": "site report: NOLA permits (CC0) queried",
+   "ok": true,
+   "detail": "partial"
+  },
+  {
+   "name": "site report: SONRIS, CPRA, LDWF, NSI not queried",
+   "ok": true,
+   "detail": "la-oil-gas-wells:not_queried la-water-wells:not_queried la-coastal-zone:not_queried la-cpra-projects:not_queried la-levee-gates:not_queried la-oyster-leases:not_queried nsi-structures:not_queried la-subsidence:not_queried"
+  },
+  {
+   "name": "site report: Lafayette LCG zoning (pending) not queried",
+   "ok": true,
+   "detail": "not_queried"
+  },
+  {
+   "name": "site report outside distress coverage says so",
+   "ok": true,
+   "detail": "outside_coverage"
+  },
+  {
+   "name": "cleared EBR parcel inspects",
+   "ok": true,
+   "detail": "59 groups"
+  }
+ ]
+}

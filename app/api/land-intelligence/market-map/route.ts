@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { loadHmdaBundle, loadListingBundle, loadStateBundle } from "@/app/land-intelligence/market-data";
+import { loadHmdaBundle, loadListingBundle, loadStateBundle, MARKET_FILE_STATES } from "@/app/land-intelligence/market-data";
 import { acsProfile, permitSummary, tractChange } from "@/app/land-intelligence/market";
 
 export const runtime = "nodejs";
@@ -31,10 +31,12 @@ export async function GET(request: NextRequest) {
     if (json.error || !Array.isArray(json.features)) throw new Error("Unexpected boundary response");
   } catch { return NextResponse.json({ error: "Census boundary service did not respond." }, { status: 503 }); }
   const states = Array.from(new Set(json.features!.map((feature) => String(feature.properties?.GEOID ?? "").slice(0, 2))));
-  const listings = level === "county" && states.includes("08") ? await loadListingBundle() : null;
-  // Colorado HMDA purchase prices by tract (latest imported year).
-  const hmda = level === "tract" && states.includes("08") ? await loadHmdaBundle() : null;
-  const hmdaTracts = hmda ? hmda.byYear[hmda.years[0]]?.tracts ?? {} : {};
+  // County (parish) listing statistics and HMDA tract prices for every imported state in view (Colorado, Louisiana).
+  const imported = states.filter((fips) => MARKET_FILE_STATES[fips]);
+  const listingBundles = level === "county" ? (await Promise.all(imported.map((fips) => loadListingBundle(fips)))).filter((item): item is NonNullable<typeof item> => !!item) : [];
+  const listings = listingBundles.length ? { counties: Object.assign({}, ...listingBundles.map((item) => item.counties)) as NonNullable<Awaited<ReturnType<typeof loadListingBundle>>>["counties"] } : null;
+  const hmdaBundles = level === "tract" ? (await Promise.all(imported.map((fips) => loadHmdaBundle(fips)))).filter((item): item is NonNullable<typeof item> => !!item) : [];
+  const hmdaTracts = Object.assign({}, ...hmdaBundles.map((hmda) => hmda.byYear[hmda.years[0]]?.tracts ?? {})) as Record<string, { median?: number; n: number }>;
   const bundles = new Map(await Promise.all(states.map(async (fips) => [fips, await loadStateBundle(fips)] as const)));
   const features = json.features!.filter((feature) => feature.geometry && /Polygon/.test(feature.geometry.type)).map((feature) => {
     const id = String(feature.properties?.GEOID ?? ""), name = String(feature.properties?.NAME ?? "");

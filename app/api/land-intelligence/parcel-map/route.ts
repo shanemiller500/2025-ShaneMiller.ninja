@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { normalizeParcel, sourcesForBounds, type Bounds, type ParcelSource } from "@/app/land-intelligence/parcel-sources";
+import { normalizeParcel, objectIdField, sourcesForBounds, type Bounds, type ParcelSource } from "@/app/land-intelligence/parcel-sources";
+import { isLaSource, laCoverageNotes } from "@/app/land-intelligence/louisiana-parishes";
 import { parcelMetrics } from "@/app/land-intelligence/parcel-analysis";
 import type { ParcelGeometry } from "@/app/land-intelligence/parcel-inspection";
 import { fillParcelCategories } from "@/app/land-intelligence/parcel-classify";
@@ -64,8 +65,10 @@ async function querySource(source: ParcelSource, bounds: Bounds) {
     const acres = (members.length === 1 ? records[members[0]].acres : null) ?? parcelMetrics(polygons[members[0]].geometry as ParcelGeometry).areaMeters2 / 4046.8564224;
     for (const index of members) valuePerAcre.set(index, total > 0 && acres > 0 ? Math.round(total / acres) : null);
   }
+  // The source's own object ID field: some parish layers also carry an ordinary attribute named OBJECTID (Calcasieu).
+  const oidField = objectIdField(source);
   const features = polygons.map((feature, index) => {
-    const objectid = feature.properties?.OBJECTID ?? feature.properties?.objectid ?? feature.id;
+    const objectid = feature.properties?.[oidField] ?? feature.properties?.OBJECTID ?? feature.properties?.objectid ?? feature.id;
     const parcelKey = `${source.id}:${objectid}`;
     return { type: "Feature" as const, id: parcelKey, geometry: compact(feature.geometry), properties: { ...records[index], parcelKey, valuePerAcre: valuePerAcre.get(index) ?? null } };
   });
@@ -82,10 +85,14 @@ export async function GET(request: NextRequest) {
   if (west < -180 || east > 180 || south < -15 || north > 72 || west >= east || south >= north) return NextResponse.json({ error: "Invalid map bounds." }, { status: 400 });
   if (east - west > 0.2 || north - south > 0.2) return NextResponse.json({ error: "Zoom in to display individual parcels." }, { status: 422 });
   const sources = sourcesForBounds(bounds);
-  if (!sources.length) return NextResponse.json({ type: "FeatureCollection", features: [], coverage: "outside", sources: [], limited: false, unavailable: [] });
+  // Louisiana has no statewide layer: every parish in view reports its own coverage (connected, rights pending,
+  // restricted, failed, copies only or none), so an empty map there never reads as "no parcels exist".
+  const parishes = laCoverageNotes(bounds);
+  const label = (source: ParcelSource) => isLaSource(source) ? `${source.parish} Parish, Louisiana` : source.state;
+  if (!sources.length) return NextResponse.json({ type: "FeatureCollection", features: [], coverage: "outside", sources: [], limited: false, unavailable: [], ...(parishes.length ? { parishes } : {}) });
   const results = await Promise.allSettled(sources.map((source) => querySource(source, bounds)));
   const features = results.flatMap((result) => result.status === "fulfilled" ? result.value.features : []);
-  const unavailable = sources.filter((_, index) => results[index].status === "rejected").map((source) => source.state);
+  const unavailable = sources.filter((_, index) => results[index].status === "rejected").map(label);
   const limited = results.some((result) => result.status === "fulfilled" && result.value.limited);
-  return NextResponse.json({ type: "FeatureCollection", features, coverage: unavailable.length === sources.length ? "unavailable" : "covered", sources: sources.map((source) => ({ state: source.state, url: source.url })), limited, unavailable }, { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1800" } });
+  return NextResponse.json({ type: "FeatureCollection", features, coverage: unavailable.length === sources.length ? "unavailable" : "covered", sources: sources.map((source) => ({ state: label(source), url: source.url })), limited, unavailable, ...(parishes.length ? { parishes } : {}) }, { headers: { "Cache-Control": parishes.some((item) => item.preview) ? "private, no-store" : "public, s-maxage=600, stale-while-revalidate=1800" } });
 }

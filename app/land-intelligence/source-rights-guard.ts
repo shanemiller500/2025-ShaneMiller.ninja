@@ -61,6 +61,39 @@ export function restrictedPublisher(rawUrl: string, env: Record<string, string |
   return null;
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Never used (decision D4, 2026-11-29; LOUISIANA_DATA_SOURCE_INVENTORY.md): token-restricted services, unauthorized
+// consultant copies, test-account datasets and Regrid-derived data. Unlike restricted publishers there is no approval
+// flag: these are copies or gated services, not a publisher's own open data. Checked in every state.
+
+export type ExcludedSource = { id: string; reason: string; hosts?: RegExp[]; orgs?: string[] };
+export const EXCLUDED_SOURCES: ExcludedSource[] = [
+  { id: "la-assessor-vendor-token", reason: "Shared Louisiana assessor-vendor server that requires a login token (9 parishes)", hosts: [/^gissrv1\.romlc\.net$/i] },
+  { id: "consultant-copies", reason: "Engineering consultants' copies of parish parcel layers (one org token-gated)", orgs: ["1fGAZVgZnPx4zcNH", "FqQ2BQIKVGpUWqAa", "LJwIycC0yIuqCBxq"] },
+  { id: "test-account-copies", reason: "Parcel copies hosted by a test account (Plaquemines, Richland, St. Landry)", orgs: ["fe3XWHMASK948q2c"] },
+  { id: "regrid-derived", reason: "Regrid-derived parcel data (licensed; not free to reuse)", hosts: [/(^|\.)regrid\.com$/i, /(^|\.)landgrid\.com$/i], orgs: ["Brg1qbmzmFn7JtpX", "KzeiCaQsMoeCfoCq"] },
+  { id: "personal-joined-copies", reason: "Personal copies joined with voter or landowner lists", orgs: ["eR5n9maFLflJFdXU", "tuaF829zGxPzrij9"] },
+];
+
+/** The exclusion that bars this URL, or null. */
+export function excludedSource(rawUrl: string): ExcludedSource | null {
+  let url: URL;
+  try { url = new URL(rawUrl); } catch { return null; }
+  const host = url.hostname.toLowerCase();
+  // services*.arcgis.com/<org>/… and tiles.arcgis.com/tiles/<org>/…
+  const parts = url.pathname.split("/").filter(Boolean);
+  const org = /(^|\.)arcgis\.com$/.test(host) ? (parts[0] === "tiles" ? parts[1] : parts[0]) ?? "" : "";
+  return EXCLUDED_SOURCES.find((item) => (item.hosts ?? []).some((pattern) => pattern.test(host)) || (org !== "" && (item.orgs ?? []).includes(org))) ?? null;
+}
+
+/**
+ * States where automatic ArcGIS Online catalog discovery (county parcel records, zoning) is off because the catalog's
+ * results there are dominated by copies. Louisiana uses only its reviewed parish registry.
+ */
+export function catalogDiscoveryDisabled(state: string) {
+  return /^(louisiana|la)$/i.test(state.trim());
+}
+
 /** Restricted publishers whose own data covers this jurisdiction (so a missing record reads "withheld", not "none"). */
 export function restrictedPublishersFor(state: string, county: string, env: Record<string, string | undefined> = runtimeEnv()): RestrictedPublisher[] {
   const inElPaso = /^colorado$|^co$/i.test(state.trim()) && /^el paso( county)?$/i.test(county.trim());

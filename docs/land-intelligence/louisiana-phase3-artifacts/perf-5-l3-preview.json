@@ -1,0 +1,10195 @@
+{
+ "label": "l3-preview",
+ "at": "2026-11-30T15:39:38.077Z",
+ "runs": [
+  {
+   "round": 0,
+   "name": "EBR downtown Baton Rouge",
+   "key": "la-22033:82442",
+   "status": 200,
+   "ms": 10441,
+   "firstMs": 1286,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 22,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1816,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "source_error",
+     "ms": 9015,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 558,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 488,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 14,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 1332,
+     "n": 45
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 522,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1419,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 473,
+     "n": 19
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 236,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 467,
+     "n": 2
+    },
+    {
+     "id": "expansive-soils",
+     "status": "no_features",
+     "ms": 587,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 476,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 688,
+     "n": 3
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 896,
+     "n": 4
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 1478,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 653,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 772,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 810,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 808,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 887,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 956,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 982,
+     "n": 31
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 908,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 901,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 1053,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 1036,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 2758,
+     "n": 5
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 1155,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 1060,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 1132,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "found",
+     "ms": 1087,
+     "n": 2
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1453,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1257,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2788,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "found",
+     "ms": 1319,
+     "n": 3
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1704,
+     "n": 1
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "found",
+     "ms": 1359,
+     "n": 1
+    },
+    {
+     "id": "la-buildings",
+     "status": "found",
+     "ms": 4030,
+     "n": 2
+    },
+    {
+     "id": "la-permits",
+     "status": "found",
+     "ms": 4116,
+     "n": 3
+    },
+    {
+     "id": "la-planning",
+     "status": "found",
+     "ms": 4193,
+     "n": 1
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 353,
+     "n": 3
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 350,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "no_features",
+     "ms": 6043,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 689,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "EBR Shenandoah (suburban)",
+   "key": "la-22033:112695",
+   "status": 200,
+   "ms": 9469,
+   "firstMs": 357,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 29,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1521,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 350,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 426,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 510,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 21,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 302,
+     "n": 5
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 458,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 919,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 40,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 16,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 16,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 441,
+     "n": 2
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 303,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 345,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 494,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 455,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 668,
+     "n": 1
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1364,
+     "n": 3
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 773,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 659,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 718,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 748,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 895,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 928,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 1059,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "no_features",
+     "ms": 1035,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 793,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 890,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 944,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 942,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 2483,
+     "n": 5
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 1224,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 1072,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 1057,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 1234,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1210,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1149,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2687,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1257,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1855,
+     "n": 1
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1418,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "found",
+     "ms": 3897,
+     "n": 1
+    },
+    {
+     "id": "la-permits",
+     "status": "source_error",
+     "ms": 8993,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "found",
+     "ms": 4566,
+     "n": 1
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 299,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 330,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "no_features",
+     "ms": 7168,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 607,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "Tangipahoa Hammond",
+   "key": "la-22105:1134160",
+   "status": 200,
+   "ms": 2876,
+   "firstMs": 40,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 24,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1922,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 222,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 548,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 415,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 1286,
+     "n": 61
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 430,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1367,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 13,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 434,
+     "n": 16
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 227,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 329,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 589,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 439,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 698,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1198,
+     "n": 6
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 643,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "found",
+     "ms": 633,
+     "n": 3
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 680,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 671,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 780,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 808,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 927,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 863,
+     "n": 7
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 926,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 849,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 930,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 915,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 1892,
+     "n": 4
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 1061,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 1026,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 1024,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 1194,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1306,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1107,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2809,
+     "n": 2
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1228,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 1277,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1454,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 362,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 293,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 471,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "Tangipahoa rural (Kentwood area)",
+   "key": "la-22105:1143628",
+   "status": 200,
+   "ms": 2590,
+   "firstMs": 371,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1488,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 141,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 388,
+     "n": 2
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 229,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 164,
+     "n": 8
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 125,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 813,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 147,
+     "n": 6
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 56,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 162,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "no_features",
+     "ms": 246,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 218,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 241,
+     "n": 1
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1115,
+     "n": 4
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 482,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 298,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "found",
+     "ms": 387,
+     "n": 13
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 398,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "found",
+     "ms": 466,
+     "n": 13
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 458,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 560,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 762,
+     "n": 48
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 479,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 459,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 530,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 531,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 759,
+     "n": 1
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 574,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 570,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 575,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 594,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 762,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 776,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2209,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 639,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 648,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 792,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 66,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "coverage_unknown",
+     "ms": 69,
+     "n": 0
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 424,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "Orleans French Quarter",
+   "key": "la-22071:109474374",
+   "status": 200,
+   "ms": 9686,
+   "firstMs": 326,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1370,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 578,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 412,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 293,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 196,
+     "n": 20
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 129,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 669,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 241,
+     "n": 32
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 48,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 126,
+     "n": 2
+    },
+    {
+     "id": "expansive-soils",
+     "status": "coverage_unknown",
+     "ms": 441,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 129,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 275,
+     "n": 4
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1331,
+     "n": 2
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 470,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 374,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 367,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 469,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 504,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 462,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 574,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 640,
+     "n": 34
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 549,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 530,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "found",
+     "ms": 869,
+     "n": 1
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 616,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 2478,
+     "n": 10
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "found",
+     "ms": 625,
+     "n": 31
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 637,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 647,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "found",
+     "ms": 685,
+     "n": 1
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 995,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 878,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2517,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 709,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1316,
+     "n": 1
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 881,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "found",
+     "ms": 3194,
+     "n": 5
+    },
+    {
+     "id": "la-permits",
+     "status": "found",
+     "ms": 3676,
+     "n": 5
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 117,
+     "n": 7
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 69,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "partial",
+     "ms": 9001,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 383,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "Jefferson Metairie",
+   "key": "la-22051:17871",
+   "status": 200,
+   "ms": 3169,
+   "firstMs": 370,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 18,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1471,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 417,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 434,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 560,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 190,
+     "n": 24
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 478,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1306,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 13,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 428,
+     "n": 5
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 232,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 366,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 560,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 491,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 593,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1288,
+     "n": 1
+    },
+    {
+     "id": "la-bridges",
+     "status": "found",
+     "ms": 781,
+     "n": 2
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 674,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 654,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 703,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 734,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 750,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 852,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 877,
+     "n": 5
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 821,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 767,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "found",
+     "ms": 1093,
+     "n": 1
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 879,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 2593,
+     "n": 9
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 1100,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 935,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 960,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 951,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1510,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1120,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2620,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1197,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1841,
+     "n": 1
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1191,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "no_features",
+     "ms": 182,
+     "n": 0
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 299,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 606,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "St. Tammany Mandeville",
+   "key": "la-22103:48358",
+   "status": 200,
+   "ms": 9099,
+   "firstMs": 23,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1683,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "source_error",
+     "ms": 9006,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 187,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 397,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 167,
+     "n": 16
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 115,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1586,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 155,
+     "n": 3
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 57,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 128,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "no_features",
+     "ms": 201,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 138,
+     "n": 2
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 200,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1123,
+     "n": 1
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 484,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "found",
+     "ms": 438,
+     "n": 1
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 360,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 366,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 441,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 425,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 537,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 539,
+     "n": 33
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 565,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 549,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "found",
+     "ms": 858,
+     "n": 1
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 582,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 1562,
+     "n": 7
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 585,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 643,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 640,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 731,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 980,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 730,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2091,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 719,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 721,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1584,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 103,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 72,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 177,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "Acadia rural",
+   "key": "la-22001:2109",
+   "status": 200,
+   "ms": 3151,
+   "firstMs": 454,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 24,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "found",
+     "ms": 419,
+     "n": 4
+    },
+    {
+     "id": "waterways",
+     "status": "found",
+     "ms": 627,
+     "n": 3
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 601,
+     "n": 4
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 433,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 16,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "coverage_unknown",
+     "ms": 178,
+     "n": 0
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 429,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1026,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 18,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 417,
+     "n": 1
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 238,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 340,
+     "n": 2
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 595,
+     "n": 2
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 471,
+     "n": 3
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 1179,
+     "n": 7
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1217,
+     "n": 7
+    },
+    {
+     "id": "la-bridges",
+     "status": "found",
+     "ms": 802,
+     "n": 1
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 803,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "found",
+     "ms": 673,
+     "n": 11
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 716,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 672,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 710,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 870,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 878,
+     "n": 14
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 810,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 812,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 868,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 824,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 2267,
+     "n": 5
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 976,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 959,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 963,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 934,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1254,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1031,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2633,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1096,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 1065,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1152,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 330,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 322,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 592,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "East Feliciana Clinton",
+   "key": "la-22037:25415",
+   "status": 200,
+   "ms": 3071,
+   "firstMs": 342,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1399,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 755,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 308,
+     "n": 2
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 343,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 167,
+     "n": 11
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 109,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 968,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 154,
+     "n": 6
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 53,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 120,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "no_features",
+     "ms": 226,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 128,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 217,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1142,
+     "n": 2
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 475,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 647,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "found",
+     "ms": 349,
+     "n": 16
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 348,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "found",
+     "ms": 427,
+     "n": 16
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 461,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 490,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 512,
+     "n": 27
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 489,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 576,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 565,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 684,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "no_features",
+     "ms": 705,
+     "n": 0
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 583,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 601,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 607,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 668,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 2721,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 873,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2289,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 683,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 706,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 893,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 173,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "coverage_unknown",
+     "ms": 79,
+     "n": 0
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 643,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "Ouachita Monroe",
+   "key": "la-22073:53416",
+   "status": 200,
+   "ms": 2115,
+   "firstMs": 22,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 386,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 246,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 176,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 301,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 178,
+     "n": 19
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 105,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1172,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 142,
+     "n": 6
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 60,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 118,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "no_features",
+     "ms": 196,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 226,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 225,
+     "n": 4
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1169,
+     "n": 4
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 459,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 311,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "found",
+     "ms": 339,
+     "n": 8
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 369,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "found",
+     "ms": 384,
+     "n": 7
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 416,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 506,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 688,
+     "n": 23
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 417,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 426,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 509,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 512,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "no_features",
+     "ms": 579,
+     "n": 0
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 515,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 501,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 516,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "found",
+     "ms": 556,
+     "n": 8
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1168,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 728,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2047,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "found",
+     "ms": 756,
+     "n": 1
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1153,
+     "n": 2
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 740,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 149,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "coverage_unknown",
+     "ms": 77,
+     "n": 0
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "no_features",
+     "ms": 310,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 178,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "Calcasieu Lake Charles",
+   "key": "la-22019:69318",
+   "status": 200,
+   "ms": 2515,
+   "firstMs": 388,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 277,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 509,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 217,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 289,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 839,
+     "n": 76
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 99,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 651,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 195,
+     "n": 11
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 51,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "coverage_unknown",
+     "ms": 112,
+     "n": 0
+    },
+    {
+     "id": "expansive-soils",
+     "status": "coverage_unknown",
+     "ms": 258,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 130,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 270,
+     "n": 1
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1085,
+     "n": 5
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 477,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 528,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 399,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 428,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 505,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 539,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 656,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 618,
+     "n": 22
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 503,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 429,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 529,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 569,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 1608,
+     "n": 6
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 661,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 604,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 602,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "found",
+     "ms": 656,
+     "n": 3
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 734,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 687,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2076,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 672,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 664,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "found",
+     "ms": 837,
+     "n": 1
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "no_features",
+     "ms": 132,
+     "n": 0
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 82,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 414,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "Terrebonne Chauvin",
+   "key": "la-22109:36923",
+   "status": 200,
+   "ms": 8814,
+   "firstMs": 449,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 8260,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 340,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 812,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 275,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 172,
+     "n": 4
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 100,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 793,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 161,
+     "n": 2
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 54,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "coverage_unknown",
+     "ms": 108,
+     "n": 0
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 851,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 213,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 999,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1065,
+     "n": 1
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 441,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 254,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 374,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 357,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 447,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 448,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 569,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 559,
+     "n": 2
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 525,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 434,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "found",
+     "ms": 771,
+     "n": 1
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 582,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 1839,
+     "n": 9
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 589,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 540,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 657,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 660,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 840,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 685,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2360,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 662,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 791,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 883,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "no_features",
+     "ms": 68,
+     "n": 0
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 84,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 315,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "St. Bernard Chalmette",
+   "key": "la-22087:6280",
+   "status": 200,
+   "ms": 7312,
+   "firstMs": 381,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 20,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "found",
+     "ms": 3483,
+     "n": 1
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 3569,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 2013,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 473,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 13,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 185,
+     "n": 23
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 510,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1053,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 430,
+     "n": 11
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 367,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 500,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 1225,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 508,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 701,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1283,
+     "n": 4
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 861,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 798,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 745,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 756,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 784,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 807,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 920,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 928,
+     "n": 7
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 947,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 936,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "found",
+     "ms": 1546,
+     "n": 1
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 950,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 3069,
+     "n": 9
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 1186,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 1118,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 1125,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "found",
+     "ms": 1087,
+     "n": 1
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1318,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1309,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 3104,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1362,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1973,
+     "n": 1
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1552,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "no_features",
+     "ms": 4480,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "no_features",
+     "ms": 4397,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 225,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 325,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "no_features",
+     "ms": 6731,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 650,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "Denver (CO)",
+   "key": "co:954647",
+   "status": 200,
+   "ms": 15369,
+   "firstMs": 9859,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 682,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 817,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 5525,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 972,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 1010,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "no_features",
+     "ms": 912,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "partial",
+     "ms": 1616,
+     "n": 120
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 958,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 982,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "no_features",
+     "ms": 2001,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "source_error",
+     "ms": 640,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 951,
+     "n": 9
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 800,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "coverage_unknown",
+     "ms": 1066,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "coverage_unknown",
+     "ms": 1121,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "coverage_unknown",
+     "ms": 2040,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "found",
+     "ms": 2825,
+     "n": 52
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "no_features",
+     "ms": 518,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 1263,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 998,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 991,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "found",
+     "ms": 1593,
+     "n": 3
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 1607,
+     "n": 8
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 0,
+   "name": "Tampa (FL)",
+   "key": "fl:3487736",
+   "status": 200,
+   "ms": 1643,
+   "firstMs": 439,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 13,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "found",
+     "ms": 1180,
+     "n": 1
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 539,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 680,
+     "n": 2
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 435,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 486,
+     "n": 58
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 364,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "found",
+     "ms": 1190,
+     "n": 1
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 516,
+     "n": 24
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 287,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "coverage_unknown",
+     "ms": 564,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 292,
+     "n": 4
+    },
+    {
+     "id": "expansive-soils",
+     "status": "coverage_unknown",
+     "ms": 469,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 357,
+     "n": 2
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 755,
+     "n": 8
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "EBR downtown Baton Rouge",
+   "key": "la-22033:82442",
+   "status": 200,
+   "ms": 9185,
+   "firstMs": 35,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 18,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1737,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 2427,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 207,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 384,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 14,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 1152,
+     "n": 45
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 115,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 990,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 220,
+     "n": 19
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 62,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 125,
+     "n": 2
+    },
+    {
+     "id": "expansive-soils",
+     "status": "no_features",
+     "ms": 217,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 227,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 208,
+     "n": 3
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1140,
+     "n": 4
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 526,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 994,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 445,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 547,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 490,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 595,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 637,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "found",
+     "ms": 690,
+     "n": 31
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 499,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 575,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 720,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 735,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 2368,
+     "n": 5
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 809,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 794,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 797,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "found",
+     "ms": 838,
+     "n": 2
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1110,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1083,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2419,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "found",
+     "ms": 1004,
+     "n": 3
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1458,
+     "n": 1
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "found",
+     "ms": 1072,
+     "n": 1
+    },
+    {
+     "id": "la-buildings",
+     "status": "source_error",
+     "ms": 8997,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "found",
+     "ms": 3891,
+     "n": 3
+    },
+    {
+     "id": "la-planning",
+     "status": "found",
+     "ms": 4140,
+     "n": 1
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 288,
+     "n": 3
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 360,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "no_features",
+     "ms": 5463,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 459,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "EBR Shenandoah (suburban)",
+   "key": "la-22033:112695",
+   "status": 200,
+   "ms": 8195,
+   "firstMs": 40,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 29,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1554,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 989,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 792,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 566,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 22,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 289,
+     "n": 5
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 491,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1244,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 19,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 8048,
+     "n": 2
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 310,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 482,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 550,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 514,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 17,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 728,
+     "n": 1
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1354,
+     "n": 3
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 895,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 674,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "no_features",
+     "ms": 971,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "no_features",
+     "ms": 1037,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "no_features",
+     "ms": 1152,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "no_features",
+     "ms": 1190,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "no_features",
+     "ms": 1325,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "no_features",
+     "ms": 1331,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 999,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 925,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 1047,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 1102,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 2583,
+     "n": 5
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 1504,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 1186,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 1206,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 1317,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1551,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1443,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2942,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1505,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1973,
+     "n": 1
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1582,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "found",
+     "ms": 4854,
+     "n": 1
+    },
+    {
+     "id": "la-permits",
+     "status": "found",
+     "ms": 7796,
+     "n": 2
+    },
+    {
+     "id": "la-planning",
+     "status": "found",
+     "ms": 3535,
+     "n": 1
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 240,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 322,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "no_features",
+     "ms": 4644,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 477,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "Tangipahoa Hammond",
+   "key": "la-22105:1134160",
+   "status": 200,
+   "ms": 10058,
+   "firstMs": 33,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 20,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1878,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 353,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 752,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 477,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 13,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 1503,
+     "n": 61
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 443,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1000,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 210,
+     "n": 16
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 286,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "source_error",
+     "ms": 267,
+     "n": 0
+    },
+    {
+     "id": "expansive-soils",
+     "status": "source_error",
+     "ms": 10004,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 401,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 595,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1219,
+     "n": 6
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 721,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "found",
+     "ms": 575,
+     "n": 3
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 9363,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 9440,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 9470,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 9471,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 10001,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 9440,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 941,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 954,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 889,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 1007,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 1848,
+     "n": 4
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 1153,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 1128,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 1111,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 1115,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1481,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1864,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2714,
+     "n": 2
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1312,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 1340,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1866,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 188,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 330,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 413,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "Tangipahoa rural (Kentwood area)",
+   "key": "la-22105:1143628",
+   "status": 200,
+   "ms": 10032,
+   "firstMs": 33,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 19,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1615,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 733,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 726,
+     "n": 2
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 444,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 167,
+     "n": 8
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 738,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1136,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 7532,
+     "n": 6
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 236,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 333,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "source_error",
+     "ms": 9997,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 493,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 570,
+     "n": 1
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1193,
+     "n": 4
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 744,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 865,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 639,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 586,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 728,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 729,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 1085,
+     "n": 1
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 967,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 891,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 905,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 1071,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1295,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1005,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2566,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1105,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 1105,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1199,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 228,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "coverage_unknown",
+     "ms": 333,
+     "n": 0
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 426,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "Orleans French Quarter",
+   "key": "la-22071:109474374",
+   "status": 200,
+   "ms": 10297,
+   "firstMs": 32,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 22,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1627,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 302,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 755,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 605,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 16,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 614,
+     "n": 20
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 526,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 994,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 418,
+     "n": 32
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 286,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 473,
+     "n": 2
+    },
+    {
+     "id": "expansive-soils",
+     "status": "source_error",
+     "ms": 9997,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 509,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 699,
+     "n": 4
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1360,
+     "n": 2
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 886,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 771,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 798,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 745,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "found",
+     "ms": 1117,
+     "n": 1
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 812,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 2962,
+     "n": 10
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "found",
+     "ms": 978,
+     "n": 31
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 914,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 904,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "found",
+     "ms": 890,
+     "n": 1
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1375,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1004,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 3017,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1141,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1599,
+     "n": 1
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1242,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "found",
+     "ms": 4123,
+     "n": 5
+    },
+    {
+     "id": "la-permits",
+     "status": "found",
+     "ms": 4809,
+     "n": 5
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 284,
+     "n": 7
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 386,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "found",
+     "ms": 6975,
+     "n": 2
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 516,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "Jefferson Metairie",
+   "key": "la-22051:17871",
+   "status": 200,
+   "ms": 2738,
+   "firstMs": 30,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 19,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1517,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 739,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 697,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 413,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 13,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 166,
+     "n": 24
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 368,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1530,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 390,
+     "n": 5
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 217,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 375,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 1841,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 484,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 555,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1250,
+     "n": 1
+    },
+    {
+     "id": "la-bridges",
+     "status": "found",
+     "ms": 778,
+     "n": 2
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 676,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 692,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 728,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "found",
+     "ms": 1111,
+     "n": 1
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 928,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 2540,
+     "n": 9
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 955,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 893,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 878,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 888,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1501,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1119,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2560,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1125,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1802,
+     "n": 1
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1444,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "no_features",
+     "ms": 183,
+     "n": 0
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 288,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 405,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "St. Tammany Mandeville",
+   "key": "la-22103:48358",
+   "status": 200,
+   "ms": 2141,
+   "firstMs": 23,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1581,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 133,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 217,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 362,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 152,
+     "n": 16
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 105,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 747,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 2035,
+     "n": 3
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 57,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 131,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "no_features",
+     "ms": 794,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 136,
+     "n": 2
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 209,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1401,
+     "n": 1
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 589,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "found",
+     "ms": 280,
+     "n": 1
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 367,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 313,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "found",
+     "ms": 570,
+     "n": 1
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 357,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 1379,
+     "n": 7
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 340,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 387,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 406,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 443,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1401,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 578,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 1950,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 452,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 479,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 700,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 119,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 72,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 166,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "Acadia rural",
+   "key": "la-22001:2109",
+   "status": 200,
+   "ms": 2129,
+   "firstMs": 24,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 10,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "found",
+     "ms": 214,
+     "n": 4
+    },
+    {
+     "id": "waterways",
+     "status": "found",
+     "ms": 2042,
+     "n": 3
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 289,
+     "n": 4
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 359,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "coverage_unknown",
+     "ms": 151,
+     "n": 0
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 105,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 934,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 145,
+     "n": 1
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 57,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 131,
+     "n": 2
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 225,
+     "n": 2
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 140,
+     "n": 3
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 625,
+     "n": 7
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1373,
+     "n": 7
+    },
+    {
+     "id": "la-bridges",
+     "status": "found",
+     "ms": 500,
+     "n": 1
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 310,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 313,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 303,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 402,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 351,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 1349,
+     "n": 5
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 398,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 400,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 399,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 432,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 730,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 513,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 1998,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 480,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 496,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 815,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 137,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 74,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 159,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "East Feliciana Clinton",
+   "key": "la-22037:25415",
+   "status": 200,
+   "ms": 2059,
+   "firstMs": 18,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 1348,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 642,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 317,
+     "n": 2
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 391,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 138,
+     "n": 11
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 98,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 702,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 147,
+     "n": 6
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 53,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 131,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "no_features",
+     "ms": 223,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 321,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 202,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1087,
+     "n": 2
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 494,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 318,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 320,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 319,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 347,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 383,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "no_features",
+     "ms": 540,
+     "n": 0
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 417,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 430,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 424,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 456,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 696,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 664,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2033,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 485,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 500,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 668,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 72,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "coverage_unknown",
+     "ms": 75,
+     "n": 0
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 448,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "Ouachita Monroe",
+   "key": "la-22073:53416",
+   "status": 200,
+   "ms": 1965,
+   "firstMs": 21,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 11,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 409,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 443,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 180,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 379,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 154,
+     "n": 19
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 103,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 732,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 145,
+     "n": 6
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 52,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 127,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "no_features",
+     "ms": 1155,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 255,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 203,
+     "n": 4
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1168,
+     "n": 4
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 479,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 271,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 320,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 315,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 321,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 338,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "no_features",
+     "ms": 410,
+     "n": 0
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 381,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 399,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 408,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "found",
+     "ms": 430,
+     "n": 8
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1151,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 599,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 1905,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "found",
+     "ms": 613,
+     "n": 1
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1136,
+     "n": 2
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 635,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 152,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "coverage_unknown",
+     "ms": 67,
+     "n": 0
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "no_features",
+     "ms": 338,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 174,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "Calcasieu Lake Charles",
+   "key": "la-22019:69318",
+   "status": 200,
+   "ms": 4644,
+   "firstMs": 21,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 9,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 238,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 784,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 236,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 405,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 666,
+     "n": 76
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 112,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 623,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 4555,
+     "n": 11
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 67,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "coverage_unknown",
+     "ms": 140,
+     "n": 0
+    },
+    {
+     "id": "expansive-soils",
+     "status": "coverage_unknown",
+     "ms": 265,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 265,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 2,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 255,
+     "n": 1
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1404,
+     "n": 5
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 500,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 281,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 387,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 338,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "no_features",
+     "ms": 421,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 365,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 1381,
+     "n": 6
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 423,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 371,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 425,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "found",
+     "ms": 492,
+     "n": 3
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 740,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 582,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2017,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 490,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 502,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "found",
+     "ms": 687,
+     "n": 1
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "no_features",
+     "ms": 68,
+     "n": 0
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 82,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 176,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "Terrebonne Chauvin",
+   "key": "la-22109:36923",
+   "status": 200,
+   "ms": 8211,
+   "firstMs": 27,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 16,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 8062,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 5244,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 1178,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 475,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 169,
+     "n": 4
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 458,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 990,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 8,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 161,
+     "n": 2
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 254,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "coverage_unknown",
+     "ms": 369,
+     "n": 0
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 1064,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 600,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 1316,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1193,
+     "n": 1
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 779,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 695,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 696,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 672,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "found",
+     "ms": 981,
+     "n": 1
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 682,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 1841,
+     "n": 9
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 1038,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 849,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 873,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "coverage_unknown",
+     "ms": 803,
+     "n": 0
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1148,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1027,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2637,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1131,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "no_features",
+     "ms": 1156,
+     "n": 0
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1214,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "no_features",
+     "ms": 273,
+     "n": 0
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 83,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 497,
+     "n": 1
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "St. Bernard Chalmette",
+   "key": "la-22087:6280",
+   "status": 200,
+   "ms": 9227,
+   "firstMs": 36,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 21,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "found",
+     "ms": 3117,
+     "n": 1
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 1356,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 1462,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 509,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 16,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 161,
+     "n": 23
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 432,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 1022,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 15,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 465,
+     "n": 11
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 239,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 414,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 1339,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 559,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 12,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 679,
+     "n": 2
+    },
+    {
+     "id": "la-roads",
+     "status": "found",
+     "ms": 1286,
+     "n": 4
+    },
+    {
+     "id": "la-bridges",
+     "status": "no_features",
+     "ms": 859,
+     "n": 0
+    },
+    {
+     "id": "rail-lines",
+     "status": "no_features",
+     "ms": 778,
+     "n": 0
+    },
+    {
+     "id": "la-oil-gas-wells",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-orphan-wells",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-injection-wells",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-tank-batteries",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-legacy-sites",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-water-wells",
+     "status": "source_error",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "la-caverns",
+     "status": "no_features",
+     "ms": 688,
+     "n": 0
+    },
+    {
+     "id": "la-state-leases",
+     "status": "no_features",
+     "ms": 647,
+     "n": 0
+    },
+    {
+     "id": "la-coastal-zone",
+     "status": "found",
+     "ms": 1127,
+     "n": 1
+    },
+    {
+     "id": "la-coastal-permits",
+     "status": "no_features",
+     "ms": 715,
+     "n": 0
+    },
+    {
+     "id": "la-cpra-projects",
+     "status": "found",
+     "ms": 2711,
+     "n": 9
+    },
+    {
+     "id": "la-levee-gates",
+     "status": "no_features",
+     "ms": 924,
+     "n": 0
+    },
+    {
+     "id": "la-oyster-leases",
+     "status": "no_features",
+     "ms": 839,
+     "n": 0
+    },
+    {
+     "id": "la-water-bottoms",
+     "status": "no_features",
+     "ms": 871,
+     "n": 0
+    },
+    {
+     "id": "epa-cleanups",
+     "status": "found",
+     "ms": 896,
+     "n": 1
+    },
+    {
+     "id": "critical-habitat",
+     "status": "no_features",
+     "ms": 1262,
+     "n": 0
+    },
+    {
+     "id": "huc12-watershed",
+     "status": "found",
+     "ms": 1146,
+     "n": 1
+    },
+    {
+     "id": "nri-tract",
+     "status": "found",
+     "ms": 2758,
+     "n": 1
+    },
+    {
+     "id": "la-levees",
+     "status": "no_features",
+     "ms": 1147,
+     "n": 0
+    },
+    {
+     "id": "la-leveed-areas",
+     "status": "found",
+     "ms": 1688,
+     "n": 1
+    },
+    {
+     "id": "opportunity-zone",
+     "status": "no_features",
+     "ms": 1228,
+     "n": 0
+    },
+    {
+     "id": "la-buildings",
+     "status": "no_features",
+     "ms": 3513,
+     "n": 0
+    },
+    {
+     "id": "la-permits",
+     "status": "source_error",
+     "ms": 9001,
+     "n": 0
+    },
+    {
+     "id": "la-planning",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "nsi-structures",
+     "status": "found",
+     "ms": 372,
+     "n": 1
+    },
+    {
+     "id": "la-subsidence",
+     "status": "found",
+     "ms": 337,
+     "n": 1
+    },
+    {
+     "id": "la-zoning-local",
+     "status": "outside_coverage",
+     "ms": 5,
+     "n": 0
+    },
+    {
+     "id": "la-distress",
+     "status": "partial",
+     "ms": 9002,
+     "n": 0
+    },
+    {
+     "id": "nfip-tract-claims",
+     "status": "found",
+     "ms": 617,
+     "n": 2
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "Denver (CO)",
+   "key": "co:954647",
+   "status": 200,
+   "ms": 3087,
+   "firstMs": 34,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 19,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "coverage_unknown",
+     "ms": 282,
+     "n": 0
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 410,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 390,
+     "n": 1
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 518,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "no_features",
+     "ms": 370,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "partial",
+     "ms": 732,
+     "n": 120
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 444,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "no_features",
+     "ms": 774,
+     "n": 0
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "no_features",
+     "ms": 477,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "source_error",
+     "ms": 150,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 3056,
+     "n": 9
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 231,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "coverage_unknown",
+     "ms": 461,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "coverage_unknown",
+     "ms": 523,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "coverage_unknown",
+     "ms": 754,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "found",
+     "ms": 1143,
+     "n": 52
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "no_features",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "outside_coverage",
+     "ms": 6,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 642,
+     "n": 1
+    },
+    {
+     "id": "expansive-soils",
+     "status": "found",
+     "ms": 484,
+     "n": 1
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 507,
+     "n": 1
+    },
+    {
+     "id": "colorado-districts",
+     "status": "found",
+     "ms": 859,
+     "n": 3
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 925,
+     "n": 8
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  },
+  {
+   "round": 1,
+   "name": "Tampa (FL)",
+   "key": "fl:3487736",
+   "status": 200,
+   "ms": 1103,
+   "firstMs": 17,
+   "groups": [
+    {
+     "id": "flood",
+     "status": "source_error",
+     "ms": 7,
+     "n": 0
+    },
+    {
+     "id": "wetlands",
+     "status": "found",
+     "ms": 1070,
+     "n": 1
+    },
+    {
+     "id": "waterways",
+     "status": "no_features",
+     "ms": 359,
+     "n": 0
+    },
+    {
+     "id": "soils",
+     "status": "found",
+     "ms": 354,
+     "n": 2
+    },
+    {
+     "id": "faults",
+     "status": "no_features",
+     "ms": 381,
+     "n": 0
+    },
+    {
+     "id": "roads",
+     "status": "outside_coverage",
+     "ms": 4,
+     "n": 0
+    },
+    {
+     "id": "facilities",
+     "status": "found",
+     "ms": 360,
+     "n": 58
+    },
+    {
+     "id": "superfund",
+     "status": "coverage_unknown",
+     "ms": 123,
+     "n": 0
+    },
+    {
+     "id": "karst",
+     "status": "found",
+     "ms": 877,
+     "n": 1
+    },
+    {
+     "id": "mines",
+     "status": "no_features",
+     "ms": 3,
+     "n": 0
+    },
+    {
+     "id": "undermined-areas",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "colorado-aml",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "survey-control",
+     "status": "found",
+     "ms": 210,
+     "n": 24
+    },
+    {
+     "id": "groundwater-sites",
+     "status": "source_error",
+     "ms": 53,
+     "n": 0
+    },
+    {
+     "id": "colorado-local-roads",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "colorado-bridges",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "denver-storm",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "colorado-tanks",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "oil-gas-wells",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "florida-subsidence",
+     "status": "coverage_unknown",
+     "ms": 502,
+     "n": 0
+    },
+    {
+     "id": "structures",
+     "status": "found",
+     "ms": 119,
+     "n": 4
+    },
+    {
+     "id": "expansive-soils",
+     "status": "coverage_unknown",
+     "ms": 200,
+     "n": 0
+    },
+    {
+     "id": "wildfire-hazard",
+     "status": "found",
+     "ms": 259,
+     "n": 2
+    },
+    {
+     "id": "colorado-districts",
+     "status": "outside_coverage",
+     "ms": 1,
+     "n": 0
+    },
+    {
+     "id": "schools",
+     "status": "found",
+     "ms": 357,
+     "n": 8
+    },
+    {
+     "id": "wet-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    },
+    {
+     "id": "dry-utilities",
+     "status": "not_queried",
+     "ms": null,
+     "n": 0
+    }
+   ],
+   "error": ""
+  }
+ ],
+ "summary": {
+  "n": 30,
+  "p50": 4644,
+  "p95": 10441,
+  "max": 15369,
+  "firstP50": 36
+ }
+}

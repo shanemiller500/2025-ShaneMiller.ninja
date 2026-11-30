@@ -16,7 +16,8 @@ export type ZoningLookup = {
   checkedAt: string;
   jurisdiction: Jurisdiction | null;
   district: ZoningDistrict | null;
-  source: { name: string; layerUrl: string; method: "parcel" | "catalog" } | null;
+  /** "reviewed": a pinned, rights-cleared jurisdiction layer (Louisiana), not catalog discovery. */
+  source: { name: string; layerUrl: string; method: "parcel" | "catalog" | "reviewed" } | null;
   note: string;
   /** The publisher's own pages, linked (never read) when its data is withheld. */
   officialLinks?: { label: string; url: string }[];

@@ -1,0 +1,99 @@
+{
+ "base": "http://localhost:3007",
+ "checkedAt": "2026-11-30T19:28:44.840Z",
+ "results": {
+  "desktop East Baton Rouge: parcel boundaries render": {
+   "ok": true,
+   "extra": "544 rendered"
+  },
+  "desktop East Baton Rouge: parcel panel opens": {
+   "ok": true,
+   "extra": "[708,520]"
+  },
+  "desktop East Baton Rouge: panel shows \"Assessment number\"": true,
+  "desktop East Baton Rouge: panel shows \"Tax roll\"": true,
+  "desktop East Baton Rouge: panel shows \"Fair market\"": true,
+  "desktop East Baton Rouge: panel shows \"Reported owner\"": true,
+  "desktop East Baton Rouge: panel shows \"Zoning\"": true,
+  "desktop East Baton Rouge: not a site report": true,
+  "desktop East Baton Rouge: Colorado notices panel only on Colorado parcels": true,
+  "desktop East Baton Rouge: no Not-in-this-feed owner type or data date": true,
+  "desktop East Baton Rouge: panel excerpt": "",
+  "desktop Tangipahoa: parcel boundaries render": {
+   "ok": true,
+   "extra": "602 rendered"
+  },
+  "desktop Tangipahoa: parcel panel opens": {
+   "ok": true,
+   "extra": "[700,520]"
+  },
+  "desktop Tangipahoa: panel shows \"School district\"": true,
+  "desktop Tangipahoa: panel shows \"TanGIS\"": true,
+  "desktop Tangipahoa: not a site report": true,
+  "desktop Tangipahoa: Colorado notices panel only on Colorado parcels": true,
+  "desktop Tangipahoa: no Not-in-this-feed owner type or data date": true,
+  "desktop Tangipahoa: panel excerpt": "",
+  "desktop Boulder (CO): parcel boundaries render": {
+   "ok": false,
+   "extra": "0 rendered"
+  },
+  "desktop Boulder (CO): parcel panel opens": {
+   "ok": true,
+   "extra": "null"
+  },
+  "desktop Boulder (CO): panel shows \"Owner\"": false,
+  "desktop Boulder (CO): panel shows \"Assessor\"": true,
+  "desktop Boulder (CO): not a site report": true,
+  "desktop Boulder (CO): Colorado notices panel only on Colorado parcels": true,
+  "desktop Boulder (CO): panel excerpt": ".",
+  "mobile East Baton Rouge: parcel boundaries render": {
+   "ok": true,
+   "extra": "208 rendered"
+  },
+  "mobile East Baton Rouge: parcel panel opens": {
+   "ok": true,
+   "extra": "[203,450]"
+  },
+  "mobile East Baton Rouge: panel shows \"Assessment number\"": true,
+  "mobile East Baton Rouge: panel shows \"Tax roll\"": true,
+  "mobile East Baton Rouge: panel shows \"Fair market\"": true,
+  "mobile East Baton Rouge: panel shows \"Reported owner\"": true,
+  "mobile East Baton Rouge: panel shows \"Zoning\"": true,
+  "mobile East Baton Rouge: not a site report": true,
+  "mobile East Baton Rouge: Colorado notices panel only on Colorado parcels": true,
+  "mobile East Baton Rouge: no Not-in-this-feed owner type or data date": true,
+  "mobile East Baton Rouge: panel excerpt": "",
+  "mobile Tangipahoa: parcel boundaries render": {
+   "ok": true,
+   "extra": "186 rendered"
+  },
+  "mobile Tangipahoa: parcel panel opens": {
+   "ok": true,
+   "extra": "[195,450]"
+  },
+  "mobile Tangipahoa: panel shows \"School district\"": true,
+  "mobile Tangipahoa: panel shows \"TanGIS\"": true,
+  "mobile Tangipahoa: not a site report": true,
+  "mobile Tangipahoa: Colorado notices panel only on Colorado parcels": true,
+  "mobile Tangipahoa: no Not-in-this-feed owner type or data date": true,
+  "mobile Tangipahoa: panel excerpt": "",
+  "mobile Boulder (CO): parcel boundaries render": {
+   "ok": false,
+   "extra": "0 rendered"
+  },
+  "mobile Boulder (CO): parcel panel opens": {
+   "ok": true,
+   "extra": "null"
+  },
+  "mobile Boulder (CO): panel shows \"Owner\"": false,
+  "mobile Boulder (CO): panel shows \"Assessor\"": true,
+  "mobile Boulder (CO): not a site report": true,
+  "mobile Boulder (CO): Colorado notices panel only on Colorado parcels": true,
+  "mobile Boulder (CO): panel excerpt": "y"
+ },
+ "exceptions": [],
+ "consoleErrors": [
+  "Mixpanel token is missing.",
+  "Mixpanel token is missing."
+ ]
+}

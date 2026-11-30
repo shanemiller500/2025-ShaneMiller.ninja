@@ -1,0 +1,102 @@
+{
+ "base": "http://localhost:3007",
+ "checkedAt": "2026-11-30T01:38:30.180Z",
+ "exceptions": [],
+ "consoleErrors": [
+  "Mixpanel token is missing."
+ ],
+ "results": [
+  {
+   "viewport": "desktop",
+   "place": "Baton Rouge (cleared)",
+   "loaded": true,
+   "statusBeforeClick": "Louisiana · Iberville Parish: restricted (login) · St. Martin Parish: no public parcels · West Baton Rouge Parish: restricted (login). 335 parcels from East Baton Rouge Parish, Louisiana · click a boundary for details.",
+   "panel": true,
+   "checks": {
+    "Louisiana · East Baton Rouge Parish": false,
+    "Assessment number": false,
+    "Licence evidence": false,
+    "Public Domain": false,
+    "Reported owner": true
+   },
+   "absent": {
+    "Local preview only": true
+   },
+   "horizontalScroll": false
+  },
+  {
+   "viewport": "desktop",
+   "place": "Hammond (cleared)",
+   "loaded": true,
+   "statusBeforeClick": "Map key\nParcels\nResidential\nCommercial\nAgriculture\nIndustrial\nPublic / exempt\nVacant land\nOther / unclassified\n\n310 parcels from Tangipahoa Parish, Louisiana · click a boundary for details.\n\nColors group the assessor's reported land use (Boulder County: its account type). Gray means the public recor",
+   "panel": true,
+   "checks": {
+    "Louisiana · Tangipahoa Parish": false,
+    "School district": false,
+    "TanGIS": false
+   },
+   "absent": {
+    "Local preview only": true
+   },
+   "horizontalScroll": false
+  },
+  {
+   "viewport": "desktop",
+   "place": "Shreveport (restricted)",
+   "loaded": true,
+   "statusBeforeClick": "Map key\nParcels\nResidential\nCommercial\nAgriculture\nIndustrial\nPublic / exempt\nVacant land\nOther / unclassified\n\nLouisiana · Bossier Parish: restricted (login) · Caddo Parish: restricted (login).\n\nColors group the assessor's reported land use (Boulder County: its account type). Gray means the public ",
+   "panel": false,
+   "checks": {
+    "Caddo Parish: restricted (login)": true
+   },
+   "absent": {},
+   "horizontalScroll": false
+  },
+  {
+   "viewport": "mobile",
+   "place": "Baton Rouge (cleared)",
+   "loaded": true,
+   "statusBeforeClick": "",
+   "panel": true,
+   "checks": {
+    "Louisiana · East Baton Rouge Parish": false,
+    "Assessment number": false,
+    "Licence evidence": false,
+    "Public Domain": false,
+    "Reported owner": true
+   },
+   "absent": {
+    "Local preview only": true
+   },
+   "horizontalScroll": false
+  },
+  {
+   "viewport": "mobile",
+   "place": "Hammond (cleared)",
+   "loaded": true,
+   "statusBeforeClick": "",
+   "panel": true,
+   "checks": {
+    "Louisiana · Tangipahoa Parish": false,
+    "School district": false,
+    "TanGIS": false
+   },
+   "absent": {
+    "Local preview only": true
+   },
+   "horizontalScroll": false
+  },
+  {
+   "viewport": "mobile",
+   "place": "Shreveport (restricted)",
+   "loaded": true,
+   "statusBeforeClick": "Map key\nParcels\nResidential\nCommercial\nAgriculture\nIndustrial\nPublic / exempt\nVacant land\nOther / unclassified\n\nLouisiana · Bossier Parish: restricted (login) · Caddo Parish: restricted (login).\n\nColors group the assessor's reported land use (Boulder County: its account type). Gray means the public ",
+   "panel": false,
+   "checks": {
+    "Caddo Parish: restricted (login)": true
+   },
+   "absent": {},
+   "horizontalScroll": false
+  }
+ ]
+}

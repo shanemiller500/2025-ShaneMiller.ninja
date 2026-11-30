@@ -43,8 +43,8 @@ export function aggregate(rows) {
   return { state: summarise(rows), counties: pack(by('county')), tracts: pack(by('tract')) };
 }
 
-async function yearRows(year, log) {
-  const params = new URLSearchParams({ states: STATE, years: String(year), actions_taken: '1', loan_purposes: '1' });
+async function yearRows(year, log, state = STATE) {
+  const params = new URLSearchParams({ states: state, years: String(year), actions_taken: '1', loan_purposes: '1' });
   const response = await fetch(`${API}?${params}`, { signal: AbortSignal.timeout(900000) });
   if (!response.ok || !response.body) throw new Error(`HMDA ${year}: HTTP ${response.status}`);
   const lines = createInterface({ input: Readable.fromWeb(response.body), crlfDelay: Infinity });
@@ -59,22 +59,26 @@ async function yearRows(year, log) {
   return rows;
 }
 
-export async function buildHmda(log = console.log) {
+export async function buildHmda(log = console.log, { state = STATE, fips = STATE_FIPS } = {}) {
   const years = {};
-  for (const year of YEARS) years[year] = aggregate(await yearRows(year, log));
+  for (const year of YEARS) years[year] = aggregate(await yearRows(year, log, state));
   return {
-    builtAt: new Date().toISOString(), state: STATE_FIPS, years: YEARS, minSales: MIN_SALES, source: `${API}?states=${STATE}&actions_taken=1&loan_purposes=1`,
+    builtAt: new Date().toISOString(), state: fips, years: YEARS, minSales: MIN_SALES, source: `${API}?states=${state}&actions_taken=1&loan_purposes=1`,
     filter: 'Originated first-lien home-purchase loans, principal residence, one site-built unit, not business purpose; property value is HMDA’s $10,000-band midpoint',
     byYear: years,
   };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const bundle = await buildHmda();
+  // --state=LA builds Louisiana (la-hmda.json.gz); the default stays Colorado (co-hmda.json.gz).
+  const code = (process.argv.find((arg) => arg.startsWith('--state='))?.slice(8) ?? STATE).toUpperCase();
+  const fips = { CO: '08', LA: '22' }[code];
+  if (!fips) throw new Error(`Unsupported --state=${code}`);
+  const bundle = await buildHmda(console.log, { state: code, fips });
   const out = join(process.cwd(), 'data', 'land-intelligence', 'market');
   await mkdir(out, { recursive: true });
   const gz = gzipSync(JSON.stringify(bundle));
-  await writeFile(join(out, 'co-hmda.json.gz'), gz);
+  await writeFile(join(out, `${code.toLowerCase()}-hmda.json.gz`), gz);
   const [latest] = YEARS, y = bundle.byYear[latest];
-  console.log(`co-hmda.json.gz ${(gz.length / 1024).toFixed(0)} KB · ${latest}: statewide median $${y.state.median?.toLocaleString()} from ${y.state.n.toLocaleString()} purchases · ${Object.keys(y.counties).length} counties · ${Object.values(y.tracts).filter((t) => t.median).length} tracts with ${MIN_SALES}+ purchases`);
+  console.log(`${code.toLowerCase()}-hmda.json.gz ${(gz.length / 1024).toFixed(0)} KB · ${latest}: statewide median $${y.state.median?.toLocaleString()} from ${y.state.n.toLocaleString()} purchases · ${Object.keys(y.counties).length} counties · ${Object.values(y.tracts).filter((t) => t.median).length} tracts with ${MIN_SALES}+ purchases`);
 }

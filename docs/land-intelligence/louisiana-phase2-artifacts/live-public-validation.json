@@ -1,0 +1,954 @@
+{
+ "base": "http://localhost:3007",
+ "mode": "public",
+ "at": "2026-11-30T05:42:06.700Z",
+ "parcels": [
+  {
+   "name": "EBR downtown Baton Rouge",
+   "kind": "urban",
+   "key": "la-22033:82442",
+   "inspectionMs": 3814,
+   "status": 200,
+   "groups": {
+    "la-oil-gas-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-orphan-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-injection-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-tank-batteries": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-legacy-sites": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-water-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-caverns": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-state-leases": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-coastal-zone": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-coastal-permits": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-cpra-projects": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-levee-gates": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-oyster-leases": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-water-bottoms": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-buildings": {
+     "status": "found",
+     "n": 2,
+     "sample": [
+      "Building, 11,309 sq ft footprint | built 1980 · 6 floor(s) · 75 ft tall · ground elevation 51 ft · roof elevation 126 ft (vertical datum not stated by the publi",
+      "Building, 856 sq ft footprint | year built not published · 1 floor(s) · 23 ft tall · ground elevation 52 ft · roof elevation 75 ft (vertical datum not stated by"
+     ],
+     "ms": 453
+    },
+    "la-permits": {
+     "status": "found",
+     "n": 3,
+     "sample": [
+      "Mechanical Permit (C) 173911 | issued 2025-07-25 · Commercial · 0 · $250,000 project value · Quantity = 1 - Air Cooled Chiller Removal and Replacement",
+      "Occupancy Permit (C) 162116 | issued 2024-07-26 · Commercial · 0 · 0 · This building will be used as a classroom for performing arts and band."
+     ],
+     "ms": 456
+    },
+    "la-planning": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "Zoning C5 at 339 FLORIDA ST | existing land use INST · future land use DC · design level Downtown · enterprise zone · economic development zone · redevelopment "
+     ],
+     "ms": 3732
+    },
+    "nsi-structures": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-subsidence": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "nfip-tract-claims": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "38 NFIP claims in tract 22033005100, 1979–2019 | $728,893 paid in total · 8 since 2016 · most in 2019 (6) · tract total; not this property"
+     ],
+     "ms": 524
+    },
+    "huc12-watershed": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "Ward Creek watershed | HUC 080702020803 · 28,997 acres · drains to 080702020804"
+     ],
+     "ms": 612,
+     "authority": 1
+    },
+    "epa-cleanups": {
+     "status": "found",
+     "n": 2,
+     "sample": [
+      "Cleanup site, 342 LAFAYETTE STREET | Brownfield · BATON ROUGE · 584 ft from the parcel",
+      "Cleanup site, 2200 SCENIC HIGHWAY | Superfund · BATON ROUGE · 689 ft from the parcel"
+     ],
+     "ms": 688,
+     "authority": 2
+    },
+    "nri-tract": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "Tract 22033005100: overall risk relatively moderate | hurricane relatively high · coastal flooding no rating · inland flooding relatively moderate · social vuln"
+     ],
+     "ms": 2180,
+     "authority": 1
+    },
+    "rail-lines": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 744,
+     "authority": 0
+    },
+    "la-roads": {
+     "status": "found",
+     "n": 4,
+     "sample": [
+      "FLORIDA ST | feature class A30 · speed category 35 mph · data year 2016 · 33 ft from the parcel",
+      "N 4th St | feature class A40 · speed category 25 mph · data year 2016 · 36 ft from the parcel"
+     ],
+     "ms": 762,
+     "authority": 4
+    },
+    "critical-habitat": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 858,
+     "authority": 0
+    },
+    "la-bridges": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 1567,
+     "authority": 0
+    }
+   },
+   "history": [
+    {
+     "source": "East Baton Rouge Parish Assessor, tax roll (data.brla.gov)",
+     "preview": false,
+     "years": 11,
+     "latest": [
+      2025,
+      7499133,
+      1097870
+     ],
+     "transfers": 5,
+     "dropped": 0,
+     "taxSale": null,
+     "priced": 0
+    }
+   ],
+   "historyCheck": {
+    "taxYear": "2025",
+    "authorityAssessedSum": 1097870,
+    "oursAssessed": 1097870,
+    "authorityFmvSum": 7499133,
+    "oursFmv": 7499133,
+    "match": true
+   },
+   "market": {
+    "listings": true,
+    "listingMonth": "2026-10",
+    "dom": 78,
+    "zhvi": 231994,
+    "hmdaCounty": 285000,
+    "hmdaYear": 2025
+   },
+   "zoning": {
+    "status": "found",
+    "code": "C5",
+    "source": "East Baton Rouge City-Parish Planning Commission zoning (Public Domain)",
+    "method": "reviewed"
+   }
+  },
+  {
+   "name": "EBR Shenandoah (suburban)",
+   "kind": "suburban",
+   "key": "la-22033:112695",
+   "inspectionMs": 4553,
+   "status": 200,
+   "groups": {
+    "la-oil-gas-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-orphan-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-injection-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-tank-batteries": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-legacy-sites": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-water-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-caverns": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-state-leases": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-coastal-zone": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-coastal-permits": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-cpra-projects": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-levee-gates": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-oyster-leases": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-water-bottoms": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-buildings": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "Building, 3,760 sq ft footprint | year built not published · 0 · ground elevation 43 ft · roof elevation 43 ft (vertical datum not stated by the publisher)"
+     ],
+     "ms": 150
+    },
+    "la-permits": {
+     "status": "found",
+     "n": 2,
+     "sample": [
+      "Accessory Structure (R) 126939 | issued 2021-12-16 · Residential · 1 sq ft · $4,000 project value · additional patio",
+      "New Building Permit (R) 116731 | issued 2020-11-12 · Residential · 3,455 sq ft · $390,000 project value · New Single Family Dwelling"
+     ],
+     "ms": 4345
+    },
+    "la-planning": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "Zoning not recorded at 6149 WOOD WREN DR | existing land use LDR · future land use RN · design level Suburban · false · false · fire: St. George Fire District #"
+     ],
+     "ms": 422
+    },
+    "nsi-structures": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "la-subsidence": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 13
+    },
+    "nfip-tract-claims": {
+     "status": "found",
+     "n": 2,
+     "sample": [
+      "10 NFIP claims in tract 22033003913, 2016–2023 | $1,119,992 paid in total · 10 since 2016 · most in 2021 (5) · tract total; not this property",
+      "21 NFIP claims in tract 22033003906, 1979–2021 (2010 tract boundary) | $669,053 paid in total · 4 since 2016 · most in 2021 (3) · tract total; not this property"
+     ],
+     "ms": 625
+    },
+    "huc12-watershed": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "Clay Cut Bayou-Amite River watershed | HUC 080702020904 · 39,512 acres · drains to 080702020905"
+     ],
+     "ms": 552,
+     "authority": 1
+    },
+    "epa-cleanups": {
+     "status": "coverage_unknown",
+     "n": 0,
+     "sample": [],
+     "ms": 626,
+     "authority": 0
+    },
+    "nri-tract": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "Tract 22033003913: overall risk relatively high | hurricane very high · coastal flooding relatively low · inland flooding relatively high · social vulnerability"
+     ],
+     "ms": 2208,
+     "authority": 1
+    },
+    "la-bridges": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 1418,
+     "authority": 0
+    },
+    "rail-lines": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 686,
+     "authority": 0
+    },
+    "critical-habitat": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 1045,
+     "authority": 0
+    },
+    "la-roads": {
+     "status": "found",
+     "n": 3,
+     "sample": [
+      "WHITE HERON CT | data year 2021 · 16 ft from the parcel",
+      "WOOD WREN DR | data year 2021 · 23 ft from the parcel"
+     ],
+     "ms": 740,
+     "authority": 3
+    }
+   },
+   "history": [
+    {
+     "source": "East Baton Rouge Parish Assessor, tax roll (data.brla.gov)",
+     "preview": false,
+     "years": 0,
+     "latest": null,
+     "transfers": 0,
+     "dropped": 0,
+     "taxSale": null,
+     "priced": 0
+    }
+   ],
+   "historyCheck": "no roll rows for this assessment",
+   "market": {
+    "listings": true,
+    "listingMonth": "2026-10",
+    "dom": 78,
+    "zhvi": 231994,
+    "hmdaCounty": 285000,
+    "hmdaYear": 2025
+   },
+   "zoning": {
+    "status": "none",
+    "code": null,
+    "source": null,
+    "method": null
+   }
+  },
+  {
+   "name": "Tangipahoa Hammond",
+   "kind": "urban",
+   "key": "la-22105:1134160",
+   "inspectionMs": 2589,
+   "status": 200,
+   "groups": {
+    "la-oil-gas-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-orphan-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-injection-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-tank-batteries": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-legacy-sites": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-water-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-caverns": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-state-leases": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-coastal-zone": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-coastal-permits": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-cpra-projects": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-levee-gates": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-oyster-leases": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-water-bottoms": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-buildings": {
+     "status": "outside_coverage",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-permits": {
+     "status": "outside_coverage",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-planning": {
+     "status": "outside_coverage",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "nsi-structures": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "la-subsidence": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 17
+    },
+    "nfip-tract-claims": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "82 NFIP claims in tract 22105954200, 1979–2024 | $2,122,505 paid in total · 34 since 2016 · most in 2021 (32) · tract total; not this property"
+     ],
+     "ms": 609
+    },
+    "huc12-watershed": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "Ponchatoula Creek watershed | HUC 080702030305 · 13,605 acres · drains to 080702030306"
+     ],
+     "ms": 557,
+     "authority": 1
+    },
+    "la-roads": {
+     "status": "found",
+     "n": 6,
+     "sample": [
+      "E Charles St | feature class A41 · speed category 25 mph · data year 2016 · 26 ft from the parcel",
+      "E Charles St | feature class A41 · speed category 25 mph · data year 2016 · 26 ft from the parcel"
+     ],
+     "ms": 664,
+     "authority": 5
+    },
+    "epa-cleanups": {
+     "status": "coverage_unknown",
+     "n": 0,
+     "sample": [],
+     "ms": 689,
+     "authority": 0
+    },
+    "rail-lines": {
+     "status": "found",
+     "n": 3,
+     "sample": [
+      "CN line, MCCOMB subdivision | 1 track(s) · passenger A · trackage rights AMTK",
+      "CN line, HAMMOND INDUSTRIAL SPUR subdivision | 1 track(s) · 735 ft from the parcel"
+     ],
+     "ms": 1888,
+     "authority": 3
+    },
+    "nri-tract": {
+     "status": "found",
+     "n": 2,
+     "sample": [
+      "Tract 22105954200: overall risk very high | hurricane very high · coastal flooding no rating · inland flooding very high · social vulnerability relatively moder",
+      "Tract 22105954400: overall risk relatively high | hurricane very high · coastal flooding no rating · inland flooding relatively high · social vulnerability rela"
+     ],
+     "ms": 2028,
+     "authority": 2
+    },
+    "critical-habitat": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 780,
+     "authority": 0
+    },
+    "la-bridges": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 1373,
+     "authority": 0
+    }
+   },
+   "history": [],
+   "market": {
+    "listings": true,
+    "listingMonth": "2026-10",
+    "dom": 77,
+    "zhvi": 222554,
+    "hmdaCounty": 265000,
+    "hmdaYear": 2025
+   },
+   "zoning": {
+    "status": "none",
+    "code": null,
+    "source": null,
+    "method": null
+   }
+  },
+  {
+   "name": "Tangipahoa rural (Kentwood area)",
+   "kind": "rural",
+   "key": "la-22105:1143628",
+   "inspectionMs": 2201,
+   "status": 200,
+   "groups": {
+    "la-oil-gas-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-orphan-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-injection-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-tank-batteries": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-legacy-sites": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-water-wells": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-caverns": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-state-leases": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-coastal-zone": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-coastal-permits": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-cpra-projects": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-levee-gates": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-oyster-leases": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-water-bottoms": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-buildings": {
+     "status": "outside_coverage",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-permits": {
+     "status": "outside_coverage",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-planning": {
+     "status": "outside_coverage",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "nsi-structures": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "la-subsidence": {
+     "status": "not_queried",
+     "n": 0,
+     "sample": [],
+     "ms": 5
+    },
+    "nfip-tract-claims": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "27 NFIP claims in tract 22105953300, 1985–2023 | $285,519 paid in total · 12 since 2016 · most in 2016 (10) · tract total; not this property"
+     ],
+     "ms": 600
+    },
+    "huc12-watershed": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "Line Creek-Terrys Creek watershed | HUC 080702050107 · 38,440 acres · drains to 080702050108"
+     ],
+     "ms": 553,
+     "authority": 1
+    },
+    "epa-cleanups": {
+     "status": "coverage_unknown",
+     "n": 0,
+     "sample": [],
+     "ms": 473,
+     "authority": 0
+    },
+    "nri-tract": {
+     "status": "found",
+     "n": 1,
+     "sample": [
+      "Tract 22105953300: overall risk relatively high | hurricane very high · coastal flooding no rating · inland flooding relatively high · social vulnerability very"
+     ],
+     "ms": 2037,
+     "authority": 1
+    },
+    "rail-lines": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 361,
+     "authority": 0
+    },
+    "critical-habitat": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 527,
+     "authority": 0
+    },
+    "la-roads": {
+     "status": "found",
+     "n": 4,
+     "sample": [
+      "7Th St | feature class A41 · speed category 25 mph · data year 2016 · 7 ft from the parcel",
+      "Avenue F | feature class A41 · speed category 25 mph · data year 2016 · 7 ft from the parcel"
+     ],
+     "ms": 501,
+     "authority": 4
+    },
+    "la-bridges": {
+     "status": "no_features",
+     "n": 0,
+     "sample": [],
+     "ms": 1210,
+     "authority": 0
+    }
+   },
+   "history": [],
+   "market": {
+    "listings": true,
+    "listingMonth": "2026-10",
+    "dom": 77,
+    "zhvi": 222554,
+    "hmdaCounty": 265000,
+    "hmdaYear": 2025
+   },
+   "zoning": {
+    "status": "none",
+    "code": null,
+    "source": null,
+    "method": null
+   }
+  },
+  {
+   "name": "Orleans French Quarter",
+   "kind": "urban",
+   "key": "la-22071:109474374",
+   "inspectionMs": 9,
+   "status": 403,
+   "groups": {},
+   "history": []
+  },
+  {
+   "name": "Jefferson Metairie",
+   "kind": "suburban",
+   "key": "la-22051:17871",
+   "inspectionMs": 7,
+   "status": 403,
+   "groups": {},
+   "history": []
+  },
+  {
+   "name": "St. Tammany Mandeville",
+   "kind": "suburban",
+   "key": "la-22103:48358",
+   "inspectionMs": 7,
+   "status": 403,
+   "groups": {},
+   "history": []
+  },
+  {
+   "name": "Acadia rural",
+   "kind": "rural",
+   "key": "la-22001:2109",
+   "inspectionMs": 8,
+   "status": 403,
+   "groups": {},
+   "history": []
+  },
+  {
+   "name": "East Feliciana Clinton",
+   "kind": "rural",
+   "key": "la-22037:25415",
+   "inspectionMs": 9,
+   "status": 403,
+   "groups": {},
+   "history": []
+  },
+  {
+   "name": "Ouachita Monroe",
+   "kind": "urban",
+   "key": "la-22073:53416",
+   "inspectionMs": 8,
+   "status": 403,
+   "groups": {},
+   "history": []
+  },
+  {
+   "name": "Calcasieu Lake Charles",
+   "kind": "coastal",
+   "key": "la-22019:69318",
+   "inspectionMs": 7,
+   "status": 403,
+   "groups": {},
+   "history": []
+  },
+  {
+   "name": "Terrebonne Chauvin",
+   "kind": "coastal",
+   "key": "la-22109:36923",
+   "inspectionMs": 8,
+   "status": 403,
+   "groups": {},
+   "history": []
+  },
+  {
+   "name": "St. Bernard Chalmette",
+   "kind": "coastal",
+   "key": "la-22087:6280",
+   "inspectionMs": 7,
+   "status": 403,
+   "groups": {},
+   "history": []
+  }
+ ]
+}

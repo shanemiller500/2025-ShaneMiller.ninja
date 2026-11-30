@@ -1,0 +1,75 @@
+{
+ "at": "2026-11-30T15:39:31.106Z",
+ "cases": [
+  {
+   "case": "Tangipahoa Hammond",
+   "group": "la-roads",
+   "radiusMeters": 30,
+   "oursCount": 6,
+   "serverCount": 5,
+   "serviceSpatialReference": 26915,
+   "differ": [
+    {
+     "oid": "476741",
+     "rid": "476741",
+     "distance": 29.7,
+     "server": false,
+     "ours": true
+    }
+   ],
+   "nearEdge": [
+    "473445@30.7m server=false ours=false",
+    "476739@30.7m server=false ours=false",
+    "476741@29.7m server=false ours=true"
+   ]
+  },
+  {
+   "case": "St. Tammany Mandeville",
+   "group": "la-water-wells",
+   "radiusMeters": 500,
+   "oursCount": 33,
+   "serverCount": 33,
+   "serviceSpatialReference": 26915,
+   "differ": [],
+   "nearEdge": [
+    "103-1017@499.3m server=true ours=true",
+    "103-195@511.9m server=false ours=false",
+    "103-14@467.1m server=true ours=true",
+    "103-194@467m server=true ours=true",
+    "103-200@441.2m server=true ours=true",
+    "103-205@402.2m server=true ours=true",
+    "103-9422Z@416.4m server=true ours=true",
+    "103-9424Z@416.4m server=true ours=true",
+    "103-9423Z@416.4m server=true ours=true",
+    "103-9421Z@438m server=true ours=true",
+    "103-9420Z@438m server=true ours=true",
+    "103-8540Z@402.1m server=true ours=true",
+    "103-8537Z@402.1m server=true ours=true",
+    "103-8538Z@402.1m server=true ours=true",
+    "103-8539Z@402.1m server=true ours=true",
+    "103-6599Z@476.1m server=true ours=true",
+    "103-6598Z@476.1m server=true ours=true",
+    "103-6571Z@476.1m server=true ours=true",
+    "103-6572Z@476.1m server=true ours=true",
+    "103-6597Z@476.1m server=true ours=true",
+    "103-6573Z@476.1m server=true ours=true",
+    "103-6574Z@476.1m server=true ours=true",
+    "103-6575Z@476.1m server=true ours=true",
+    "103-6570Z@476.1m server=true ours=true",
+    "103-192@540.1m server=false ours=false"
+   ]
+  },
+  {
+   "case": "Ouachita Monroe",
+   "group": "epa-cleanups",
+   "radiusMeters": 500,
+   "oursCount": 8,
+   "serverCount": 8,
+   "serviceSpatialReference": 3857,
+   "differ": [],
+   "nearEdge": [
+    "110071090046@499.3m server=true ours=true"
+   ]
+  }
+ ]
+}

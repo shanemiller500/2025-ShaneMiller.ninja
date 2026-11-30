@@ -1,4 +1,4 @@
-import { distanceMeters, type Coord } from "./geometry";
+import type { Coord } from "./geometry";
 
 export type ParcelGeometry = GeoJSON.Polygon | GeoJSON.MultiPolygon;
 export type InspectionStatus = "found" | "no_features" | "coverage_unknown" | "outside_coverage" | "not_queried" | "partial" | "unavailable" | "source_error";
@@ -17,6 +17,8 @@ export type ParcelFinding = {
   /** Shown with the group but not counted as a constraint (e.g. a non-burnable or low wildfire class). */
   informational?: boolean;
   positionalAccuracyMeters?: number | null;
+  /** Louisiana distressed-property record behind this finding (Phase L3). */
+  distress?: import("./louisiana-distress").LaDistressRecord;
 };
 export type InspectionGroup = {
   id: string;
@@ -29,8 +31,32 @@ export type InspectionGroup = {
   checkedAt?: string;
   coverage?: "confirmed" | "unknown" | "outside";
   recordLimit?: number;
+  /** Wall time this group took on the server (diagnostics; set by the inspection route). */
+  elapsedMs?: number;
 };
-export type ParcelInspectionReport = { parcelKey: string; checkedAt: string; groups: InspectionGroup[]; geometry?: ParcelGeometry; geometrySource?: string };
+/** A location-based study area (Phase L3): never a parcel, so it carries no owner, acreage, value or legal description. */
+export type SiteStudy = { center: [number, number]; radiusMeters: number | null; drawn: boolean; areaSquareMeters: number; parish: { fips: string; name: string } | null; state: string };
+export type ParcelInspectionReport = { parcelKey: string; checkedAt: string; groups: InspectionGroup[]; geometry?: ParcelGeometry; geometrySource?: string;
+  /** Present on site reports only. */
+  site?: SiteStudy;
+  /** True until every group has answered (streamed reports). */
+  partial?: boolean };
+export const SITE_RADII = [100, 250, 500, 1000, 2000] as const;
+export const SITE_DEFAULT_RADIUS = 250;
+export const isSiteKey = (key: string) => key.startsWith("site:");
+/** A closed geodesic-approximate circle (spherical offsets; well under 0.1% error at site-report radii). */
+export function circlePolygon([lng, lat]: [number, number], radiusMeters: number, vertices = 48): GeoJSON.Polygon {
+  const R = 6_371_008.8, d = radiusMeters / R, phi = lat * Math.PI / 180, lambda = lng * Math.PI / 180;
+  const ring: [number, number][] = [];
+  for (let i = 0; i < vertices; i++) {
+    const bearing = (2 * Math.PI * i) / vertices;
+    const phi2 = Math.asin(Math.sin(phi) * Math.cos(d) + Math.cos(phi) * Math.sin(d) * Math.cos(bearing));
+    const lambda2 = lambda + Math.atan2(Math.sin(bearing) * Math.sin(d) * Math.cos(phi), Math.cos(d) - Math.sin(phi) * Math.sin(phi2));
+    ring.push([Math.round(lambda2 * 180 / Math.PI * 1e7) / 1e7, Math.round(phi2 * 180 / Math.PI * 1e7) / 1e7]);
+  }
+  // Bearings run north → east, so the ring is already clockwise, as ArcGIS expects; GeoJSON readers accept either.
+  return { type: "Polygon", coordinates: [[...ring, ring[0]]] };
+}
 
 export const PARCEL_INSPECTION_GROUPS = [
   { id: "flood", label: "Flood mapping", color: "#38bdf8" },
@@ -66,6 +92,40 @@ export const PARCEL_INSPECTION_GROUPS = [
   { id: "local-development", label: "Development applications and plans", color: "#86efac" },
   { id: "wet-utilities", label: "Water and sanitary sewer lines", color: "#06b6d4" },
   { id: "dry-utilities", label: "Gas, power, and telecom lines", color: "#f59e0b" },
+  // Louisiana Phase L2 (app/api/land-intelligence/parcel-inspection/louisiana.ts); queried for Louisiana parcels only.
+  { id: "la-roads", label: "Louisiana road centerlines", color: "#fb923c" },
+  { id: "la-bridges", label: "Louisiana bridges within 250 m", color: "#facc15" },
+  { id: "rail-lines", label: "Rail lines within 250 m", color: "#a8a29e" },
+  { id: "la-oil-gas-wells", label: "Louisiana oil and gas wells within 2,000 ft", color: "#ef4444" },
+  { id: "la-orphan-wells", label: "Orphaned-well inspections within 2,000 ft", color: "#dc2626" },
+  { id: "la-injection-wells", label: "Injection wells within 2,000 ft", color: "#f97316" },
+  { id: "la-tank-batteries", label: "Oilfield tank batteries within 2,000 ft", color: "#ea580c" },
+  { id: "la-legacy-sites", label: "Oilfield legacy lawsuits within 1 km", color: "#b91c1c" },
+  { id: "la-water-wells", label: "Registered water wells within 500 m", color: "#22d3ee" },
+  { id: "la-caverns", label: "Salt-dome caverns within 2 km", color: "#c084fc" },
+  { id: "la-state-leases", label: "State mineral leases", color: "#a16207" },
+  { id: "la-coastal-zone", label: "Louisiana Coastal Zone", color: "#0ea5e9" },
+  { id: "la-coastal-permits", label: "Coastal use permits", color: "#38bdf8" },
+  { id: "la-cpra-projects", label: "Coastal protection and restoration projects", color: "#14b8a6" },
+  { id: "la-levee-gates", label: "Levee and floodgates within 1 km", color: "#64748b" },
+  { id: "la-oyster-leases", label: "Oyster leases within 250 m", color: "#94a3b8" },
+  { id: "la-water-bottoms", label: "State-claimed water bottoms", color: "#1d4ed8" },
+  { id: "epa-cleanups", label: "EPA cleanup sites within 500 m", color: "#e879f9" },
+  { id: "critical-habitat", label: "Critical habitat", color: "#4ade80" },
+  { id: "huc12-watershed", label: "Watershed (HUC-12)", color: "#60a5fa" },
+  { id: "nri-tract", label: "FEMA National Risk Index (tract)", color: "#f87171" },
+  { id: "nfip-tract-claims", label: "Flood insurance claims in the tract", color: "#3b82f6" },
+  { id: "la-buildings", label: "Building footprints and characteristics", color: "#e2e8f0" },
+  { id: "nsi-structures", label: "Structures (NSI)", color: "#cbd5e1" },
+  { id: "la-permits", label: "Building permits on the parcel", color: "#86efac" },
+  { id: "la-planning", label: "Zoning, land use and districts", color: "#c4b5fd" },
+  { id: "la-subsidence", label: "Subsidence (CPRA, modeled)", color: "#a78bfa" },
+  // Louisiana Phase L3.
+  { id: "la-distress", label: "Distressed-property records", color: "#f472b6" },
+  { id: "la-levees", label: "USACE levees within 1 km", color: "#78716c" },
+  { id: "la-leveed-areas", label: "USACE leveed area", color: "#a8a29e" },
+  { id: "opportunity-zone", label: "Qualified Opportunity Zone", color: "#34d399" },
+  { id: "la-zoning-local", label: "Parish and city zoning (preview)", color: "#c4b5fd" },
 ] as const;
 
 export function parcelBounds(geometry: ParcelGeometry): [number, number, number, number] {
@@ -161,19 +221,49 @@ export function pointInParcel(point: Coord, geometry: ParcelGeometry) {
 }
 
 /** Local tangent-plane segment distance, used only to label nearby point records. */
+/**
+ * Metres per degree of longitude and latitude on the WGS84 ellipsoid at a latitude (prime-vertical and meridional
+ * radii). A local plane with these scales is accurate to ~0.01% over a few kilometres; a sphere is off by up to ~0.3%
+ * in Louisiana, which moved features 499.3 m away outside a 500 m search (Phase L3 boundary review, 2026-11-30).
+ */
+export function wgs84Scale(latitude: number): [number, number] {
+  const phi = latitude * Math.PI / 180, s = Math.sin(phi) ** 2, a = 6378137, e2 = 0.00669437999014;
+  const prime = a / Math.sqrt(1 - e2 * s), meridian = a * (1 - e2) / (1 - e2 * s) ** 1.5;
+  return [prime * Math.cos(phi) * Math.PI / 180, meridian * Math.PI / 180];
+}
+
 export function pointToParcelMeters(point: Coord, geometry: ParcelGeometry) {
   if (pointInParcel(point, geometry)) return 0;
   const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+  const [kx, ky] = wgs84Scale(point[1]);
   let nearest = Infinity;
   for (const polygon of polygons) for (const ring of polygon) for (let i = 1; i < ring.length; i++) {
     const a = ring[i - 1] as Coord, b = ring[i] as Coord;
-    const east = Math.cos(point[1] * Math.PI / 180);
-    const ax = (a[0] - point[0]) * east, ay = a[1] - point[1];
-    const bx = (b[0] - point[0]) * east, by = b[1] - point[1];
+    const ax = (a[0] - point[0]) * kx, ay = (a[1] - point[1]) * ky;
+    const bx = (b[0] - point[0]) * kx, by = (b[1] - point[1]) * ky;
     const dx = bx - ax, dy = by - ay;
     const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
-    const closest: Coord = [point[0] + (ax + t * dx) / east, point[1] + ay + t * dy];
-    nearest = Math.min(nearest, distanceMeters(point, closest));
+    nearest = Math.min(nearest, Math.hypot(ax + t * dx, ay + t * dy));
   }
   return nearest;
 }
+
+// Socrata helpers shared by Louisiana queries (pure).
+/** GeoJSON from a Socrata point/polygon column, or a Point from a "location" column ({ latitude, longitude } strings). */
+export const asGeometry = (value: unknown): GeoJSON.Geometry | null => {
+  if (!value || typeof value !== "object") return null;
+  if ("type" in (value as object) && "coordinates" in (value as object)) return value as GeoJSON.Geometry;
+  const { latitude, longitude } = value as { latitude?: unknown; longitude?: unknown };
+  const lat = Number(latitude), lng = Number(longitude);
+  return latitude != null && longitude != null && Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0) ? { type: "Point", coordinates: [lng, lat] } : null;
+};
+/** WKT of the parcel, generalized to at most ~160 vertices so the query URL stays short. */
+export function parcelWkt(geometry: ParcelGeometry) {
+  const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+  const total = polygons.reduce((sum, polygon) => sum + polygon.reduce((s, ring) => s + ring.length, 0), 0);
+  const step = Math.max(1, Math.ceil(total / 160));
+  const ring = (points: GeoJSON.Position[]) => { const kept = points.filter((_, i) => i % step === 0 || i === points.length - 1); if (kept.length < 4) return points; const closed = kept[0][0] === kept[kept.length - 1][0] && kept[0][1] === kept[kept.length - 1][1] ? kept : [...kept, kept[0]]; return `(${closed.map(([x, y]) => `${x.toFixed(6)} ${y.toFixed(6)}`).join(", ")})`; };
+  return `MULTIPOLYGON (${polygons.map((polygon) => `(${polygon.map(ring).join(", ")})`).join(", ")})`;
+}
+
+

@@ -17,7 +17,11 @@
     "land:ecmc:sync": "node app/land-intelligence/ecmc-import.mjs",
     "land:market:listings": "node app/land-intelligence/listing-market-import.mjs",
     "land:comps:sync": "node app/land-intelligence/county-comps-import.mjs",
-    "land:market:hmda": "node app/land-intelligence/hmda-import.mjs"
+    "land:market:hmda": "node app/land-intelligence/hmda-import.mjs",
+    "land:la:nfip": "node app/land-intelligence/nfip-import.mjs",
+    "land:la:listings": "node app/land-intelligence/listing-market-import.mjs --state=LA",
+    "land:la:hmda": "node app/land-intelligence/hmda-import.mjs --state=LA",
+    "land:la:coverage": "node app/land-intelligence/louisiana-coverage-export.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.7.2",

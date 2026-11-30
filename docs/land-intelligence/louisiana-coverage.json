@@ -1,0 +1,3719 @@
+{
+ "checked": "2026-11-30",
+ "mode": "production (rights-pending sources counted as permission_pending, never available)",
+ "statuses": {
+  "available": "Available",
+  "partial": "Partial coverage",
+  "permission_pending": "Permission pending",
+  "source_unavailable": "Source unavailable",
+  "not_published": "Not published",
+  "not_integrated": "Not yet integrated"
+ },
+ "dimensions": {
+  "parcels": "Parcel boundaries",
+  "parcelRights": "Parcel reuse permission",
+  "assessment": "Property assessment",
+  "footprints": "Building footprints",
+  "permits": "Building permits",
+  "zoning": "Zoning",
+  "taxSales": "Tax sales",
+  "foreclosures": "Foreclosures",
+  "distressed": "Distressed properties",
+  "environmental": "Environmental intelligence",
+  "engineering": "Engineering intelligence",
+  "market": "Market intelligence",
+  "siteReport": "Site report"
+ },
+ "totals": {
+  "parcels": {
+   "available": 2,
+   "partial": 0,
+   "permission_pending": 10,
+   "source_unavailable": 15,
+   "not_published": 30,
+   "not_integrated": 7
+  },
+  "parcelRights": {
+   "available": 2,
+   "partial": 0,
+   "permission_pending": 10,
+   "source_unavailable": 15,
+   "not_published": 37,
+   "not_integrated": 0
+  },
+  "assessment": {
+   "available": 1,
+   "partial": 1,
+   "permission_pending": 9,
+   "source_unavailable": 0,
+   "not_published": 53,
+   "not_integrated": 0
+  },
+  "footprints": {
+   "available": 2,
+   "partial": 62,
+   "permission_pending": 0,
+   "source_unavailable": 0,
+   "not_published": 0,
+   "not_integrated": 0
+  },
+  "permits": {
+   "available": 2,
+   "partial": 0,
+   "permission_pending": 0,
+   "source_unavailable": 0,
+   "not_published": 62,
+   "not_integrated": 0
+  },
+  "zoning": {
+   "available": 2,
+   "partial": 0,
+   "permission_pending": 2,
+   "source_unavailable": 0,
+   "not_published": 60,
+   "not_integrated": 0
+  },
+  "taxSales": {
+   "available": 0,
+   "partial": 0,
+   "permission_pending": 0,
+   "source_unavailable": 0,
+   "not_published": 64,
+   "not_integrated": 0
+  },
+  "foreclosures": {
+   "available": 0,
+   "partial": 0,
+   "permission_pending": 0,
+   "source_unavailable": 0,
+   "not_published": 64,
+   "not_integrated": 0
+  },
+  "distressed": {
+   "available": 2,
+   "partial": 0,
+   "permission_pending": 3,
+   "source_unavailable": 0,
+   "not_published": 58,
+   "not_integrated": 1
+  },
+  "environmental": {
+   "available": 64,
+   "partial": 0,
+   "permission_pending": 0,
+   "source_unavailable": 0,
+   "not_published": 0,
+   "not_integrated": 0
+  },
+  "engineering": {
+   "available": 64,
+   "partial": 0,
+   "permission_pending": 0,
+   "source_unavailable": 0,
+   "not_published": 0,
+   "not_integrated": 0
+  },
+  "market": {
+   "available": 64,
+   "partial": 0,
+   "permission_pending": 0,
+   "source_unavailable": 0,
+   "not_published": 0,
+   "not_integrated": 0
+  },
+  "siteReport": {
+   "available": 64,
+   "partial": 0,
+   "permission_pending": 0,
+   "source_unavailable": 0,
+   "not_published": 0,
+   "not_integrated": 0
+  }
+ },
+ "parishes": [
+  {
+   "fips": "22001",
+   "parish": "Acadia",
+   "parcels": {
+    "status": "permission_pending",
+    "note": "Acadia Parish Assessor parcels (public view) publishes parcels without a stated licence; local preview only."
+   },
+   "parcelRights": {
+    "status": "permission_pending",
+    "note": "Permission request drafted, not sent."
+   },
+   "assessment": {
+    "status": "permission_pending",
+    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22003",
+   "parish": "Allen",
+   "parcels": {
+    "status": "not_integrated",
+    "note": "Public copies exist (a vendor-hosted reference map and a consultant's copy), but the publisher and licence are unclear, so none is used."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "Only a consultant's 2023 copy of adjudicated properties exists; consultant copies are not used."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22005",
+   "parish": "Ascension",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish GIS server returned a web page instead of data (2026-11-29). The parish's public layer holds subdivision lots, not tax parcels; tax parcels exist only as consultants' copies."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22007",
+   "parish": "Assumption",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "Only consultants' copies exist, one behind a login token. They are not used."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22009",
+   "parish": "Avoyelles",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish's parcel layer sits on a shared assessor-vendor server that requires a login token (checked 2026-11-29). Restricted services are not used."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22011",
+   "parish": "Beauregard",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22013",
+   "parish": "Bienville",
+   "parcels": {
+    "status": "not_integrated",
+    "note": "A 2018 parcel copy with an unknown publisher exists; it is not used."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22015",
+   "parish": "Bossier",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish's parcel layer sits on a shared assessor-vendor server that requires a login token (checked 2026-11-29). Restricted services are not used."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "permission_pending",
+    "note": "Bossier City adjudicated property (157 parcels, edited 2026-11-30); no licence stated. Integrated for local preview only."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22017",
+   "parish": "Caddo",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish's parcel layer sits on a shared assessor-vendor server that requires a login token (checked 2026-11-29). Restricted services are not used."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "permission_pending",
+    "note": "Shreveport-Caddo MPC official zoning by parcel (110,614 records); no licence stated. Integrated for local preview only."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "permission_pending",
+    "note": "City of Shreveport adjudicated property (5,838 parcels); no licence stated. Integrated for local preview only. The Caddo assessor view is served through a credential proxy and is not used."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22019",
+   "parish": "Calcasieu",
+   "parcels": {
+    "status": "permission_pending",
+    "note": "Calcasieu Parish Police Jury parcels publishes parcels without a stated licence; local preview only."
+   },
+   "parcelRights": {
+    "status": "permission_pending",
+    "note": "Permission request drafted, not sent."
+   },
+   "assessment": {
+    "status": "permission_pending",
+    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22021",
+   "parish": "Caldwell",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22023",
+   "parish": "Cameron",
+   "parcels": {
+    "status": "not_integrated",
+    "note": "A 2023 parcel copy with an unclear publisher exists; it is not used."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22025",
+   "parish": "Catahoula",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The vendor-hosted parcel service returned a web page instead of data (2026-11-29)."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22027",
+   "parish": "Claiborne",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22029",
+   "parish": "Concordia",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22031",
+   "parish": "De Soto",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22033",
+   "parish": "East Baton Rouge",
+   "parcels": {
+    "status": "available",
+    "note": "East Baton Rouge Parish Assessor (EBRGIS Tax Parcel) (205,820 parcels)."
+   },
+   "parcelRights": {
+    "status": "available",
+    "note": "Published by the City of Baton Rouge–Parish of East Baton Rouge open data portal as \"Tax Parcel\" (dataset ei2c-krsr) under a Public Domain licence, attributed to the EBR Parish Assessor; the map service is the same dataset (205,820 parcels, same fields)."
+   },
+   "assessment": {
+    "status": "available",
+    "note": "EBR tax roll by year (assessed and fair market value), Public Domain."
+   },
+   "footprints": {
+    "status": "available",
+    "note": "EBR footprints with year built, floors, height and elevations."
+   },
+   "permits": {
+    "status": "available",
+    "note": "EBR building permits (Public Domain, daily)."
+   },
+   "zoning": {
+    "status": "available",
+    "note": "EBR zoning polygons and Planning Commission property information (Public Domain)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "available",
+    "note": "East Baton Rouge adjudicated parcels (4,527); Baton Rouge condemnations and demolitions (1,168). Pending: Build Baton Rouge properties on hold."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22035",
+   "parish": "East Carroll",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22037",
+   "parish": "East Feliciana",
+   "parcels": {
+    "status": "permission_pending",
+    "note": "East Feliciana Parish Assessor parcels (public view) publishes parcels without a stated licence; local preview only."
+   },
+   "parcelRights": {
+    "status": "permission_pending",
+    "note": "Permission request drafted, not sent."
+   },
+   "assessment": {
+    "status": "permission_pending",
+    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22039",
+   "parish": "Evangeline",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The assessor's public-view layers require a login token (checked 2026-11-29)."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22041",
+   "parish": "Franklin",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22043",
+   "parish": "Grant",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish's parcel layer sits on a shared assessor-vendor server that requires a login token (checked 2026-11-29). Restricted services are not used."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22045",
+   "parish": "Iberia",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish GIS server's security certificate does not match its address (2026-11-29), so it was not read."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22047",
+   "parish": "Iberville",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish's parcel layer sits on a shared assessor-vendor server that requires a login token (checked 2026-11-29). Restricted services are not used."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22049",
+   "parish": "Jackson",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22051",
+   "parish": "Jefferson",
+   "parcels": {
+    "status": "permission_pending",
+    "note": "Jefferson Parish Planning Department parcels publishes parcels without a stated licence; local preview only."
+   },
+   "parcelRights": {
+    "status": "permission_pending",
+    "note": "Permission request drafted, not sent."
+   },
+   "assessment": {
+    "status": "permission_pending",
+    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22053",
+   "parish": "Jefferson Davis",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22055",
+   "parish": "Lafayette",
+   "parcels": {
+    "status": "permission_pending",
+    "note": "Lafayette Consolidated Government serves parcels with assessment data from its own GIS server (found 2026-11-30); no licence is stated, so it is in the permission requests. The layer also carries owner and mailing fields, which would never be requested."
+   },
+   "parcelRights": {
+    "status": "permission_pending",
+    "note": "Permission request drafted for LCG's parcel layer (not sent)."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "permission_pending",
+    "note": "LCG Unified Development Code zoning (1,012 polygons) from LCG's own server; no licence stated. Integrated for local preview only."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "Only 2017 hackathon copies of Lafayette adjudicated property were found; they are not used."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22057",
+   "parish": "Lafourche",
+   "parcels": {
+    "status": "not_integrated",
+    "note": "A 2020 parcel copy is held by a levee district, not the assessor; publisher and licence unclear, not used."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22059",
+   "parish": "LaSalle",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22061",
+   "parish": "Lincoln",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish's parcel layer sits on a shared assessor-vendor server that requires a login token (checked 2026-11-29). Restricted services are not used."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22063",
+   "parish": "Livingston",
+   "parcels": {
+    "status": "not_integrated",
+    "note": "A public assessor-parcel layer holds only 5,541 records (likely partial); the parish government's own service has no parcel polygons."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22065",
+   "parish": "Madison",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22067",
+   "parish": "Morehouse",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22069",
+   "parish": "Natchitoches",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish's parcel layer sits on a shared assessor-vendor server that requires a login token (checked 2026-11-29). Restricted services are not used."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_integrated",
+    "note": "A 2022 parish-wide adjudicated property layer exists (no licence, four years old); not integrated."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22071",
+   "parish": "Orleans",
+   "parcels": {
+    "status": "permission_pending",
+    "note": "City of New Orleans tax parcels (Orleans Parish Assessor data) publishes parcels without a stated licence; local preview only."
+   },
+   "parcelRights": {
+    "status": "permission_pending",
+    "note": "Permission request drafted, not sent."
+   },
+   "assessment": {
+    "status": "permission_pending",
+    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+   },
+   "footprints": {
+    "status": "available",
+    "note": "New Orleans footprints (CC0); characteristics come with permits."
+   },
+   "permits": {
+    "status": "available",
+    "note": "New Orleans permits (CC0, daily). Shown in site reports; parcel reports await Orleans parcel permission."
+   },
+   "zoning": {
+    "status": "available",
+    "note": "New Orleans zoning districts (CC0)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not open map data; a 2018 city lien-foreclosure table has no licence and is stale, so it is not used."
+   },
+   "distressed": {
+    "status": "available",
+    "note": "New Orleans code enforcement (blight) cases (44,861). Pending: NORA available properties."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22073",
+   "parish": "Ouachita",
+   "parcels": {
+    "status": "permission_pending",
+    "note": "Ouachita Parish parcels (City of Monroe GIS) publishes parcels without a stated licence; local preview only."
+   },
+   "parcelRights": {
+    "status": "permission_pending",
+    "note": "Permission request drafted, not sent."
+   },
+   "assessment": {
+    "status": "permission_pending",
+    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "permission_pending",
+    "note": "City of Monroe city-owned (748) and adjudicated (270, 2020 list) property; no licence stated and last edited 2021. Integrated for local preview only, labelled historical."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22075",
+   "parish": "Plaquemines",
+   "parcels": {
+    "status": "not_published",
+    "note": "Only third-party copies exist (a test account's copy and consultants' copies); they are not used."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22077",
+   "parish": "Pointe Coupee",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22079",
+   "parish": "Rapides",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish's parcel layer sits on a shared assessor-vendor server that requires a login token (checked 2026-11-29). Restricted services are not used."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22081",
+   "parish": "Red River",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22083",
+   "parish": "Richland",
+   "parcels": {
+    "status": "not_published",
+    "note": "Only a test account's copy exists; it is not used."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22085",
+   "parish": "Sabine",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22087",
+   "parish": "St. Bernard",
+   "parcels": {
+    "status": "permission_pending",
+    "note": "St. Bernard Parish Government parcels publishes parcels without a stated licence; local preview only."
+   },
+   "parcelRights": {
+    "status": "permission_pending",
+    "note": "Permission request drafted, not sent."
+   },
+   "assessment": {
+    "status": "permission_pending",
+    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22089",
+   "parish": "St. Charles",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22091",
+   "parish": "St. Helena",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22093",
+   "parish": "St. James",
+   "parcels": {
+    "status": "not_integrated",
+    "note": "A current parcel view exists, but its publisher is not confirmed; not used."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22095",
+   "parish": "St. John the Baptist",
+   "parcels": {
+    "status": "not_integrated",
+    "note": "A copy held by a regional planning commission exists; the assessor's own licence is unconfirmed, so it is not used."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22097",
+   "parish": "St. Landry",
+   "parcels": {
+    "status": "not_published",
+    "note": "Only a test account's copy and a 2020 corridor extract exist; they are not used."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22099",
+   "parish": "St. Martin",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22101",
+   "parish": "St. Mary",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22103",
+   "parish": "St. Tammany",
+   "parcels": {
+    "status": "permission_pending",
+    "note": "St. Tammany Parish Assessor 2025 parcels publishes parcels without a stated licence; local preview only."
+   },
+   "parcelRights": {
+    "status": "permission_pending",
+    "note": "Permission request drafted, not sent."
+   },
+   "assessment": {
+    "status": "permission_pending",
+    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "Only consultants' zoning copies were found (AECOM, DesireLine, CSRS); they are not used."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22105",
+   "parish": "Tangipahoa",
+   "parcels": {
+    "status": "available",
+    "note": "Tangipahoa Parish (TanGIS) Tax Parcels (76,253 parcels)."
+   },
+   "parcelRights": {
+    "status": "available",
+    "note": "TanGIS states: \"There are no limitations on how the end user may use these data except that they may not be marketed or sold to third parties, and the end user should attribute Tangipahoa Parish as the source.\" Shown with that attribution; never sold or bulk-redistributed."
+   },
+   "assessment": {
+    "status": "partial",
+    "note": "TanGIS parcel facts are shown; the values, sales and tax-sale layer awaits confirmation."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22107",
+   "parish": "Tensas",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22109",
+   "parish": "Terrebonne",
+   "parcels": {
+    "status": "permission_pending",
+    "note": "Terrebonne Parish Consolidated Government assessor parcels publishes parcels without a stated licence; local preview only."
+   },
+   "parcelRights": {
+    "status": "permission_pending",
+    "note": "Permission request drafted, not sent."
+   },
+   "assessment": {
+    "status": "permission_pending",
+    "note": "Assessment fields come with the parish parcel layer, which awaits permission."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22111",
+   "parish": "Union",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22113",
+   "parish": "Vermilion",
+   "parcels": {
+    "status": "not_published",
+    "note": "Only a Regrid-derived copy (licensed data) exists; it is not used."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22115",
+   "parish": "Vernon",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The vendor-hosted parcel service returned a web page instead of data (2026-11-29)."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22117",
+   "parish": "Washington",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22119",
+   "parish": "Webster",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22121",
+   "parish": "West Baton Rouge",
+   "parcels": {
+    "status": "source_unavailable",
+    "note": "The parish's parcel layer sits on a shared assessor-vendor server that requires a login token (checked 2026-11-29). Restricted services are not used."
+   },
+   "parcelRights": {
+    "status": "source_unavailable",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22123",
+   "parish": "West Carroll",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22125",
+   "parish": "West Feliciana",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  },
+  {
+   "fips": "22127",
+   "parish": "Winn",
+   "parcels": {
+    "status": "not_published",
+    "note": "No public parcel service was found for this parish (ArcGIS Online catalog and known parish GIS hosts, checked 2026-11-29). The assessor may publish through a web search site only."
+   },
+   "parcelRights": {
+    "status": "not_published",
+    "note": "No reusable parish parcel source to clear."
+   },
+   "assessment": {
+    "status": "not_published",
+    "note": "No reusable assessment data published as a service; the assessor's own search site is the source."
+   },
+   "footprints": {
+    "status": "partial",
+    "note": "FEMA/ORNL USA Structures footprints statewide (no characteristics). USACE NSI structure attributes await permission."
+   },
+   "permits": {
+    "status": "not_published",
+    "note": "No open building-permit dataset found for this parish (2026-11-30)."
+   },
+   "zoning": {
+    "status": "not_published",
+    "note": "No government zoning map service found (2026-11-30)."
+   },
+   "taxSales": {
+    "status": "not_published",
+    "note": "Tax sales (tax lien certificate sales since 2026) are run by the parish tax collector and are not published as open map data. Official portals are linked."
+   },
+   "foreclosures": {
+    "status": "not_published",
+    "note": "Sheriff's sales are not published as open map data. Official portals are linked."
+   },
+   "distressed": {
+    "status": "not_published",
+    "note": "No government distressed-property map data found (catalogue and portal search, 2026-11-30). Official portals are linked in the report."
+   },
+   "environmental": {
+    "status": "available",
+    "note": "Wetlands, EPA cleanups, critical habitat, watershed, FEMA National Risk Index and tract flood-insurance claims statewide. FEMA flood zones could not be verified from the test network; SONRIS, CPRA and LDWF layers await permission."
+   },
+   "engineering": {
+    "status": "available",
+    "note": "LDOTD roads and bridges, BTS rail, USACE levees and leveed areas, NOAA NGS survey marks and USGS elevation statewide. SONRIS wells and CPRA subsidence await permission."
+   },
+   "market": {
+    "status": "available",
+    "note": "Parish listing statistics (Realtor.com, Zillow ZHVI) and 2025 HMDA home-purchase lending; Zillow rent index where published (28 parishes). Aggregates, never a property valuation."
+   },
+   "siteReport": {
+    "status": "available",
+    "note": "Any location: engineering, environmental, distress, zoning where published and parish market context. No parcel attributes."
+   }
+  }
+ ]
+}

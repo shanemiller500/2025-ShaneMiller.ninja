@@ -1,5 +1,5 @@
 import { PARCEL_SOURCES } from "./parcel-sources";
-import { restrictedPublisher, restrictedPublishersFor, restrictiveLicense } from "./source-rights-guard";
+import { catalogDiscoveryDisabled, excludedSource, restrictedPublisher, restrictedPublishersFor, restrictiveLicense } from "./source-rights-guard";
 import { catalogQueries, isMunicipalPlaceholder, isZoningName, jurisdictionFromCensus, rankCatalog, zoningFromAttributes, type CatalogItem, type Jurisdiction, type ZoningDistrict, type ZoningLookup } from "./zoning";
 
 const CENSUS = "https://geocoding.geo.census.gov/geocoder/geographies/coordinates";
@@ -80,6 +80,33 @@ async function elPasoZoning(lng: number, lat: number, jurisdiction: Jurisdiction
   return { district, source: { name: county && city ? `${name} · El Paso County consolidated zoning` : name, layerUrl: city ? COS_BASE_ZONE : EPC_ZONING, method: "catalog" } };
 }
 
+/**
+ * Louisiana's reviewed zoning layers (no catalog discovery there): East Baton Rouge zoning (data.brla.gov 2v82-p7fa,
+ * Public Domain) and New Orleans zoning districts (data.nola.gov bizp-xi7c, CC0). Point-in-polygon on the city's own data.
+ */
+export async function louisianaZoningAt(lng: number, lat: number): Promise<Hit | null> {
+  const point = `POINT (${lng.toFixed(6)} ${lat.toFixed(6)})`;
+  const inside = `intersects(the_geom, '${point}')`;
+  const sources = [
+    { box: [-91.317, 30.312, -90.844, 30.72], domain: "data.brla.gov", id: "2v82-p7fa", where: inside, select: "zoning_type", name: "East Baton Rouge City-Parish Planning Commission zoning (Public Domain)", code: (r: Record<string, unknown>) => String(r.zoning_type ?? ""), description: () => "", link: () => "" },
+    // EBR zoning polygons leave gaps (rights-of-way, some subdivisions): the Planning Commission's own address-point
+    // record within 50 m carries the same zoning code.
+    { box: [-91.317, 30.312, -90.844, 30.72], domain: "data.brla.gov", id: "re5c-hrw9", where: `within_circle(geo_location, ${lat.toFixed(6)}, ${lng.toFixed(6)}, 50)`, select: "zoning_type", name: "East Baton Rouge Planning Commission property information, nearest address point within 50 m (Public Domain)", code: (r: Record<string, unknown>) => String(r.zoning_type ?? ""), description: () => "", link: () => "" },
+    { box: [-90.141, 29.866, -89.625, 30.199], domain: "data.nola.gov", id: "bizp-xi7c", where: inside, select: "zoneclass,zonedesc,hyperlink", name: "City of New Orleans City Planning Commission zoning districts (CC0)", code: (r: Record<string, unknown>) => String(r.zoneclass ?? ""), description: (r: Record<string, unknown>) => String(r.zonedesc ?? ""), link: (r: Record<string, unknown>) => String((r.hyperlink as { url?: string } | undefined)?.url ?? r.hyperlink ?? "") },
+  ];
+  for (const s of sources) {
+    if (lng < s.box[0] || lng > s.box[2] || lat < s.box[1] || lat > s.box[3]) continue;
+    try {
+      const rows = await getJson(`https://${s.domain}/resource/${s.id}.json?${new URLSearchParams({ $where: s.where, $select: s.select, $limit: "3" })}`, 8000) as Record<string, unknown>[];
+      const row = Array.isArray(rows) ? rows.find((r) => s.code(r).trim()) : undefined;
+      if (!row) continue;
+      const link = s.link(row).replace(/^http:\/\//i, "https://");
+      return { district: { code: s.code(row).trim(), description: s.description(row).trim(), futureLandUse: "", ...(/^https:\/\//.test(link) ? { standards: [{ label: "Zoning ordinance article", value: link }] } : {}) }, source: { name: s.name, layerUrl: `https://${s.domain}/d/${s.id}`, method: "reviewed" } };
+    } catch { /* try the next reviewed source */ }
+  }
+  return null;
+}
+
 /** Statewide parcel feeds that carry a zoning attribute answer without any discovery. */
 async function parcelZoning(lng: number, lat: number): Promise<Hit | null> {
   for (const source of PARCEL_SOURCES) {
@@ -105,7 +132,7 @@ async function catalogLayers(jurisdiction: Jurisdiction): Promise<{ layers: Laye
   const items: CatalogItem[] = [];
   // Searches are ordered city before county; keep that priority and rank within each.
   // Publishers that reserve all rights in their data are never queried (source-rights-guard.ts).
-  for (const list of searches) for (const item of rankCatalog((list ?? []).filter((entry: CatalogItem) => SERVICE_URL.test(entry.url) && !restrictedPublisher(entry.url) && !restrictiveLicense(entry.licenseInfo ?? "")), jurisdiction)) {
+  for (const list of searches) for (const item of rankCatalog((list ?? []).filter((entry: CatalogItem) => SERVICE_URL.test(entry.url) && !restrictedPublisher(entry.url) && !excludedSource(entry.url) && !restrictiveLicense(entry.licenseInfo ?? "")), jurisdiction)) {
     if (!seen.has(item.url)) { seen.add(item.url); items.push(item); }
   }
   const expanded = await Promise.all(items.slice(0, 8).map(async (item): Promise<Layer[]> => {
@@ -152,6 +179,14 @@ export async function lookupZoning(lng: number, lat: number): Promise<ZoningLook
     const winner = cachedWinner && !restrictedPublisher(cachedWinner.url) ? cachedWinner : undefined;
     let hit = await elPasoZoning(lng, lat, jurisdiction) ?? (winner ? await zoningAt(winner, lng, lat, jurisdiction) : null);
     let reached = true;
+    // Louisiana: no catalog discovery (copies dominate the results there); reviewed parish zoning arrives with the registry.
+    const noDiscovery = catalogDiscoveryDisabled(jurisdiction.state);
+    if (!hit && noDiscovery) hit = await louisianaZoningAt(lng, lat);
+    if (!hit && noDiscovery) {
+      lookup = { ...base, status: "none", district: null, source: null, note: `No reviewed zoning source is connected for this Louisiana parish yet; automatic catalog search is off in Louisiana because its results there are mostly unofficial copies. Check ${authority}'s official zoning map or planning department.` };
+      remember(lookupCache, key, { expires: Date.now() + 30 * 60 * 1000, lookup });
+      return lookup;
+    }
     if (!hit) {
       const catalog = await catalogLayers(jurisdiction);
       reached = catalog.reached;
