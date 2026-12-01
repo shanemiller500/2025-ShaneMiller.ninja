@@ -4,6 +4,8 @@
 /*  territory > play. `think` picks a state (throttled, cheaper off-   */
 /*  screen); `act` runs the current state every frame.                 */
 /* ------------------------------------------------------------------ */
+import { lavaBeastThink } from "./lavaBeasts";
+import { isLavaBeast } from "./lavaBeastKinds";
 import { warDinoThink } from "./warGuard";
 import { shooedThink } from "./territory";
 import { seaHuntAct, seaHuntThink } from "./seaHunters";
@@ -32,7 +34,7 @@ import { isSnowBeast, snowAct, snowThink } from "./snowBeasts";
 import { homeRange, isMountainBeast, mountainThink, packBonus, rangeWander } from "./mountainLife";
 import { isPlainsHerd, plainsThink, plainsWander } from "./plainsHerds";
 import { zooAct, zooThink } from "./zoo";
-import { coolDown, isLavaFolk, lavaAct, lavaThink } from "./lavaFolk";
+import { coolDown, isLavaFolk, lavaAct, lavaThink, setAflame } from "./lavaFolk";
 import { isRiverBeast, riverAct, riverThink } from "./riverBeasts";
 import { beaverAct, beaverThink, isBeaver } from "./beavers";
 import { browse, cropGrass, grazeable, guardKill, hasBerries } from "./grazing";
@@ -712,6 +714,8 @@ function resolveTussle(w: World, d: Dino) {
   setState(d, "idle", d.x, d.y);
   if (!other) return;
   const def = sp(d.species);
+  // the lava lands' hunters: their bite sets what they catch alight (lavaBeasts.ts)
+  if (isLavaBeast(d) && def.diet !== "herbivore" && (other.kind === "human" || other.kind === "dino")) setAflame(w, other, other.kind);
   if (other.kind === "human") {
     // raiders + hungry hunters bite (hurts, can knock someone out); everyday dinos give people a fright
     if (d.raider || (w.tribe.danger !== "calm" && def.diet !== "herbivore" && d.hunger > 0.5 && sizeOf(d) > 40)) {
@@ -1469,6 +1473,8 @@ export function thinkDino(w: World, d: Dino) {
   if (isDinoScorpion(d) && scorpionThink(w, d)) return;
   // the snowy peaks' animals keep to the cold; the Yeti guards its cave (snowBeasts.ts)
   if (isSnowBeast(d) && snowThink(w, d)) return;
+  // the lava lands' beasts keep to the hot spots, and soak in the lava rivers (lavaBeasts.ts)
+  if (isLavaBeast(d) && lavaBeastThink(w, d)) return;
   // the mountain ranges' goats, bighorns + lions keep to their own range (mountainLife.ts)
   if (isMountainBeast(d) && mountainThink(w, d)) return;
   // the plains' buffalo + deer keep moving round their migration route (plainsHerds.ts)

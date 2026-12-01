@@ -1,4 +1,5 @@
 import { sp } from "../data/species";
+import { orcCampLife } from "./orcCampLife";
 import { dies } from "./death";
 import { sizeOf } from "./dinos";
 import { hurtHuman } from "./injury";
@@ -105,6 +106,8 @@ export function huntOrcStep(w: World, b: Brute, dt: number) {
     if (dist(b, home) < 45) { prisoner.orcPrison = true; prisoner.z = 0; prisoner.x = home.x + 55; prisoner.y = home.y + 28; say(b, "A prisoner for the Fire King!", 2); }
     return;
   }
+  // at home (fed, or the night's party): camp life, the dancing + play-fights + jokes (orcCampLife.ts)
+  if (orcCampLife(w, b, dt)) return;
   const pack = orcPack(w, b);
   const prey = preyById(w, pack.target, pack.kind);
   const members = w.rivals.brutes.filter((o) => o.orc && o.hp > 0 && !o.orcRecovering && orcPackId(o) === pack.id).sort((a, z) => a.id - z.id);

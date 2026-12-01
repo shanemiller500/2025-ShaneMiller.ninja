@@ -3,6 +3,7 @@
 /*  leaving hot tiles that ignite plants, boil water into new rock,    */
 /*  and slowly cool into basalt. The eruption is a staged sequence.    */
 /* ------------------------------------------------------------------ */
+import { isLavaBeast } from "./lavaBeastKinds";
 import { FACTS } from "../data/facts";
 import { P } from "./particles";
 import { makeRng, type Rng } from "./rng";
@@ -234,7 +235,12 @@ export class Volcano {
    */
   private readonly dice: Rng | null;
 
-  constructor(at: { x: number; y: number } = LM.volcano) {
+  /** Long dead: no fire, no smoke, never erupts (the first volcano, by the camp: extinctVolcano.ts). */
+  readonly extinct: boolean;
+
+  constructor(at: { x: number; y: number } = LM.volcano, extinct = false) {
+    this.extinct = extinct;
+    if (extinct) this.glow = 0;
     this.tx = at.x;
     this.ty = at.y;
     this.x = at.x * TILE + TILE / 2;
@@ -246,7 +252,7 @@ export class Volcano {
 
   /** Start the full eruption sequence. */
   trigger(w: World, rumbleOnly = false) {
-    if (this.phase !== "idle") return false;
+    if (this.extinct || this.phase !== "idle") return false;
     this.phase = "rumble";
     this.t = 0;
     this.rumbleOnly = rumbleOnly;
@@ -259,7 +265,7 @@ export class Volcano {
 
   /** An asteroid hit the volcano: the biggest show in Dinosaur Land. */
   mega(w: World, quiet = false) {
-    if (this.megaOn) return false;
+    if (this.extinct || this.megaOn) return false;
     this.phase = "rumble";
     this.t = 0;
     this.megaOn = true;
@@ -274,6 +280,16 @@ export class Volcano {
   }
 
   update(w: World, dt: number) {
+    if (this.extinct) {
+      // cold and quiet for good (a save from when it was alive settles down)
+      this.phase = "idle";
+      this.megaOn = false;
+      this.glow = 0;
+      this.crack = 0;
+      this.ash = Math.max(0, this.ash - dt * 0.05);
+      this.rocks.length = 0;
+      return;
+    }
     this.t += dt;
     this.cooldown = Math.max(0, this.cooldown - dt);
     const rng = this.dice ?? w.rng;
@@ -397,7 +413,7 @@ export class Volcano {
         w.particles.spawn(P.Ring, r.x, r.y, { size: r.size * 2, max: 0.6, color: "rgba(255,180,90,0.8)" });
       }
       for (const h of w.humans) if (Math.hypot(h.x - r.x, h.y - r.y) < 34 + r.size && h.level === 0 && h.state !== "hide") hurtHuman(w, h, 0.18 + r.size * 0.02, r.x, r.y, "rock");
-      for (const d of w.dinos) if (d.species !== "lavaFolk" && Math.hypot(d.x - r.x, d.y - r.y) < 30 + r.size * 2 + sizeOf(d) * 0.3) {
+      for (const d of w.dinos) if (d.species !== "lavaFolk" && !isLavaBeast(d) && Math.hypot(d.x - r.x, d.y - r.y) < 30 + r.size * 2 + sizeOf(d) * 0.3) {
         d.health -= 0.15;
         d.burn = 0;
       }

@@ -31,6 +31,7 @@
 /*  them again (after a while: they have to let the wreck cool).        */
 /*  Saved in world flags (`lavaWork:…`, one per work). No world dice.   */
 /* ------------------------------------------------------------------ */
+import { inKingdomLand, kingdomSeat } from "./kingdomSeat";
 import { emote, setState, sizeOf } from "./dinos";
 import { coolLava, isLavaFolk, march, scorch } from "./lavaFolk";
 import { CASTLE_RY, lavaKingdoms, type Realm } from "./lavaKingdom";
@@ -65,8 +66,8 @@ export const REBUILD_WAIT = 30;
 export const ROAD_END = 280;
 export const CAMP_END = 620;
 /** Fire marches: the first this long after the road's done, then one every MARCH_GAP (s); FIGHT_LEN at the castle. */
-export const FIRST_MARCH = 45;
-export const MARCH_GAP = 300;
+export const FIRST_MARCH = 120;
+export const MARCH_GAP = 480;
 export const FIGHT_LEN = 80;
 export const BAND = 5;
 /** A march on our camp is smaller. */
@@ -505,8 +506,8 @@ function worksFor(w: World, vi: number, path: number[], warCamp = false, goal?: 
 /** (Re)plan a kingdom's roads; any works they need that aren't there yet are added (none ever taken away). */
 function plan(w: World, s: State, road: Road, r: Realm) {
   road.planAt = w.elapsed + PLAN_EVERY;
-  const v = w.volcanoes[r.vi];
-  if (!v) return;
+  if (!w.volcanoes[r.vi]) return;
+  const v = kingdomSeat(w, r.vi);
   const gate = { x: v.x, y: v.y + 30 + CASTLE_RY + 50 };
   const ys = yetiCastleSite(w);
   const targets: { to: SpokeTo; x: number; y: number; end: number; goal: { x: number; y: number } }[] = [];
@@ -575,6 +576,24 @@ const PRE = "lavaWork:";
 const CODE: Record<WorkKind, string> = { bridge: "b", beacon: "f", catapult: "c", lance: "s" };
 const KIND: Record<string, WorkKind> = { b: "bridge", f: "beacon", c: "catapult", s: "lance" };
 const flagFor = (wk: LavaWork) => `${PRE}${wk.vi}:${CODE[wk.kind]}:${wk.key.map((i) => i.toString(36)).join(".")}:${Math.round(wk.built * 1000)}:${Math.round(wk.hp * 1000)}`;
+/**
+ * A save written when the map was narrower (World.deserialize): the works' tiles in their flags, moved across
+ * to the map's width now (`re` maps an old tile index to a new one).
+ */
+export function remapRoadFlags(w: World, re: (i: number) => number) {
+  for (const f of Array.from(w.flags)) {
+    if (!f.startsWith(PRE)) continue;
+    const parts = f.slice(PRE.length).split(":");
+    if (parts.length < 3) continue;
+    parts[2] = (parts[2] ?? "").split(".").map((x) => {
+      const i = parseInt(x, 36);
+      return Number.isFinite(i) && i >= 0 ? re(i).toString(36) : x;
+    }).join(".");
+    w.flags.delete(f);
+    w.flags.add(PRE + parts.join(":"));
+  }
+}
+
 function load(w: World, s: State) {
   s.loaded = true;
   for (const f of Array.from(w.flags)) {
@@ -625,8 +644,7 @@ function crewSpot(wk: LavaWork, slot: number): { x: number; y: number; hx: numbe
   return { x: at.x + (slot - 1) * 12, y: at.y + (slot - 1) * 8, hx: cx(head), hy: cy(head) };
 }
 const subjectsOf = (w: World, r: Realm) => {
-  const v = w.volcanoes[r.vi];
-  return w.dinos.filter((d) => isLavaFolk(d) && !d.lavaKing && !d.under && d.health > 0 && v && Math.hypot(d.homeX - v.x, d.homeY - v.y) < 900).sort((a, b) => a.id - b.id);
+  return w.dinos.filter((d) => isLavaFolk(d) && !d.lavaKing && !d.under && d.health > 0 && inKingdomLand(w, r.vi, d.homeX, d.homeY)).sort((a, b) => a.id - b.id);
 };
 
 /** Once a second (from lavaKingdomTick): plan, build, mend, the Yetis' wrecking, the marches, saving. */

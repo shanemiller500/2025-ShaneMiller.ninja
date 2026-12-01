@@ -34,8 +34,10 @@ export function drawOrc(c: CanvasRenderingContext2D, b: Brute, t: number) {
   c.fillStyle = "#746348"; c.fillRect(-15, -29, 32, 7);
   c.fillStyle = "#c5af76"; c.fillRect(1, -30, 8, 9); c.fillStyle = ink; c.fillRect(3, -28, 4, 5);
   // Shoulders and fists are exaggerated; the weapon arm sweeps during a blow.
-  limb(-16, -52, -23 - gait * 3, -29, 12, dark);
-  c.save(); c.translate(18, -53); c.rotate(-0.2 - attack * 1.5 + gait * 0.12);
+  // (at home having fun: both fists up, cheering or dancing: sim/orcCampLife.ts)
+  const up = b.orcFun === "cheer" || b.orcFun === "dance" ? 0.6 + Math.sin(t * 8 + b.id) * 0.4 : 0;
+  limb(-16, -52, -23 - gait * 3 - up * 4, -29 - up * 50, 12, dark);
+  c.save(); c.translate(18, -53); c.rotate(-0.2 - attack * 1.5 + gait * 0.12 - up * 2.4);
   limb(0, 0, 6, 26, 13, skin);
   c.fillStyle = "#627064"; c.fillRect(-5, 17, 20, 9);
   c.fillStyle = lit; c.beginPath(); c.ellipse(7, 29, 8, 7, 0, 0, Math.PI * 2); c.fill();

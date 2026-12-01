@@ -122,9 +122,13 @@ test('a war party musters, marches out in a wedge behind the warlord, lies in am
   assert.ok(info.war, 'a war');
   assert.equal(info.war.kind, 'lava', 'on the Lava Monsters');
   assert.equal(info.war.phase, 'muster');
+  // (only a war party goes: whoever stays home is kept home here, so this is all the war party's doing)
+  const home = ys.filter((d) => !clan.inWarParty(w, d));
+  const party = ys.filter((d) => clan.inWarParty(w, d));
   const phases = new Set();
   let wedge = false;
   const cooled = run(w, 400, () => {
+    for (const d of home) { d.x = site.x; d.y = site.y + 90; d.vx = d.vy = 0; d.think = 99; }
     // (its heat melts the snow it stands on)
     const tx = Math.floor(lava.x / 32), ty = Math.floor(lava.y / 32);
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const j = (ty + dy) * MAP_W + tx + dx; if (j >= 0 && j < w.snow.depth.length) w.snow.depth[j] = 0; }
@@ -132,7 +136,7 @@ test('a war party musters, marches out in a wedge behind the warlord, lies in am
     if (i.war) phases.add(i.war.phase);
     if (i.war?.phase === 'march') {
       const lord = clan.warlord(w);
-      const behind = ys.filter((d) => d !== lord && d.health > 0);
+      const behind = party.filter((d) => d !== lord && d.health > 0);
       // the rest follow behind the warlord, spread out to the sides
       // (most of them: one may be held up behind a ridge)
       if (behind.filter((d) => Math.hypot(d.x - lord.x, d.y - lord.y) < 260).length >= Math.max(2, behind.length - 1)) wedge = true;

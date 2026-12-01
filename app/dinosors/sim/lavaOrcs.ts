@@ -1,4 +1,5 @@
 import { huntOrcStep } from "./orcHunt";
+import { captiveDances } from "./orcCampLife";
 import { EASTERN_REALMS_FLAG } from "./easternRegions";
 import { warPose } from "./lavaWar";
 import { warRoute } from "./yetiClan";
@@ -121,7 +122,8 @@ export function orcHostageTick(w: World) {
     if ((!captor || captor.hp <= 0) && !guarded) { freeOrcHostage(w, b); continue; }
     // The prisoner rests at the cage; native Snow People AI cannot move it away.
     b.vx = b.vy = 0; b.state = "idle";
-    if (b.orcPrison) { b.z = 0; b.hp = Math.min(0.6, b.hp + 0.0002); }
+    // (at the camp's party they can't help dancing too: orcCampLife.ts)
+    if (b.orcPrison) { if (!captiveDances(w, b)) b.z = 0; b.hp = Math.min(0.6, b.hp + 0.0002); }
   }
 }
 

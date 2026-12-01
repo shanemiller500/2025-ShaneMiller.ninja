@@ -3,7 +3,7 @@
 /*  landmarks kids can learn) + seeded noise for natural edges.        */
 /* ------------------------------------------------------------------ */
 import { fbm, hash2 } from "./rng";
-import { MAP_H, MAP_W, OLD_MAP_W, PREV_MAP_W, T, TILE } from "./types";
+import { FAR_EAST_W, MAP_H, MAP_W, OLD_MAP_W, PREV_MAP_W, T, TILE } from "./types";
 import { easternTile, HERMITAGES } from "./easternRegions";
 
 export const CHUNK_TILES = 16;
@@ -372,6 +372,9 @@ function rangeBulge(x: number, seed: number) {
   return Math.max(0, Math.min(rows, cliffY(x, seed) - 6 - mountY(x, seed)));
 }
 
+/** How far the lava lands (x ≥ FAR_EAST_W) have fallen away at (x, y): east toward the coast, and a little south. */
+export const lavaLandsSlope = (x: number, y: number) => (x < FAR_EAST_W ? 0 : (x - FAR_EAST_W) * 0.022 + (y / MAP_H) * 0.35);
+
 export class Terrain {
   seed: number;
   tiles = new Uint8Array(MAP_W * MAP_H);
@@ -558,6 +561,17 @@ export class Terrain {
           if (t !== T.River && !(this.range[i] && (t === T.Mountain || t === T.Cliff || t === T.Rock || t === T.Snow))) t = T.Sand;
         }
 
+        // the lava lands (east of the far east, added later): the land falls away east to a coast and the sea
+        if (x >= FAR_EAST_W) {
+          h -= lavaLandsSlope(x, y);
+          const ex = MAP_W - 7 + (n2 - 0.5) * 4 + Math.sin(y * 0.21 + s * 0.001) * 1.5;
+          if (x > ex + 1.5 && y > 3) {
+            t = x > ex + 4 ? T.Deep : T.Shallow;
+            this.salt[i] = 1;
+            h = -0.2;
+          } else if (x > ex - 1.5 && t !== T.River && t !== T.Mountain && y > 3) t = T.Sand;
+        }
+
         // camp + nesting area + caves
         if (Math.hypot(x - LM.camp.x, (y - LM.camp.y) * 1.2) < 5.5) t = T.Dirt;
         if (Math.hypot(x - LM.nest.x, y - LM.nest.y) < 4) t = T.Nest;
@@ -594,7 +608,8 @@ export class Terrain {
     for (let y = 0; y < MAP_H; y++) for (let x = 208; x < MAP_W; x++) {
       const i = y * MAP_W + x;
       const r = easternTile(x, y, this.seed, this.tiles[i] as T, this.height[i], this.elev[i], this.region[i]);
-      this.height[i] = r.height;
+      // (the lava lands fall away east to the coast: lava runs down toward the sea)
+      this.height[i] = x >= FAR_EAST_W && r.tile !== T.Deep && r.tile !== T.Shallow ? r.height - lavaLandsSlope(x, y) : r.height;
       this.elev[i] = r.elev;
       this.region[i] = r.region;
       if (write && !keep?.[i] && this.tiles[i] !== r.tile) { this.setTile(x, y, r.tile); changed++; }

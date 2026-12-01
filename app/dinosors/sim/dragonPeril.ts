@@ -95,7 +95,7 @@ export function bombHits(w: World, x: number, y: number, size: number) {
  * through it, and molten lava burns a dragon standing on it. Cheap: a handful of dragons.
  */
 export function perilTick(w: World, dt: number) {
-  const v = w.volcano;
+  const v = w.fireMountain;
   const erupting = v.phase === "erupt" || v.phase === "ash";
   for (const dr of everyDragon(w)) {
     if (dr.monkRite || dr.hp <= 0) continue;

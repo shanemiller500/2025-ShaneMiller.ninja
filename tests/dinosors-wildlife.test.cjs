@@ -50,7 +50,7 @@ test('every kind of dinosaur is always around: wiped out, a mother comes home an
   //  the mountain ranges' goats, bighorns, lions + wolves keep theirs: mountainLife.ts, tested in dinosors-mountains;
   //  the plains' migrating buffalo + deer keep theirs: plainsHerds.ts, tested in dinosors-plains;
   //  the Stone People come only from Lava Monsters' statues: stoneFolk.ts, tested in dinosors-stonefolk)
-  const VALLEY = SPECIES.filter((d) => !SNOW_SPECIES.has(d.id) && d.id !== 'lavaFolk' && d.id !== 'stoneFolk' && !['croc', 'hippo', 'snake', 'beaver', 'mountainLion', 'mountainGoat', 'bighorn', 'wolf', 'buffalo', 'deer'].includes(d.id));
+  const VALLEY = SPECIES.filter((d) => !SNOW_SPECIES.has(d.id) && d.id !== 'lavaFolk' && d.id !== 'stoneFolk' && !['croc', 'hippo', 'snake', 'lavaSnake', 'beaver', 'mountainLion', 'mountainGoat', 'bighorn', 'wolf', 'buffalo', 'deer', 'magmaRex', 'cinderhorn', 'emberwing', 'clinkerback', 'magmaWyrm'].includes(d.id));
   for (const def of VALLEY) {
     const n = w.wildlife.count(w, def.id);
     assert.ok(n >= wl.MIN_KEEP, `${def.id} came back (${n})`);

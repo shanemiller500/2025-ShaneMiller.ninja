@@ -1062,7 +1062,7 @@ function think(w: World, h: Human) {
   if (nearby && !safe && civilian && !(task && (task.kind === "douse" || (task.kind === "dragonRaid" && nearby.kind === "dragon")))) {
     h.dangerUntil = w.elapsed + 3;
     if (!h.interrupted && h.state !== "flee" && h.state !== "hide") h.interrupted = { state: h.state, x: h.x, y: h.y, tx: h.tx, ty: h.ty };
-    const keepDistance = nearby.kind === "volcano" ? (w.volcano.megaOn ? 1800 : 850) : nearby.kind === "fire" ? 115 : 110;
+    const keepDistance = nearby.kind === "volcano" ? (w.fireMountain.megaOn ? 1800 : 850) : nearby.kind === "fire" ? 115 : 110;
     const s = h.refuge && Math.hypot(h.refuge.x - nearby.x, h.refuge.y - nearby.y) > keepDistance
       && w.fire.heat[tileOf(h.refuge.x, h.refuge.y)] < 0.12 ? h.refuge : emergencySpot(w, h, nearby);
     h.refuge = s;

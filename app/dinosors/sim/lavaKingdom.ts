@@ -26,6 +26,7 @@
 /*  are saved (world flags). Only the throwers' aim uses dice (the     */
 /*  Lava Monsters' own): the rest of the world plays out the same.     */
 /* ------------------------------------------------------------------ */
+import { inKingdomLand, kingdomMoved, kingdomSeat } from "./kingdomSeat";
 import { emote, setState } from "./dinos";
 import { inTub, isLavaFolk, lavaLob, lavaTub, lavaWalkable, onCone } from "./lavaFolk";
 import { P } from "./particles";
@@ -74,23 +75,24 @@ export function lavaKingdoms(w: World): readonly Realm[] {
 
 /** The kingdom this Lava Monster belongs to (or null). */
 export function realmOf(w: World, d: Dino): Realm | null {
-  for (const r of lavaKingdoms(w)) {
-    const v = w.volcanoes[r.vi];
-    if (v && Math.hypot(d.homeX - v.x, d.homeY - v.y) < 900) return r;
-  }
+  for (const r of lavaKingdoms(w)) if (inKingdomLand(w, r.vi, d.homeX, d.homeY)) return r;
   return null;
 }
 
 /** A volcano's Lava Monsters (counted the way lavaTick counts them: by where they call home). */
-function folkOf(w: World, v: { x: number; y: number }) {
+function folkOf(w: World, vi: number) {
   // (asleep in the fortress or lying in wait in a spout still counts: lavaHome.ts)
-  return w.dinos.filter((d) => isLavaFolk(d) && (!d.under || lavaTucked(w, d)) && d.health > 0 && Math.hypot(d.homeX - v.x, d.homeY - v.y) < 900);
+  // (by the volcano, or out at the kingdom's seat: kingdomSeat.ts)
+  return w.dinos.filter((d) => isLavaFolk(d) && (!d.under || lavaTucked(w, d)) && d.health > 0 && inKingdomLand(w, vi, d.homeX, d.homeY));
 }
 
-/** Where the throne goes: just behind their hot tub (the first volcano), else a little below the crater. */
+/** Where the throne goes: just behind their hot tub (the live volcano's), else a little below the crater. */
 function throneSite(w: World, vi: number, v: { x: number; y: number }) {
-  const tub = vi === 0 ? lavaTub(w) : null;
-  const want = tub ? { x: tub.x + tub.rx + 46, y: tub.y - tub.ry * 0.4 } : { x: v.x + 60, y: v.y + 230 };
+  // (a kingdom out at its own seat: in front of where its castle goes, not by the volcano's tub)
+  const moved = kingdomMoved(w, vi);
+  const seat = kingdomSeat(w, vi);
+  const tub = !moved && w.volcanoes[vi] === w.fireMountain ? lavaTub(w) : null;
+  const want = tub ? { x: tub.x + tub.rx + 46, y: tub.y - tub.ry * 0.4 } : { x: seat.x + 60, y: seat.y + 230 };
   for (let r = 0; r <= 240; r += 24) {
     for (let k = 0; k < (r ? 12 : 1); k++) {
       const a = (k / 12) * Math.PI * 2;
@@ -108,7 +110,9 @@ export function lavaKingdomTick(w: World) {
   const old = realms.get(w) ?? [];
   const now: Realm[] = [];
   w.volcanoes.forEach((v, vi) => {
-    const folk = folkOf(w, v);
+    // (no kingdom on a dead volcano: extinctVolcano.ts)
+    if (v.extinct) return;
+    const folk = folkOf(w, vi);
     const prev = old.find((r) => r.vi === vi);
     let was = kingdomAt(w, vi);
     if (!was && folk.length >= KINGDOM_MIN) {
@@ -141,6 +145,15 @@ export function lavaKingdomTick(w: World) {
       }
     }
     for (const d of folk) d.lavaKing = d === king ? true : undefined;
+    // (a kingdom out at its own seat: its subjects make their homes there, round the castle)
+    if (kingdomMoved(w, vi)) {
+      const seat = kingdomSeat(w, vi);
+      for (const d of folk) {
+        if (Math.hypot(d.homeX - seat.x, d.homeY - seat.y) < 700) continue;
+        d.homeX = seat.x + ((d.id % 7) - 3) * 70;
+        d.homeY = seat.y + 250 + ((d.id % 5) - 2) * 30;
+      }
+    }
     // (once the fortress stands, his throne is at its gate: lavaHome.ts)
     now.push({ vi, king: king.id, throne: fortressThrone(w, vi) ?? prev?.throne ?? throneSite(w, vi, v), folk: folk.length });
   });
@@ -162,8 +175,7 @@ export function lavaKingdomTick(w: World) {
 export function rallyToKing(w: World, king: Dino, foe: { id: number; x: number; y: number }) {
   const r = realmOf(w, king);
   if (!r) return;
-  const v = w.volcanoes[r.vi];
-  for (const d of folkOf(w, v)) {
+  for (const d of folkOf(w, r.vi)) {
     if (d === king || Math.hypot(d.x - king.x, d.y - king.y) > RALLY_R) continue;
     d.targetId = foe.id;
     if (!d.lavaWind) {
@@ -304,7 +316,8 @@ export function castleSite(c: Castle): { piece: CastlePiece; i: number } | null 
 
 /** A castle on the ground: its pieces, and (from a save) the first so much of them already up, in order. */
 function makeCastle(w: World, vi: number, v: { x: number; y: number }, lit: boolean, saved: { built: number; flag: string } | null): Castle {
-  const pieces = castlePlan(w, v);
+  // (round the kingdom's seat: kingdomSeat.ts)
+  const pieces = castlePlan(w, kingdomSeat(w, vi));
   const built = saved?.built ?? 0;
   const prog = pieces.map((_, i) => Math.max(0, Math.min(1, built * pieces.length - i)));
   return { vi, pieces, built, prog, crew: new Map(), lit, cd: new Map(), shot: new Map(), flag: saved?.flag ?? "" };

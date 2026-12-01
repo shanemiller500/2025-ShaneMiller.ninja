@@ -80,6 +80,8 @@ export interface DinoPose {
   armorHit?: number;
   /** a Lava Monster down on one knee before its king (0..1) */
   kneel?: number;
+  /** a Lava Monster charged up from a dip in a lava river (0..1): a white-hot glow round it */
+  charge?: number;
   /** a beaver (beaverArt.ts): a stick in its teeth, or a fish in its paws */
   hold?: "stick" | "fish";
   /* ---- motion (dinoMotion.ts): all optional, neutral when missing ---- */
@@ -2755,6 +2757,48 @@ function winterCoat(k: Ctx2) {
   }
 }
 
+/** The lava lands' beasts (lavaBeasts.ts): lava glowing through cracks in a crust of black rock, throbbing. */
+function emberCrust(k: Ctx2) {
+  const { c, L, def, p } = k;
+  if (!def.shape.ember) return;
+  const t = k.tor;
+  const cx = t ? t.cx : -L * 0.03;
+  const cy = t ? t.cy : -L * 0.36;
+  const rx = t ? t.rx : L * 0.28;
+  const ry = t ? t.ry : L * 0.14;
+  const tilt = t ? t.tilt : 0;
+  const prev = c.globalCompositeOperation;
+  const glow = 0.7 + Math.sin(p.t * 3 + L) * 0.2;
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(tilt);
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  // the cracks: a few jagged lines across the hide, a soft glow under each
+  const cracks = L > 80 ? 6 : 4;
+  for (let pass = 0; pass < 2; pass++) {
+    c.globalCompositeOperation = pass ? prev : "lighter";
+    c.strokeStyle = pass ? `rgba(255,214,120,${(0.85 * glow).toFixed(3)})` : `rgba(255,110,30,${(0.35 * glow).toFixed(3)})`;
+    c.lineWidth = pass ? Math.max(0.8, L * 0.011) : Math.max(2, L * 0.035);
+    c.beginPath();
+    for (let i = 0; i < cracks; i++) {
+      const a0 = (i / cracks) * Math.PI * 2 + 0.4;
+      let x = Math.cos(a0) * rx * 0.25;
+      let y = Math.sin(a0) * ry * 0.25;
+      c.moveTo(x, y);
+      for (let s = 1; s <= 3; s++) {
+        const a = a0 + (((i * 7 + s * 3) % 5) - 2) * 0.22;
+        x = Math.cos(a) * rx * (0.25 + s * 0.24);
+        y = Math.sin(a) * ry * (0.25 + s * 0.24);
+        c.lineTo(x, y);
+      }
+    }
+    c.stroke();
+  }
+  c.restore();
+  c.globalCompositeOperation = prev;
+}
+
 const PAINTERS: Record<BodyPlan, (k: Ctx2) => void> = {
   lava: (k) => paintLava(k.c, k.L, k.p, k.fine),
   croc: (k) => paintCroc(k.c, k.L, k.p, k, k.fine),
@@ -2864,6 +2908,7 @@ export function drawDino(c: CanvasRenderingContext2D, def: SpeciesDef, L: number
   c.scale(1, breathe);
   PAINTERS[def.plan](k);
   if (!OWN_SURFACE.has(def.plan)) winterCoat(k);
+  if (!OWN_SURFACE.has(def.plan)) emberCrust(k);
   c.restore();
   // where the saddle (and the head) ended up, in the caller's space
   const t = k.tor;

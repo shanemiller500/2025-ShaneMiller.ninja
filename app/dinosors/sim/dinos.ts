@@ -2,6 +2,7 @@
 /*  Dinosaur entities: spawning, needs, steering + per-frame motion.   */
 /*  Decisions live in behavior/*; this file only moves bodies.         */
 /* ------------------------------------------------------------------ */
+import { isLavaBeast } from "./lavaBeastKinds";
 import { sureFooted } from "./mountainLife";
 import { DINO_NAMES } from "../data/facts";
 import { sp } from "../data/species";
@@ -34,7 +35,7 @@ export const WALL_SLIP_SIZE = 26;
 const routeVersion = new WeakMap<Dino, number>();
 export const navClassOf = (d: Dino): NavClass => {
   // (water is death to a Lava Monster: it never crosses a stream or river, not even by a bridge)
-  if (d.species === "lavaFolk") return "lavaDino";
+  if (d.species === "lavaFolk" || isLavaBeast(d)) return "lavaDino";
   const huge = ((d.species === "apato" || d.species === "brachio") && !isBaby(d)) || sizeOf(d) >= 110;
   if (d.owner) return huge ? "trainedHugeDino" : "dino";
   const size = sizeOf(d);
@@ -234,7 +235,8 @@ export function isMoving(d: Dino) {
 export function walkable(w: World, d: Dino, x: number, y: number) {
   if (x < 6 || y < 6 || x > WORLD_W - 6 || y > WORLD_H - 6) return d.migrant;
   // a Lava Monster walks through fire + lava as if they weren't there, but never into water (lavaFolk.ts)
-  if (d.species === "lavaFolk") return lavaWalkable(w, x, y) && !blockedForDino(w, d, x, y);
+  // (and the lava lands' beasts: lavaBeasts.ts)
+  if (d.species === "lavaFolk" || isLavaBeast(d)) return lavaWalkable(w, x, y) && !blockedForDino(w, d, x, y);
   const t = w.terrain.tileAt(x, y);
   if (!isWalkTile(t) && !w.nav.passable(navClassOf(d), x, y)) return false;
   const i = tileOf(x, y);
@@ -518,7 +520,7 @@ export function moveDino(w: World, d: Dino, dt: number) {
   }
   // (lava + fire burn every animal… except the Lava Monsters, who swim in it: lavaFolk.ts)
   // Stone People handle fire damage in stoneAct; lava still doesn't hurt them.
-  if (d.z < 4 && d.species !== "lavaFolk" && d.species !== "stoneFolk" && (w.lava.heatAt(tx, ty) > 0.15 || w.fire.at(tx, ty) > 0.3)) {
+  if (d.z < 4 && d.species !== "lavaFolk" && d.species !== "stoneFolk" && !isLavaBeast(d) && (w.lava.heatAt(tx, ty) > 0.15 || w.fire.at(tx, ty) > 0.3)) {
     d.health -= dt * 0.25;
     d.burn = 0;
     d.fear = 1;

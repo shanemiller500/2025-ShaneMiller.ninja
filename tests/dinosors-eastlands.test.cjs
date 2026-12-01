@@ -59,8 +59,8 @@ function quiet(seed = 7) {
 
 test('the world is bigger and the old valley is where it always was', () => {
   const w = new World(1234, false);
-  // (288 wide, then the far east added on: the second volcano's land)
-  assert.equal(MAP_W, 336);
+  // (288 wide, then the far east added on: the second volcano's land, then the lava lands out to the east coast)
+  assert.equal(MAP_W, 400);
   assert.ok(MAP_H >= 112);
   assert.equal(tileAt(w, LM.camp.x, LM.camp.y), T.Dirt);
   assert.equal(tileAt(w, LM.lake.x, LM.lake.y), T.Deep);

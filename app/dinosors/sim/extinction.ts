@@ -92,8 +92,8 @@ export class Extinction {
     this.tileR = 0;
     if (cause === "supervolcano") {
       // straight into the crater
-      this.x = w.volcano.x;
-      this.y = w.volcano.y;
+      this.x = w.fireMountain.x;
+      this.y = w.fireMountain.y;
     } else {
       // it comes down out in the wilds, a good way from camp: far enough to watch, close enough to matter
       const a = w.rng() * Math.PI * 2;
@@ -169,7 +169,9 @@ export class Extinction {
         break;
       case "impact":
         if (this.cause === "supervolcano") {
-          this.wave += dt * 1250;
+          // (it rolls out over the whole world, however big it's grown, in the time it has: nothing is spared)
+          const far = Math.max(...[[0, 0], [WORLD_W, 0], [0, WORLD_H], [WORLD_W, WORLD_H]].map(([x, y]) => Math.hypot(x - this.x, (y - this.y) * 1.1)));
+          this.wave += dt * Math.max(1250, far / (EXT_TIMES.impact * 0.85));
           this.ash = Math.min(0.95, this.ash + dt * 0.2);
           this.annihilate(w);
           this.scorchEarth(w);
@@ -310,7 +312,7 @@ export class Extinction {
       const a = (k / 28) * Math.PI * 2;
       w.lava.spawn(Math.floor(vx + Math.cos(a) * 14), Math.floor(vy + Math.sin(a) * 12), 10 + w.rng() * 10);
     }
-    if (w.volcano.phase === "idle") w.volcano.mega(w, true);
+    if (w.fireMountain.phase === "idle") w.fireMountain.mega(w, true);
     // no shelter, no shield, no mine is deep enough
     const shield = w.colony.buildings.find((b) => b.kind === "resShield" && b.built >= 1);
     if (shield) w.toast("🌀", "The Resonance shield flared once… and was swallowed by the fire.", shield.x, shield.y);
@@ -452,7 +454,7 @@ export class Extinction {
       w.colony.nodes.push({ id: w.nextId(), kind: "meteorite", x, y, amount: 4, max: 4, found: true, variant: k % 4 });
     }
     // the volcano wakes
-    if (w.volcano.phase === "idle") w.volcano.mega(w);
+    if (w.fireMountain.phase === "idle") w.fireMountain.mega(w);
     // who is safe?
     const bunker = w.colony.buildings.find((b) => b.kind === "shelterDeep" && b.built >= 1);
     const shield = w.colony.buildings.find((b) => b.kind === "resShield" && b.built >= 1);

@@ -82,7 +82,7 @@ export class RandomEvents {
       case "storm":
         return w.weather.kind !== "storm" && w.weather.auto;
       case "rumble":
-        return !w.volcano.active && w.volcano.cooldown <= 0;
+        return !w.fireMountain.active && w.fireMountain.cooldown <= 0;
       case "hatch":
         return true;
       case "glint":
@@ -164,7 +164,7 @@ export class RandomEvents {
         break;
       }
       case "rumble":
-        w.volcano.trigger(w, true);
+        w.fireMountain.trigger(w, true);
         break;
       case "star":
         this.stars.push({ t: 0, a: rng(), b: rng() });

@@ -379,7 +379,7 @@ export class Colony {
   }
 
   /** Deposits in the far east (the second volcano's land): obsidian + stone round the volcano, clay + flint by its streams. */
-  generateFarEastNodes(w: World) {
+  generateFarEastNodes(w: World, from = PREV_MAP_W) {
     const seed = w.seed + 9191;
     const tiles = w.terrain.tiles;
     const walk = (t: T) => isWalkTile(t) && !isWaterTile(t) && t !== T.Tar && t !== T.Cave;
@@ -388,9 +388,9 @@ export class Colony {
     const place = (kind: NodeKind, n: number, ok: (t: T, tx: number, ty: number) => boolean) => {
       let placed = 0;
       for (let k = 0; k < 4000 && placed < n; k++) {
-        const tx = Math.floor(PREV_MAP_W + hash2(k, salt * 23 + n, seed) * (MAP_W - PREV_MAP_W - 2));
+        const tx = Math.floor(from + hash2(k, salt * 23 + n, seed) * (MAP_W - from - 2));
         const ty = Math.floor(4 + hash2(k * 3 + 5, salt * 11, seed + 7) * (MAP_H - 8));
-        if (tx < PREV_MAP_W || tx >= MAP_W - 2 || ty >= MAP_H - 2) continue;
+        if (tx < from || tx >= MAP_W - 2 || ty >= MAP_H - 2) continue;
         const t = tiles[ty * MAP_W + tx] as T;
         if (!walk(t) || !ok(t, tx, ty)) continue;
         const x = tx * TILE + TILE / 2;

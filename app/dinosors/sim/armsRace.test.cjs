@@ -7,7 +7,15 @@ require.extensions['.ts'] = (module, filename) => {
   const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true }, fileName: filename });
   module._compile(outputText, filename);
 };
-const { World } = require('./world.ts');
+const { World: BaseWorld } = require('./world.ts');
+// (these tests keep their Lava Monsters on the first volcano, by the camp: in the game it's long extinct
+// (extinctVolcano.ts), so here it's woken for them; the far east's volcano has its kingdom out at its own seat)
+class World extends BaseWorld {
+  constructor(...a) {
+    super(...a);
+    this.volcano.extinct = false;
+  }
+}
 const { addDino } = require('./dinos.ts');
 const { T, TILE } = require('./types.ts');
 const lava = require('./lavaFolk.ts');

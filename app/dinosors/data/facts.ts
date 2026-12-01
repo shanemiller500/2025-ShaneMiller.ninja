@@ -356,6 +356,7 @@ export const DISCOVERIES: Discovery[] = [
   { id: "croc", icon: "🐊", name: "Eyes in the River", hint: "Something lies very still in the water." },
   { id: "hippo", icon: "🦛", name: "Grumpy Hippo", hint: "Not everything in the river is sleepy." },
   { id: "snake", icon: "🐍", name: "In the Long Grass", hint: "Watch where you step in the jungle." },
+  { id: "lavaSnake", icon: "🐍", name: "Lava Snake", hint: "Something slithers round the lava spouts." },
   { id: "beaver", icon: "🦫", name: "Giant Beaver", hint: "Someone is gnawing the trees by the little streams." },
   { id: "beaverDam", icon: "🪵", name: "Beaver Pond", hint: "Watch a stream long enough and someone may block it up." },
   { id: "wolfPack", icon: "🐺", name: "Wolf Pack", hint: "Something howls up by the far mountain passes." },

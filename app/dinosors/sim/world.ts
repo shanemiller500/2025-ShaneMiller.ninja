@@ -3,6 +3,7 @@
 /*  a fixed order. No DOM, no React: render/audio/UI read from it and  */
 /*  drain `events`. That keeps it testable headless in Node.           */
 /* ------------------------------------------------------------------ */
+import { LavaLife } from "./lavaBeasts";
 import { DISCOVERY_BY_ID, FACTS } from "../data/facts";
 import { SPECIES, sp } from "../data/species";
 import { actDino, knock, lookUp, thinkDino } from "./behavior";
@@ -30,6 +31,7 @@ import {
   OLD_MAP_H,
   OLD_MAP_W,
   PREV_MAP_W,
+  FAR_EAST_W,
   T,
   TILE,
   WORLD_H,
@@ -50,6 +52,7 @@ import {
   type SpeciesId,
 } from "./types";
 import { LavaSystem, Volcano } from "./volcano";
+import { extinctVolcanoTick } from "./extinctVolcano";
 import { Weather } from "./weather";
 import { Tribe } from "./tribe";
 import { announceBirth, baseGenes, evolveWorld, inherit, type SpeciesEvo } from "./genetics";
@@ -101,6 +104,7 @@ import { denNear } from "./dinoScorpions";
 import { TaskBoard, issue } from "./tasks";
 import { Population } from "./population";
 import { Wildlife } from "./repopulate";
+import { remapRoadFlags } from "./lavaRoads";
 import { clearJobsTick, keptClear, loadClearJobs, serializeClearJobs, type ClearJob, type ClearRect } from "./clearArea";
 import { Trails } from "./trails";
 import { sites, type Site } from "./build";
@@ -226,7 +230,8 @@ export class World {
   particles = new Particles();
   fire = new FireSystem();
   lava = new LavaSystem();
-  volcano = new Volcano();
+  /** the first volcano, beside the camp: long gone EXTINCT (cold, green, never erupts: extinctVolcano.ts) */
+  volcano = new Volcano(LM.volcano, true);
   /** the second volcano, out in the far east: it wakes when the first one does (twinTick) */
   volcano2 = new Volcano(LM.volcano2);
   /** when the far-east volcano follows the first one up (elapsed s; 0 = not due) */
@@ -255,6 +260,8 @@ export class World {
   snowFolk: SnowFolk;
   /** the peaks' animals' numbers: snow leopards, Rimeclaws, Frosthorns, Glacierbacks, the Snow Rex + the Yeti (snowBeasts.ts) */
   snowLife: SnowLife;
+  /** the lava lands' beasts (lavaBeasts.ts) */
+  lavaLife: LavaLife;
   /** the mountain ranges' animals: mountain lions, mountain goats + bighorn sheep (mountainLife.ts) */
   mountainLife: MountainLife;
   /** the plains' migrating herds: buffalo + deer (plainsHerds.ts) */
@@ -333,6 +340,7 @@ export class World {
     this.sandFolk = new SandFolk(seed);
     this.snowFolk = new SnowFolk(seed);
     this.snowLife = new SnowLife(seed);
+    this.lavaLife = new LavaLife(seed);
     this.mountainLife = new MountainLife(seed);
     this.plains = new PlainsHerds(seed);
     this.monks = new Monks(seed);
@@ -351,6 +359,7 @@ export class World {
       this.sandFolk.enabled = false;
       this.snowFolk.enabled = false;
       this.snowLife.enabled = false;
+      this.lavaLife.enabled = false;
       this.mountainLife.enabled = false;
       this.plains.enabled = false;
       this.monks.enabled = false;
@@ -769,8 +778,9 @@ export class World {
     const { x, y } = m;
     const S = m.size ?? 1;
     // a direct hit on the volcano wakes something enormous
-    if (!m.quiet && S >= 1 && Math.hypot(x - this.volcano.x, (y - this.volcano.y) * 1.3) < 430 && this.volcano.phase === "idle") {
-      this.volcano.mega(this);
+    // (whichever volcano it hits, if it's still alive: the first one is long extinct)
+    for (const v of this.volcanoes) {
+      if (!m.quiet && S >= 1 && !v.extinct && Math.hypot(x - v.x, (y - v.y) * 1.3) < 430 && v.phase === "idle") v.mega(this);
     }
     this.crush(x, y, 120 * S, 0.5 * Math.min(1.6, S));
     // and any dragon under it, or flying low over it (dragonPeril.ts)
@@ -984,6 +994,7 @@ export class World {
     this.population.update(this, dt);
     this.wildlife.update(this, dt);
     this.snowLife.update(this, dt);
+    this.lavaLife.update(this, dt);
     clanTick(this, dt);
     this.mountainLife.update(this, dt);
     this.plains.update(this, dt);
@@ -1024,6 +1035,7 @@ export class World {
     this.lava.update(this, dt);
     this.volcano.update(this, dt);
     this.volcano2.update(this, dt);
+    extinctVolcanoTick(this, dt);
     this.twinTick();
     this.updateFish(dt);
     this.updateDisasters(dt);
@@ -1216,8 +1228,20 @@ export class World {
     return [this.volcano, this.volcano2];
   }
 
+  /** The volcano that's still alive (the first one is extinct): eruptions, the supervolcano, dragons' drops. */
+  get fireMountain() {
+    return this.volcano.extinct ? this.volcano2 : this.volcano;
+  }
+
   /** An older, smaller world loaded into the bigger map: plants, deposits + animals for the new lands. */
   settleNewLands(oldW = OLD_MAP_W) {
+    if (oldW >= FAR_EAST_W) {
+      // from the 336-wide world: only the lava lands out to the east coast are new (plants + deposits;
+      // the lava's creatures come out of the volcanoes themselves)
+      generatePlants(this, (tx) => tx >= oldW);
+      this.colony.generateFarEastNodes(this, oldW);
+      return;
+    }
     if (oldW < PREV_MAP_W) {
       // from the original valley: everything east of it (and the strip along the south) is new
       generatePlants(this, (tx, ty) => tx >= oldW || ty >= OLD_MAP_H);
@@ -1338,6 +1362,7 @@ export class World {
       lavaOrcs: saveOrcs(this),
       combatMissions: saveCombat(this),
       snowLife: this.snowLife.serialize(),
+      lavaLife: this.lavaLife.serialize(),
       yetiClan: saveClan(this),
       mountainLife: this.mountainLife.serialize(),
       plains: this.plains.serialize(),
@@ -1410,7 +1435,9 @@ export class World {
     const ranges = (data as { ranges?: { keep: number[] } }).ranges;
     if (ranges && w.terrain.gen < 5) {
       w.terrain.raised = true;
-      w.terrain.rangeKeep = rleDecode(ranges.keep, MAP_W * MAP_H);
+      // (written at the save's width: each row moved across to the map's width now)
+      const keep = rleDecode(ranges.keep, oldW * MAP_H);
+      w.terrain.rangeKeep = grew ? regrid(keep, oldW) : keep;
       w.terrain.applyRanges(w.terrain.rangeKeep, false);
     }
     w.fire.initFuel(w);
@@ -1520,6 +1547,7 @@ export class World {
     loadOrcs(w, data.lavaOrcs);
     w.diplomacy.load((data as { diplomacy?: ReturnType<Diplomacy["serialize"]> }).diplomacy, w);
     w.snowLife.load(more.snowLife);
+    w.lavaLife.load((more as { lavaLife?: { seeded?: boolean } }).lavaLife);
     loadClan(w, (data as { yetiClan?: Parameters<typeof loadClan>[1] }).yetiClan);
     w.mountainLife.load((data as { mountainLife?: { seeded?: boolean } }).mountainLife);
     w.plains.load((data as { plains?: Parameters<PlainsHerds["load"]>[0] }).plains);
@@ -1553,6 +1581,8 @@ export class World {
     w.unlocked = new Set(Array.from(w.unlocked).concat(data.unlocked));
     w.seen = new Set(data.seen);
     w.flags = new Set(data.flags);
+    // (the fire road's works keep their tiles in their flags: moved across to the map's width now)
+    if (grew) remapRoadFlags(w, re);
     if (w.flags.has(EASTERN_REALMS_FLAG)) {
       w.terrain.applyEasternRealms(undefined, false);
       w.snow.init(w);
@@ -1659,6 +1689,14 @@ export function daylightAt(h: number) {
 export { WORLD_H, WORLD_W };
 
 /** Run-length code a 0/1 tile mask: [start, length, start, length, …] of its 1s. */
+/** A per-tile mask written at width `oldW`, laid out again at the map's width (new columns empty). */
+export function regrid(m: Uint8Array, oldW: number): Uint8Array {
+  const out = new Uint8Array(MAP_W * MAP_H);
+  const w = Math.min(oldW, MAP_W);
+  for (let y = 0; y < MAP_H; y++) out.set(m.subarray(y * oldW, y * oldW + w), y * MAP_W);
+  return out;
+}
+
 export function rleEncode(m: Uint8Array | null): number[] {
   const out: number[] = [];
   if (!m) return out;

@@ -200,7 +200,7 @@ export class Almanac {
         if (w.population.spawnWanderers(w).length) w.toast(d.icon, d.start);
         return;
       case "eruption":
-        if (w.volcano.trigger(w, false)) w.toast(d.icon, d.start, w.volcano.x, w.volcano.y);
+        if (w.fireMountain.trigger(w, false)) w.toast(d.icon, d.start, w.fireMountain.x, w.fireMountain.y);
         return;
       default:
         w.toast(d.icon, d.start);
@@ -251,10 +251,10 @@ export class Almanac {
   /** The volcano grumbles a day and a few hours before it goes (everyone can hear that). */
   private omen(w: World, e: AlmanacEvent, now: number) {
     const due = e.omens === 0 ? e.at - 24 : e.omens === 1 ? e.at - 8 : Infinity;
-    if (now < due || w.volcano.phase !== "idle") return;
+    if (now < due || w.fireMountain.phase !== "idle") return;
     e.omens++;
-    w.volcano.trigger(w, true);
-    w.toast("🌋", e.omens === 1 ? "The fire mountain is grumbling…" : "The fire mountain is grumbling again, louder this time…", w.volcano.x, w.volcano.y);
+    w.fireMountain.trigger(w, true);
+    w.toast("🌋", e.omens === 1 ? "The fire mountain is grumbling…" : "The fire mountain is grumbling again, louder this time…", w.fireMountain.x, w.fireMountain.y);
   }
 
   /** What the sky watchers think is coming, as they'd put it. */

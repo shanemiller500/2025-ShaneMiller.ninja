@@ -20,6 +20,7 @@
 /*   • Worn right down (or broken), it goes back for new.              */
 /*  Not saved: after a load they're simply made again. No world dice.   */
 /* ------------------------------------------------------------------ */
+import { kingdomSeat } from "./kingdomSeat";
 import { emote, setState, sizeOf } from "./dinos";
 import { isLavaFolk } from "./lavaFolk";
 import { realmOf } from "./lavaKingdom";
@@ -84,7 +85,7 @@ function forgeSpot(w: World, vi: number) {
   const r = lavaRealms(w).find((x) => x.vi === vi);
   const i = r ? r.pieces.findIndex((p, k) => p.kind === "forge" && realmBuilt(r, k) >= 1) : -1;
   if (r && i >= 0) return { x: r.pieces[i].x + 46, y: r.pieces[i].y + 30, forge: true };
-  const v = w.volcanoes[vi];
+  const v = kingdomSeat(w, vi);
   return { x: v.x + 90, y: v.y + 190, forge: false };
 }
 

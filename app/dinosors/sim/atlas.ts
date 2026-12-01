@@ -198,15 +198,24 @@ export class Atlas {
     this.places.clear();
     this.caves.clear();
     this.count = 0;
-    if (!d || d.w !== ATLAS_W) {
+    if (!d || !d.w) {
       for (let cy = 0; cy < Math.ceil(OLD_MAP_H / ATLAS_CELL); cy++)
         for (let cx = 0; cx < Math.ceil(OLD_MAP_W / ATLAS_CELL); cx++) this.seen[cy * ATLAS_W + cx] = 1;
     } else {
+      // (written at its own width: a map saved before the land grew east is laid out again, row by row)
+      const sw = d.w;
       let i = 0;
       for (let k = 0; k < d.runs.length; k += 2) {
         const v = d.runs[k];
         const n = d.runs[k + 1];
-        if (v) this.seen.fill(1, i, Math.min(this.seen.length, i + n));
+        if (v) {
+          if (sw === ATLAS_W) this.seen.fill(1, i, Math.min(this.seen.length, i + n));
+          else for (let j = i; j < i + n; j++) {
+            const cx = j % sw;
+            const cy = Math.floor(j / sw);
+            if (cx < ATLAS_W && cy < ATLAS_H) this.seen[cy * ATLAS_W + cx] = 1;
+          }
+        }
         i += n;
       }
       for (const p of d.places ?? []) this.places.add(p);

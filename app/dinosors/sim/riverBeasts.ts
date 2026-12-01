@@ -11,7 +11,12 @@
 /*   • Giant snakes lie coiled in the jungle + swamp grass and strike   */
 /*     at anything that passes: venom that leaves it dizzy and slow.    */
 /*                                                                     */
-/*  All three eat anything: our people, the other peoples, every        */
+/*   • Lava snakes live in the Lava Kingdom, coiled round the lava     */
+/*     spouts + the volcano and swimming through its lava. Their bite   */
+/*     sets whatever they strike on fire; fire + lava can't hurt them,   */
+/*     the Lava Monsters leave them be, and they never cross water.     */
+/*                                                                     */
+/*  All of them eat anything: our people, the other peoples, every        */
 /*  animal (not a Lava Monster: that just burns). Someone of ours they   */
 /*  knock down is gone (except on Calm). They live well away from the   */
 /*  camp, never stray far from home, and their numbers are kept up      */
@@ -27,12 +32,16 @@ import { P } from "./particles";
 import { makeRng, pick, type Rng } from "./rng";
 import { say } from "./humans";
 import { isWaterTile } from "./terrain";
+import { lavaWalkable, setAflame } from "./lavaFolk";
+import { lavaSpouts } from "./lavaHome";
 import { hitDino } from "./tribe";
 import { MAP_H, MAP_W, T, TILE, type Brute, type Dino, type Human, type SpeciesId } from "./types";
 import type { World } from "./world";
 
-export type RiverKind = "croc" | "hippo" | "snake";
-export const RIVER_BEASTS = new Set<SpeciesId>(["croc", "hippo", "snake"]);
+export type RiverKind = "croc" | "hippo" | "snake" | "lavaSnake";
+export const RIVER_BEASTS = new Set<SpeciesId>(["croc", "hippo", "snake", "lavaSnake"]);
+/** A snake of either kind (our people kill them on sight). */
+export const isSnake = (d: Pick<Dino, "species">) => d.species === "snake" || d.species === "lavaSnake";
 export const isRiverBeast = (d: Pick<Dino, "species">) => RIVER_BEASTS.has(d.species);
 
 interface Cfg {
@@ -56,6 +65,7 @@ export const CFG: Record<RiverKind, Cfg> = {
   croc: { ambush: 120, leash: 260, bite: 0.34, dino: 48, cd: 1.4, roam: 150, keep: 7, lunge: 150 },
   hippo: { ambush: 170, leash: 330, bite: 0.4, dino: 62, cd: 1.6, roam: 220, keep: 5, lunge: 110 },
   snake: { ambush: 70, leash: 150, bite: 0.18, dino: 20, cd: 1.2, roam: 110, keep: 6, lunge: 130 },
+  lavaSnake: { ambush: 80, leash: 200, bite: 0.2, dino: 22, cd: 1.3, roam: 150, keep: 12, lunge: 135 },
 };
 /** None of them lives this close to the camp (px). */
 export const CAMP_CLEAR = 1150;
@@ -66,6 +76,7 @@ const SEEN: Record<RiverKind, { flag: string; icon: string; text: string }> = {
   croc: { flag: "crocSeen", icon: "🐊", text: "A CROCODILE! It was lying in the water with just its eyes showing. Crocodiles eat anything that comes to the water's edge: take care fetching water and fording rivers out in the wild." },
   hippo: { flag: "hippoSeen", icon: "🦛", text: "A HIPPO! Hippos look sleepy, wallowing in the river… but they're the grumpiest animals in the land and charge anything that comes near, jaws wide. Give them room." },
   snake: { flag: "snakeSeen", icon: "🐍", text: "A GIANT SNAKE! It was coiled in the long grass. Snakes strike at anything that walks past: their venom leaves you dizzy and slow." },
+  lavaSnake: { flag: "lavaSnakeSeen", icon: "🐍", text: "A LAVA SNAKE! They live in the Lava Kingdom, coiled round the lava spouts and swimming through the lava. Their bite sets you on FIRE, and fire can't hurt them. They can't cross water, though." },
 };
 
 /** Water a crocodile or hippo lives in (rivers, streams, shallows, the swamp; not the salt sea). */
@@ -209,9 +220,19 @@ export function riverThink(w: World, d: Dino): boolean {
       return true;
     }
   }
-  if (d.state === "wander" && Math.hypot(d.tx - d.x, d.ty - d.y) > 10 && d.stateT < 20) return true;
+  if (d.state === "wander" && Math.hypot(d.tx - d.x, d.ty - d.y) > 10 && d.stateT < (k === "lavaSnake" ? 45 : 20)) return true;
   // lurking (a croc), wallowing (a hippo by day), coiled up (a snake): a good long while, then a little shuffle
   if ((d.state === "idle" || d.state === "stalk") && d.stateT < (k === "snake" ? 14 : 10) + (d.id % 6)) return true;
+  // a lava snake doesn't stay put: now and then it slithers off to another part of the kingdom, and lives there a while
+  if (k === "lavaSnake" && l.rng() < MOVE_ON_CHANCE) {
+    const next = spreadSpot(w, l.rng, false, d);
+    if (next) {
+      d.homeX = next.x;
+      d.homeY = next.y;
+      setState(d, "wander", next.x, next.y);
+      return true;
+    }
+  }
   if (l.rng() < 0.55) {
     setState(d, k === "croc" ? "stalk" : "idle", d.x, d.y);
     return true;
@@ -266,7 +287,7 @@ export function riverAct(w: World, d: Dino, dt: number): boolean {
     const v = c.lunge * (d.slowT ? 0.45 : 1);
     const nx = d.x + ((p.x - d.x) / dist) * v * dt;
     const ny = d.y + ((p.y - d.y) / dist) * v * dt;
-    if (walkable(w, d, nx, ny) || (k !== "snake" && isWaterTile(w.terrain.tileAt(nx, ny)))) {
+    if (walkable(w, d, nx, ny) || ((k === "croc" || k === "hippo") && isWaterTile(w.terrain.tileAt(nx, ny)))) {
       d.x = nx;
       d.y = ny;
     } else d.stuckT += dt;
@@ -289,8 +310,9 @@ const OUCH: Record<RiverKind, string[]> = {
   croc: ["CROC!", "It's got my leg!", "Get it off!"],
   hippo: ["HIPPO!", "Run!", "It's charging!"],
   snake: ["Snake!", "Ow, it bit me!", "Everything's spinning…"],
+  lavaSnake: ["Lava snake!", "It BURNS!", "I'm on fire!"],
 };
-const HOW: Record<RiverKind, string> = { croc: "dragged into the water by a crocodile", hippo: "trampled and bitten by a hippo", snake: "killed by a giant snake" };
+const HOW: Record<RiverKind, string> = { croc: "dragged into the water by a crocodile", hippo: "trampled and bitten by a hippo", snake: "killed by a giant snake", lavaSnake: "burnt up by a lava snake" };
 
 /** A bite (and, for a snake, venom). Something of ours knocked down is gone: they eat anything. */
 function bite(w: World, d: Dino, foe: Foe, k: RiverKind) {
@@ -298,11 +320,13 @@ function bite(w: World, d: Dino, foe: Foe, k: RiverKind) {
   const l = lifeOf(w);
   const p = posOf(foe);
   w.sfx(k === "hippo" ? "chomp" : "chomp", p.x, p.y, 1, k === "hippo" ? 0.6 : k === "croc" ? 0.8 : 1.3);
-  w.particles.burst(k === "croc" || k === "hippo" ? P.Splash : P.Dust, p.x, p.y, 6, 50, { size: 6, max: 0.6, color: "rgba(200,225,240,0.8)" });
+  if (k === "lavaSnake") w.particles.burst(P.Ember, p.x, p.y, 10, 60, { z: 10, vz: 60, size: 3, max: 0.7, color: "#ffb03a" });
+  else w.particles.burst(k === "croc" || k === "hippo" ? P.Splash : P.Dust, p.x, p.y, 6, 50, { size: 6, max: 0.6, color: "rgba(200,225,240,0.8)" });
   if (foe.kind === "human") {
     const h = foe.h;
     say(h, pick(l.rng, OUCH[k]), 1.6);
     if (k === "snake") h.slowT = Math.max(h.slowT ?? 0, VENOM);
+    if (k === "lavaSnake") setAflame(w, h, "human");
     const down = hurtHuman(w, h, c.bite, d.x, d.y, "bite");
     if (down && w.tribe.danger !== "calm") {
       dies(w, h, `${h.name} was ${HOW[k]}.`);
@@ -311,6 +335,7 @@ function bite(w: World, d: Dino, foe: Foe, k: RiverKind) {
   } else if (foe.kind === "brute") {
     w.rivals.hit(w, foe.b, c.bite, d.x, d.y, true);
     if (k === "snake") foe.b.slowT = Math.max(foe.b.slowT ?? 0, VENOM);
+    if (k === "lavaSnake" && foe.b.hp > 0) setAflame(w, foe.b, "brute");
     if (foe.b.hp <= 0) fed(w, d);
   } else {
     const o = foe.d;
@@ -319,6 +344,7 @@ function bite(w: World, d: Dino, foe: Foe, k: RiverKind) {
       o.slowT = Math.max(o.slowT ?? 0, VENOM);
       emote(o, "💫", 1.6);
     }
+    if (k === "lavaSnake" && w.dinos.includes(o) && o.health > 0) setAflame(w, o, "dino");
     if (!w.dinos.includes(o) || o.health <= 0) fed(w, d);
   }
 }
@@ -342,7 +368,7 @@ export function snakeToKill(w: World, h: Human): Dino | null {
   w.creatureHash.each(h.x, h.y, SNAKE_KILL_R * 1.4, (e, d2) => {
     if (e.kind !== "dino") return;
     const d = e as Dino;
-    if (d.species !== "snake" || d.owner || d.under || d.caged || d.netted || d.health <= 0 || d.state === "carried") return;
+    if (!isSnake(d) || d.owner || d.under || d.caged || d.netted || d.health <= 0 || d.state === "carried") return;
     const mine = hunting(h, d.id);
     // (already on it: keep after it a little further than we'd start)
     if (d2 >= (mine ? bd * 1.96 : bd)) return;
@@ -366,6 +392,7 @@ function fed(w: World, d: Dino) {
 
 /** Somewhere a newcomer of this kind could live: away from the camp, out of sight, on the right ground. */
 function homeSpot(w: World, k: RiverKind, rng: Rng, unseen: boolean) {
+  if (k === "lavaSnake") return lavaSnakeHome(w, rng, unseen);
   for (let t = 0; t < 600; t++) {
     const tx = 2 + Math.floor(rng() * (MAP_W - 4));
     const ty = 2 + Math.floor(rng() * (MAP_H - 4));
@@ -389,6 +416,80 @@ function homeSpot(w: World, k: RiverKind, rng: Rng, unseen: boolean) {
   return null;
 }
 
+/** How far round a lava spout a lava snake makes its home (px). */
+const SPOUT_HOME = 160;
+/** The Lava Kingdom a lava snake roams: this far out round a volcano (px), the fortress to past the last spouts. */
+export const KINGDOM_IN = 380;
+export const KINGDOM_OUT = 1500;
+/** How far a lava snake moves on when it shifts to another part of the kingdom (px). */
+const MOVE_ON = [320, 820] as const;
+/** About how often a resting lava snake moves on to somewhere new in the kingdom (a chance per rest). */
+const MOVE_ON_CHANCE = 0.35;
+
+/** Somewhere in the Lava Kingdom a lava snake can be: by a spout, or anywhere round the volcano (no water). */
+function lavaSpot(w: World, rng: Rng, unseen: boolean, near?: { x: number; y: number }) {
+  const spouts = lavaSpouts(w);
+  for (let t = 0; t < 60; t++) {
+    let x: number;
+    let y: number;
+    if (near) {
+      // moving on: somewhere further round the kingdom from where it is
+      const a = rng() * Math.PI * 2;
+      const r = MOVE_ON[0] + rng() * (MOVE_ON[1] - MOVE_ON[0]);
+      x = near.x + Math.cos(a) * r;
+      y = near.y + Math.sin(a) * r * 0.72;
+      if (!inKingdom(w, x, y)) continue;
+    } else if (spouts.length && rng() < 0.4) {
+      const s = spouts[Math.floor(rng() * spouts.length)];
+      const a = rng() * Math.PI * 2;
+      const r = 70 + rng() * SPOUT_HOME;
+      x = s.x + Math.cos(a) * r;
+      y = s.y + Math.sin(a) * r * 0.7;
+    } else {
+      if (!w.volcanoes.length) return null;
+      const v = w.volcanoes[Math.floor(rng() * w.volcanoes.length)];
+      const a = rng() * Math.PI * 2;
+      // (spread evenly over the ground, not bunched by the cone)
+      const r = Math.sqrt(KINGDOM_IN ** 2 + rng() * (KINGDOM_OUT ** 2 - KINGDOM_IN ** 2));
+      x = v.x + Math.cos(a) * r;
+      y = v.y + 120 + Math.sin(a) * r * 0.72;
+    }
+    if (x < 40 || y < 40 || x > MAP_W * TILE - 40 || y > MAP_H * TILE - 40) continue;
+    if (Math.hypot(x - w.camp.x, y - w.camp.y) < CAMP_CLEAR || (unseen && w.inView(x, y, 300))) continue;
+    if (lavaWalkable(w, x, y)) return { x, y };
+  }
+  return null;
+}
+/** Within the Lava Kingdom round some volcano (the same squashed ring the spouts sit in)? */
+export function inKingdom(w: World, x: number, y: number) {
+  return w.volcanoes.some((v) => {
+    const dx = x - v.x;
+    const dy = (y - v.y - 120) / 0.72;
+    const r = Math.hypot(dx, dy);
+    return r >= KINGDOM_IN * 0.8 && r <= KINGDOM_OUT;
+  });
+}
+/** Of a few spots, the one furthest from every other lava snake's home: so they spread all round the kingdom. */
+function spreadSpot(w: World, rng: Rng, unseen: boolean, me?: Dino) {
+  const homes = w.dinos.filter((o) => o.species === "lavaSnake" && o !== me).map((o) => ({ x: o.homeX, y: o.homeY }));
+  let best: { x: number; y: number } | null = null;
+  let bd = -1;
+  for (let c = 0; c < (homes.length ? 14 : 1); c++) {
+    const s = lavaSpot(w, rng, unseen, me ? { x: me.x, y: me.y } : undefined);
+    if (!s) continue;
+    const gap = homes.length ? Math.min(...homes.map((h) => Math.hypot(h.x - s.x, h.y - s.y))) : 0;
+    if (gap > bd) {
+      bd = gap;
+      best = s;
+    }
+  }
+  return best;
+}
+/** A lava snake's home: somewhere in the Lava Kingdom, away from the others. */
+function lavaSnakeHome(w: World, rng: Rng, unseen: boolean) {
+  return spreadSpot(w, rng, unseen);
+}
+
 /** Once a second: the land keeps its crocodiles, hippos and snakes (newcomers arrive out of sight, one at a time). */
 export function riverLifeTick(w: World, dt: number) {
   const l = lifeOf(w);
@@ -396,16 +497,29 @@ export function riverLifeTick(w: World, dt: number) {
   if (l.acc < 1) return;
   l.acc = 0;
   if (!w.wildlife.enabled || w.extinction.wasteland) return;
-  for (const k of ["croc", "hippo", "snake"] as RiverKind[]) {
+  for (const k of ["croc", "hippo", "snake", "lavaSnake"] as RiverKind[]) {
     const n = w.dinos.filter((d) => d.species === k && !d.under && !d.caged).length;
     if (n >= CFG[k].keep) continue;
     // the first ones are there from the start; after that, one every so often
     if ((l.next[k] ?? 0) > w.elapsed && n > 0) continue;
-    l.next[k] = w.elapsed + 120 + l.rng() * 120;
+    // (lava snakes get killed off more, out in the war zone: they come back quicker)
+    l.next[k] = w.elapsed + (k === "lavaSnake" ? 60 + l.rng() * 60 : 120 + l.rng() * 120);
     // (the first ones are simply there; a newcomer turns up out of sight)
     const spot = homeSpot(w, k, l.rng, n > 0);
     if (!spot) continue;
-    const many = n === 0 ? (k === "hippo" ? 3 : 3) : 1;
+    if (k === "lavaSnake") {
+      // (the first ones are all there from the start, each in its own part of the kingdom)
+      for (let j = 0; j < (n === 0 ? CFG[k].keep : 1); j++) {
+        const at = j ? homeSpot(w, k, l.rng, n > 0) : spot;
+        if (!at) continue;
+        ownDice(w, l, () => {
+          const d = addDino(w, k, at.x, at.y, { growth: 1, homeX: at.x, homeY: at.y, hunger: 0, thirst: 0 });
+          d.layT = 1e9;
+        });
+      }
+      continue;
+    }
+    const many = n === 0 ? 3 : 1;
     for (let j = 0; j < many; j++) {
       const x = spot.x + (j ? (l.rng() - 0.5) * 60 : 0);
       const y = spot.y + (j ? (l.rng() - 0.5) * 40 : 0);

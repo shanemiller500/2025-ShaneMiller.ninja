@@ -18,6 +18,7 @@
 /*                                                                     */
 /*  Saved: how many spouts each kingdom has opened (a world flag).     */
 /* ------------------------------------------------------------------ */
+import { kingdomSeat } from "./kingdomSeat";
 import { emote, setState } from "./dinos";
 import { hideoutOf, isTucked, tuck, tucked, untuck } from "./hideouts";
 import { goHome, isLavaFolk, lavaRain, lavaWalkable, march, nearestFoe, onCone, posOf } from "./lavaFolk";
@@ -28,6 +29,7 @@ import { isWaterTile } from "./terrain";
 import { MAP_H, MAP_W, TILE, type Dino, type T } from "./types";
 import type { World } from "./world";
 import { castleSite } from "./yetiClan";
+import { onFieldCone } from "./volcanoField";
 import { hash2 } from "./rng";
 import { ORC_CAMPS, orcCamp } from "./lavaOrcs";
 import { realmMonuments } from "./realmMonuments";
@@ -69,8 +71,8 @@ export interface Spout {
 /** The fortress gate of a kingdom's volcano, once the fortress stands (else null). */
 export function fortressGate(w: World, vi: number): { x: number; y: number } | null {
   const e = lavaEyes(w).find((x) => x.vi === vi);
-  const v = w.volcanoes[vi];
-  if (!e || !v || e.built < FORTRESS_BUILT) return null;
+  const v = kingdomSeat(w, vi);
+  if (!e || !w.volcanoes[vi] || e.built < FORTRESS_BUILT) return null;
   return { x: v.x, y: v.y + GATE_DY };
 }
 
@@ -143,7 +145,8 @@ function fitForSpout(w: World, x: number, y: number) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     if (isWaterTile(w.terrain.tiles[(ty + dy) * MAP_W + tx + dx] as T)) return false;
   }
-  return !onCone(w, x, y) && lavaWalkable(w, x, y);
+  // (never on one of the volcano field's tall volcanoes: volcanoField.ts)
+  return !onCone(w, x, y) && lavaWalkable(w, x, y) && !onFieldCone(w, x, y, 140);
 }
 
 /** Every spout of every kingdom (for the art + the brains). */
@@ -180,8 +183,8 @@ function builtThings(w: World): { x: number; y: number; r: number }[] {
   // the castle ring itself (towers + walls), and the fortress of the Eye round the cone
   for (const c of lavaCastles(w)) for (const pc of c.pieces) list.push({ x: pc.x, y: pc.y, r: pc.kind === "tower" ? 60 : 40 });
   for (const e of lavaEyes(w)) {
-    const v = w.volcanoes[e.vi];
-    if (v && e.built > 0) list.push({ x: v.x, y: v.y + 80, r: 470 });
+    const v = kingdomSeat(w, e.vi);
+    if (w.volcanoes[e.vi] && e.built > 0) list.push({ x: v.x, y: v.y + 80, r: 470 });
   }
   for (const r of lavaRealms(w)) for (const pc of r.pieces) list.push({ x: pc.x, y: pc.y, r: 90 });
   for (const k of lavaKingdoms(w)) list.push({ x: k.throne.x, y: k.throne.y, r: 80 });
@@ -197,7 +200,7 @@ function builtThings(w: World): { x: number; y: number; r: number }[] {
   return list;
 }
 /** Nothing built within `clear` of (x, y) (beyond each thing's own size)? */
-function clearOfBuildings(w: World, x: number, y: number, clear: number) {
+export function clearOfBuildings(w: World, x: number, y: number, clear: number) {
   return !builtThings(w).some((b) => Math.hypot(b.x - x, b.y - y) < b.r + clear);
 }
 

@@ -1968,7 +1968,7 @@ export class Engine {
       return;
     }
     // volcano (either of them): grumble on tap, erupt on a second tap
-    const tappedVolcano = w.volcanoes.find((v) => Math.hypot(x - v.x, (y - v.y) * 1.4) < 360);
+    const tappedVolcano = w.volcanoes.find((v) => !v.extinct && Math.hypot(x - v.x, (y - v.y) * 1.4) < 360);
     if (tappedVolcano) {
       if (tappedVolcano.phase === "idle") {
         this.volcanoTaps++;
@@ -2038,7 +2038,7 @@ export class Engine {
       if (p.kind === "goldEgg" && !p.found) {
         p.found = true;
         // (Lava Monsters don't come from eggs: the volcano makes them)
-        const hatchable = (s: (typeof SPECIES)[number]) => s.move === "walk" && s.id !== "lavaFolk" && s.id !== "stoneFolk" && s.id !== "croc" && s.id !== "hippo" && s.id !== "snake" && s.id !== "beaver";
+        const hatchable = (s: (typeof SPECIES)[number]) => s.move === "walk" && s.id !== "lavaFolk" && s.id !== "stoneFolk" && s.id !== "croc" && s.id !== "hippo" && s.id !== "snake" && s.id !== "lavaSnake" && s.id !== "beaver";
         const locked = SPECIES.filter((s) => !w.unlocked.has(s.id) && hatchable(s));
         const pick = (locked.length ? locked : SPECIES.filter(hatchable))[Math.floor(w.rng() * (locked.length || 1))];
         const egg = w.placeEgg(pick.id, p.x, p.y);
@@ -3323,9 +3323,9 @@ export class Engine {
       back();
     } else if (this.tool.id === "disaster" && (t.disaster === "volcano" || t.disaster === "quake")) {
       if (t.disaster === "volcano") {
-        if (w.volcano.phase === "idle") {
-          this.flyTo(w.volcano.x, w.volcano.y + 200, 0.55);
-          w.volcano.trigger(w);
+        if (w.fireMountain.phase === "idle") {
+          this.flyTo(w.fireMountain.x, w.fireMountain.y + 200, 0.55);
+          w.fireMountain.trigger(w);
         } else w.toast("🌋", "The volcano is already busy!");
       } else w.startQuake();
       back();
@@ -4137,7 +4137,7 @@ export class Engine {
     const ok = this.world.extinction.trigger(this.world, cause);
     if (ok) {
       // the supervolcano is best watched from between the volcano and the camp
-      if (cause === "supervolcano") this.flyTo((this.world.camp.x + this.world.volcano.x) / 2, (this.world.camp.y + this.world.volcano.y) / 2, 0.3);
+      if (cause === "supervolcano") this.flyTo((this.world.camp.x + this.world.fireMountain.x) / 2, (this.world.camp.y + this.world.fireMountain.y) / 2, 0.3);
       else this.flyTo(this.world.camp.x, this.world.camp.y, Math.min(this.cam.zoom, 0.45));
       this.closeInspect();
     }
@@ -4302,7 +4302,7 @@ export class Engine {
       dinos: w.dinos.length,
       humans: w.humans.length,
       eggs: w.eggs.length,
-      volcano: w.volcano.phase,
+      volcano: w.fireMountain.phase,
       camp: {
         ownedBuilds: this.stable("ownedBuilds", ownedBuildCounts(w)),
         stock: this.stable("stock", { ...w.camp.stock }),
@@ -4432,7 +4432,7 @@ export class Engine {
         dragons: w.dragons.list.length,
         strangers: w.humans.filter((h) => h.stranger).length,
         snow: w.snow.total,
-        mega: w.volcano.megaOn,
+        mega: w.fireMountain.megaOn,
       },
       civ: this.civInfo(),
       view: this.view,

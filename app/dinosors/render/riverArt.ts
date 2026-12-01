@@ -358,6 +358,20 @@ export function paintSnake(c: Ctx, L: number, p: DinoPose, hide: Hide, fine: boo
     headX = L * 0.16;
     headY = -w * 4.4 + Math.sin(t * 1.3) * L * 0.01;
   }
+  // a lava snake: lava glowing through the cracks in its black hide, hotter as it strikes
+  if (p.heat) {
+    const prev = c.globalCompositeOperation;
+    c.globalCompositeOperation = "lighter";
+    const a = (0.28 + 0.12 * Math.sin(t * 3.1) + mouth * 0.25) * p.heat;
+    const g = c.createRadialGradient(0, -w * 2, 2, 0, -w * 2, L * 0.5);
+    g.addColorStop(0, `rgba(255,120,30,${a.toFixed(3)})`);
+    g.addColorStop(1, "rgba(255,60,10,0)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(0, -w * 2, L * 0.5, L * 0.22, 0, 0, Math.PI * 2);
+    c.fill();
+    c.globalCompositeOperation = prev;
+  }
   // the head: a broad flat wedge, the jaw dropping open to strike
   c.fillStyle = hide.body;
   c.beginPath();

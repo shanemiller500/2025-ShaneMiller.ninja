@@ -21,11 +21,17 @@
 /*     a war roar, one volley of ice from every Yeti at once, then     */
 /*     the charge. When it's won (or lost) they march home.            */
 /*                                                                     */
+/*  They aren't always fighting: between wars (WAR_EVERY, longer while */
+/*  the castle's unfinished) they build, drill and raise families: in  */
+/*  peacetime two of them at home have a CUB now and then (CUB_EVERY), */
+/*  which grows up into a full clan Yeti. Only some go to each war:    */
+/*  the rest stay home building + guarding (cubs never go).            */
+/*                                                                     */
 /*  Saved: how far the castle has got, and a grudge against us. The    */
 /*  rest (the war under way, who's carrying what) is moment-to-moment. */
 /*  No world dice are rolled here: seeded games play out the same.     */
 /* ------------------------------------------------------------------ */
-import { emote, setState } from "./dinos";
+import { addDino, emote, setState } from "./dinos";
 import { P } from "./particles";
 import { isLavaFolk } from "./lavaFolk";
 import { lavaKingdoms } from "./lavaKingdom";
@@ -55,7 +61,17 @@ const QUARRY = { min: 170, max: 300 };
 /** How much bigger than its footprint the castle is drawn (render/yetiCastleArt.ts; the ballistae sit on its towers). */
 export const CASTLE_SCALE = 1.45;
 /** Seconds between wars (they love a war: a finished castle sends them out more often), how far they go (px), how long one lasts. */
-const WAR_EVERY = 240;
+const WAR_EVERY = 420;
+/** While the castle's still going up, the peace between wars lasts this much longer (they want it built). */
+const BUILDING_PEACE = 1.5;
+/** Of those fit to fight, this share goes to a war (the rest stay home building + guarding). */
+const WAR_SHARE = 0.6;
+/** Peacetime cubs: seconds between them (sooner once the castle's done), how far over the clan's usual number they
+ *  grow (so a family can fill up the castle), how near home the parents are (px), and a cub's growth at birth. */
+export const CUB_EVERY = 140;
+const CUB_ROOM = 4;
+const CUB_HOME_R = 700;
+const CUB_GROWTH = 0.2;
 const WAR_REACH = 4600;
 const WAR_LEN = 170;
 /** A war party needs this many Yetis fit to fight. */
@@ -133,6 +149,8 @@ interface Clan {
   fallenUntil: number;
   /** how many of them our people have killed (since the clan formed) */
   slain: number;
+  /** when the next cub is due (w.elapsed; 0 = not yet set) */
+  nextCub?: number;
   /** the two on sentry duty (dino ids; 0 = none) */
   sentries: [number, number];
   /** gold paid in tribute (saved): it goes on the castle */
@@ -306,7 +324,7 @@ export function clanTick(w: World, dt: number) {
   if (!c.formed) {
     if (wild.length < CLAN_MIN || !castleSite(w)) return;
     c.formed = true;
-    c.nextWar = w.elapsed + (c.built >= 0.3 ? 90 : WAR_EVERY);
+    c.nextWar = w.elapsed + (c.built >= 0.3 ? 180 : WAR_EVERY * BUILDING_PEACE);
     const s = castleSite(w)!;
     w.toast("🏔️", `${wild.length} Yetis have come together as one CLAN under a warlord! They're quarrying the mountain to build a great stone-and-snow castle, and they'll go to war in formation: on the Lava Monsters first of all, and on anyone else they choose. Leave them be (they never forget a Yeti killed).`, s.x, s.y);
   }
@@ -351,7 +369,37 @@ export function clanTick(w: World, dt: number) {
     }
   }
   if (!c.nextDemand) c.nextDemand = w.elapsed + DEMAND_EVERY * 0.6;
+  cubTick(w, c, wild);
   warTick(w, c, wild);
+}
+
+/**
+ * Peacetime families: with no war on and their castle under way, two grown Yetis at home have a cub now and then,
+ * up to a few over the clan's usual number. It's born at the castle, one of the clan, and grows up into a full Yeti.
+ */
+function cubTick(w: World, c: Clan, wild: Dino[]) {
+  const site = castleSite(w);
+  if (!site || !c.formed || c.built < 0.1 || (c.war && c.war.phase !== "muster")) return;
+  if (!c.nextCub) c.nextCub = w.elapsed + CUB_EVERY;
+  if (w.elapsed < c.nextCub) return;
+  c.nextCub = w.elapsed + CUB_EVERY * (c.built >= 1 ? 0.6 : 1);
+  const clan = wild.filter((d) => d.yetiPack === CLAN_PACK);
+  if (clan.length >= yetiKeep(w, 8, false) + CUB_ROOM) return;
+  const home = clan.filter((d) => d.growth >= 1 && d.health > 0.5 && Math.hypot(d.x - site.x, d.y - site.y) < CUB_HOME_R);
+  if (home.length < 2) return;
+  const [a, b] = home.sort((p, q) => p.id - q.id).slice(Math.floor(w.elapsed / CUB_EVERY) % Math.max(1, home.length - 1));
+  if (!a || !b) return;
+  const g = gateOf(site);
+  const cub = addDino(w, "yeti", g.x + ((a.id % 5) - 2) * 18, g.y + 20, { growth: CUB_GROWTH, homeX: g.x, homeY: g.y });
+  cub.yetiPack = CLAN_PACK;
+  emote(a, "💕", 2);
+  emote(b, "💕", 2);
+  emote(cub, "❄️", 2);
+  w.particles.burst(P.Spark, cub.x, cub.y, 10, 40, { z: 20, vz: 50, size: 3, max: 0.9, color: "#dff4ff" });
+  if (!w.flags.has("yetiCub") || w.inView(cub.x, cub.y, 200)) {
+    w.flags.add("yetiCub");
+    w.toast("❄️", "A YETI CUB is born at the clan's castle! In peacetime the Yetis raise families: the cubs grow up into full clan Yetis (and they never go to war till they're grown).", cub.x, cub.y);
+  }
 }
 const drilling = new WeakMap<Dino, boolean>();
 
@@ -413,7 +461,8 @@ function warTick(w: World, c: Clan, wild: Dino[]) {
   const war = c.war;
   if (!war) {
     if (w.elapsed < c.nextWar) return;
-    const fit = wild.filter((d) => d.health > dinoFit(d) && d.state !== "faint" && !d.holding);
+    // (grown ones only: the cubs stay home)
+    const fit = wild.filter((d) => d.growth >= 1 && d.health > dinoFit(d) && d.state !== "faint" && !d.holding);
     const next = pickWar(w, c, site);
     const envoy = next?.kind === "envoy";
     if (fit.length < (envoy ? 3 : WAR_MIN) || !next) {
@@ -425,7 +474,8 @@ function warTick(w: World, c: Clan, wild: Dino[]) {
     const lead = fit.reduce((a, b) => (a.id < b.id ? a : b));
     const ids = envoy
       ? [lead.id, ...fit.filter((d) => d !== lead).sort((a, b) => Math.hypot(a.x - lead.x, a.y - lead.y) - Math.hypot(b.x - lead.x, b.y - lead.y)).slice(0, 2).map((d) => d.id)]
-      : fit.slice(0, Math.max(WAR_MIN, fit.length - (fit.length > 6 ? 1 : 0))).map((d) => d.id);
+      // (a war party, not the whole clan: the rest stay home building + guarding the castle)
+      : fit.slice(0, Math.max(WAR_MIN, Math.ceil(fit.length * WAR_SHARE))).map((d) => d.id);
     if (!ids.includes(lead.id)) ids[0] = lead.id;
     // the stop short of the target, on the castle's side of it (an envoy halts at the edge of our town)
     const a = Math.atan2(site.y - next.y, site.x - next.x);
@@ -574,7 +624,8 @@ function endWar(w: World, c: Clan, won: boolean) {
   const war = c.war;
   if (!war) return;
   c.wars++;
-  c.nextWar = w.elapsed + WAR_EVERY * (c.built >= 1 ? 0.6 : 1);
+  // (peace between wars: longer while the castle's still going up, so they get it built)
+  c.nextWar = w.elapsed + WAR_EVERY * (c.built >= 1 ? 0.85 : BUILDING_PEACE);
   if (war.phase !== "muster" && war.kind !== "envoy") {
     const where = { x: war.x, y: war.y };
     if (won) w.toast("🏔️", `The Yeti war party routed ${war.label}! They roar their victory and march home to their castle.`, where.x, where.y);
@@ -1083,6 +1134,10 @@ function grudgeOn(w: World, d: Dino | null) {
   grudge(w, c, at, "Our dragon burned the Yeti clan! They love a war: the whole clan has turned on us.");
 }
 
+/** Is this Yeti in the war party (mustering, marching or fighting)? (The rest of the clan stays home.) */
+export function inWarParty(w: World, d: Dino) {
+  return !!clans.get(w)?.war?.ids.includes(d.id);
+}
 /** Tests: start the next war now. */
 export function warNow(w: World) {
   clanOf(w).nextWar = w.elapsed;

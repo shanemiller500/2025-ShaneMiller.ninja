@@ -25,6 +25,7 @@
 /*  are rolled: where everything goes comes from the terrain, who does */
 /*  what from ids + the clock.                                         */
 /* ------------------------------------------------------------------ */
+import { kingdomSeat } from "./kingdomSeat";
 import { emote, setState, sizeOf } from "./dinos";
 import { heatOf, inTub, isLavaFolk, lavaTub, lavaWalkable, okBrute, okDino, okHuman, onCone, setAflame } from "./lavaFolk";
 import { CASTLE_RX, CASTLE_RY, kingdomAt, lavaCastles, lavaKingdoms, realmOf } from "./lavaKingdom";
@@ -132,7 +133,9 @@ const finished = (r: LavaRealm, kind: RealmKind) => r.pieces.find((p, i) => p.ki
 
 /** Where it all goes, inside the castle ring: off the cone, out of the hot tub, clear of the walls + the throne + each other. */
 function plan(w: World, v: { x: number; y: number }, throne: { x: number; y: number }, vi: number): RealmPiece[] {
-  const C = { x: v.x, y: v.y + RING_DY };
+  // (inside the castle ring, round the kingdom's seat: kingdomSeat.ts)
+  const seat = kingdomSeat(w, vi);
+  const C = { x: seat.x, y: seat.y + RING_DY };
   const tub = vi === 0 ? lavaTub(w) : null;
   const walls = lavaCastles(w).find((c) => c.vi === vi)?.pieces ?? [];
   const taken: { x: number; y: number; r: number }[] = [{ x: throne.x, y: throne.y, r: 150 }];

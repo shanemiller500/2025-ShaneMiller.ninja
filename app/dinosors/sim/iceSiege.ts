@@ -45,7 +45,9 @@ import { castleSite as yetiCastleSite, clanYetis } from "./yetiClan";
 import { SHOOT_R } from "./ranges";
 
 /** How long between sieges (s, shorter with ice lore), and how long one lasts once the lances are up. */
-export const SIEGE_GAP = 300;
+export const SIEGE_GAP = 600;
+/** A siege never takes every Yeti: this many stay home at the castle. */
+const SIEGE_HOME = 3;
 export const SIEGE_LEN = 120;
 /** How long they'll spend hauling the lances out before they set up wherever they've got to. */
 const MARCH_MAX = 180;
@@ -208,7 +210,12 @@ function start(w: World, s: State) {
     s.next = w.elapsed + 30;
     return;
   }
-  const n = Math.max(1, Math.min(lanceCount(w), lancesReady(w), Math.floor((free.length - 1) / CREW)));
+  // (a few always stay home: no siege unless there's enough of them to spare)
+  if (free.length < CREW + SIEGE_HOME) {
+    s.next = w.elapsed + 60;
+    return;
+  }
+  const n = Math.max(1, Math.min(lanceCount(w), lancesReady(w), Math.floor((free.length - SIEGE_HOME) / CREW)));
   const v = w.volcanoes[vi];
   const home = yetiCastleSite(w) ?? { x: free[0].x, y: free[0].y };
   const camp = campFor(w, v, home);

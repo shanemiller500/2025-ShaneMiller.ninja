@@ -286,7 +286,7 @@ export function flyToward(w: World, dr: Dragon, tx: number, ty: number, tz: numb
   let dy = ty - dr.y;
   const d = Math.hypot(dx, dy);
   // steer clear of an erupting volcano
-  const v = w.volcano;
+  const v = w.fireMountain;
   if (v.phase !== "idle") {
     const vd = Math.hypot(dr.x - v.x, dr.y - v.y);
     if (vd < 560) {
@@ -807,7 +807,7 @@ function rescueThink(w: World, dr: Dragon, dt: number): boolean {
       dr.saved = undefined;
       return false;
     }
-    const v = w.volcano;
+    const v = w.fireMountain;
     const a = Math.atan2(w.camp.y - v.y, w.camp.x - v.x);
     const far = Math.hypot(dr.x - v.x, dr.y - v.y) > 900;
     const tx = far ? dr.x : v.x + Math.cos(a) * 900;
@@ -1142,7 +1142,7 @@ function volcanoCmd(w: World, dr: Dragon, cmd: DragonCmd, dt: number) {
   dr.state = "fly";
   const held = dr.prey ? w.rivals.byId(dr.prey) : null;
   if (held && held.snatched === dr.id) {
-    const v = w.volcano;
+    const v = w.fireMountain;
     const d = flyToward(w, dr, v.x, v.y, 440, dt, 1);
     if (d < 90 && dr.z > 380) {
       dr.prey = undefined;

@@ -112,20 +112,20 @@ test('a meteor shower leaves meteor fragments to collect', () => {
   assert.ok(after > before, `fragments landed (${before} → ${after})`);
 });
 
-test('the volcano grumbles a day ahead, then erupts', () => {
+test('the (live) volcano grumbles a day ahead, then erupts', () => {
   const w = new World(16, false);
   run(w, DT);
   // wait out any grumble already going on
-  for (let k = 0; k < 3000 && w.volcano.phase !== 'idle'; k++) w.update(0.1);
-  assert.equal(w.volcano.phase, 'idle');
+  for (let k = 0; k < 3000 && w.fireMountain.phase !== 'idle'; k++) w.update(0.1);
+  assert.equal(w.fireMountain.phase, 'idle');
   const now = hoursOf(w);
   w.almanac.events = [{ kind: 'eruption', at: now + 23.9, hours: 6, state: 0, luck: 0.5, err: 0, told: 0, omens: 0 }];
   w.almanac.planned = 99;
   run(w, 1);
   assert.equal(w.almanac.events[0].omens, 1, 'the first grumble');
-  assert.notEqual(w.volcano.phase, 'idle');
+  assert.notEqual(w.fireMountain.phase, 'idle');
   // let the grumble settle, then jump to the eruption
-  for (let k = 0; k < 2000 && w.volcano.phase !== 'idle'; k++) w.update(0.1);
+  for (let k = 0; k < 2000 && w.fireMountain.phase !== 'idle'; k++) w.update(0.1);
   w.time += 24;
   if (w.time >= 24) { w.time -= 24; w.day++; }
   run(w, 1);

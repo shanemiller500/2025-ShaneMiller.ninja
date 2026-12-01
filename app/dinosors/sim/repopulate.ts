@@ -10,6 +10,7 @@
 /*    lays a clutch of eggs there (sea reptiles give birth to live     */
 /*    young out at sea instead, as they really did).                   */
 /* ------------------------------------------------------------------ */
+import { LAVA_BEASTS } from "./lavaBeastKinds";
 import { SPECIES, sp } from "../data/species";
 import { addDino, findSpawnSpot, setState } from "./dinos";
 import { inTown } from "./feast";
@@ -105,7 +106,8 @@ export class Wildlife {
       const s = def.id;
       // the snowy peaks keep their own numbers (snowBeasts.ts SnowLife), and the volcano its Lava Monsters (lavaFolk.ts)
       // (and the river beasts theirs: riverBeasts.ts)
-      if (SNOW_SPECIES.has(s) || MOUNTAIN_SPECIES.has(s) || PLAINS_SPECIES.has(s) || s === "lavaFolk" || s === "stoneFolk" || RIVER_BEASTS.has(s) || s === "beaver") continue;
+      // (and the lava lands' beasts: LavaLife keeps theirs, lavaBeasts.ts)
+      if (SNOW_SPECIES.has(s) || MOUNTAIN_SPECIES.has(s) || PLAINS_SPECIES.has(s) || s === "lavaFolk" || s === "stoneFolk" || RIVER_BEASTS.has(s) || LAVA_BEASTS.has(s) || s === "beaver") continue;
       const n = this.count(w, s);
       // gone (or nearly): a mother comes home and lays a clutch
       if (n < MIN_KEEP && (this.backT[s] ?? 0) <= 0) {
@@ -138,7 +140,7 @@ export class Wildlife {
   /** A new spell: a couple of species boom, a couple go lean, the rest settle back to normal. */
   shuffle(w: World) {
     this.spellT = SPELL[0] + w.rng() * (SPELL[1] - SPELL[0]);
-    const ids = SPECIES.map((d) => d.id).filter((s) => !SNOW_SPECIES.has(s) && !MOUNTAIN_SPECIES.has(s) && !PLAINS_SPECIES.has(s) && s !== "lavaFolk" && s !== "stoneFolk" && !RIVER_BEASTS.has(s) && s !== "beaver");
+    const ids = SPECIES.map((d) => d.id).filter((s) => !SNOW_SPECIES.has(s) && !MOUNTAIN_SPECIES.has(s) && !PLAINS_SPECIES.has(s) && s !== "lavaFolk" && s !== "stoneFolk" && !RIVER_BEASTS.has(s) && !LAVA_BEASTS.has(s) && s !== "beaver");
     for (const s of ids) this.boom[s] = 1;
     const pickOut = (n: number) => {
       const out: SpeciesId[] = [];
@@ -149,9 +151,10 @@ export class Wildlife {
       return out;
     };
     const up = pickOut(2 + Math.floor(w.rng() * 2));
-    const down = pickOut(2 + Math.floor(w.rng() * 2));
     // big hunters only ever boom a little (the valley can't feed many)
+    // (set before the lean ones are picked, so no species has a good year AND a lean one)
     for (const s of up) this.boom[s] = sp(s).diet !== "herbivore" && sp(s).size >= 120 ? 1.4 + w.rng() * 0.2 : 1.7 + w.rng() * 0.6;
+    const down = pickOut(2 + Math.floor(w.rng() * 2));
     for (const s of down) this.boom[s] = 0.4 + w.rng() * 0.25;
     const names = up.map((s) => sp(s).nick);
     w.toast("🥚", `A good year for ${names.slice(0, -1).join(", ")}${names.length > 1 ? " and " : ""}${names[names.length - 1]}: lots of eggs, and their herds will grow. Others have a leaner time.`, undefined, undefined, "Animal numbers really do rise and fall over the years with food, weather and predators.");

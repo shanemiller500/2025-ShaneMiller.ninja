@@ -108,6 +108,22 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
   const raise = Math.max(0, Math.min(1, p.raise ?? 0));
   const kneel = Math.max(0, Math.min(1, p.kneel ?? 0));
   const H = L * 1.05;
+  // charged up from a dip in a lava river (sim/lavaFolk.ts): a white-hot aura round it, throbbing
+  const charge = stone ? 0 : Math.max(0, Math.min(1, p.charge ?? 0));
+  if (charge > 0) {
+    const prevOp = c.globalCompositeOperation;
+    c.globalCompositeOperation = "lighter";
+    const throb = 0.85 + Math.sin(t * 7) * 0.15;
+    const ag = c.createRadialGradient(0, -H * 0.55, L * 0.1, 0, -H * 0.55, L * (0.75 + charge * 0.35));
+    ag.addColorStop(0, `rgba(255,250,215,${(0.55 * charge * throb).toFixed(3)})`);
+    ag.addColorStop(0.45, `rgba(255,190,80,${(0.35 * charge * throb).toFixed(3)})`);
+    ag.addColorStop(1, "rgba(255,110,30,0)");
+    c.fillStyle = ag;
+    c.beginPath();
+    c.ellipse(0, -H * 0.55, L * (0.75 + charge * 0.35), L * (0.95 + charge * 0.35), 0, 0, Math.PI * 2);
+    c.fill();
+    c.globalCompositeOperation = prevOp;
+  }
   const W = L * 0.38;
   // how hot it's burning right now (a slow throb, faster with its mouth open)
   const pulse = (0.8 + Math.sin(t * 2.3) * 0.15 + p.mouth * 0.15) * (0.25 + heat * 0.75);

@@ -15,7 +15,15 @@ require.extensions['.ts'] = (module, filename) => {
 };
 
 const root = path.join(__dirname, '..', 'app', 'dinosors');
-const { World } = require(path.join(root, 'sim', 'world.ts'));
+const { World: BaseWorld } = require(path.join(root, 'sim', 'world.ts'));
+// (these tests erupt + bombard the first volcano, by the camp: in the game it's long extinct
+// (extinctVolcano.ts), so here it's woken for them)
+class World extends BaseWorld {
+  constructor(...a) {
+    super(...a);
+    this.volcano.extinct = false;
+  }
+}
 const { LM } = require(path.join(root, 'sim', 'terrain.ts'));
 const { MAP_W, T, TILE } = require(path.join(root, 'sim', 'types.ts'));
 const { addDino } = require(path.join(root, 'sim', 'dinos.ts'));
@@ -1146,10 +1154,11 @@ test('the extinction asteroid: omen, countdown, impact; most life dies; deep she
   assert.equal(w.extinction.phase, 'incoming');
   assert.ok(w.extinction.countdown() > 0 && w.extinction.countdown() <= 10);
   const door = w.colony.door(bunker);
-  w.humans.slice(0, 6).forEach((h) => { h.x = door.x; h.y = door.y; });
-  run(w, 9.95);
-  w.humans.slice(0, 6).forEach((h) => { h.x = door.x; h.y = door.y; });
-  run(w, 1);
+  // (six of them hold at the shelter door until it hits: however long the countdown runs)
+  for (let k = 0; k < 400 && w.extinction.phase !== 'impact'; k++) {
+    w.humans.slice(0, 6).forEach((h) => { h.x = door.x; h.y = door.y; });
+    run(w, 0.05);
+  }
   assert.equal(w.extinction.phase, 'impact');
   run(w, 8);
   const st = w.extinction.stats;
@@ -2383,6 +2392,9 @@ test('raiding Neanderthals leave a knocked-out man lying (time to rescue him) an
   const [b1, b2] = brutes;
   bruteRaid(w, [b1.id, b2.id]);
   b1.raid = b2.raid = true;
+  // (the woman well away to start with: the first part is just about the man)
+  woman.x += 1500;
+  woman.think = 99;
   // a man already knocked out: the brute leaves him lying and moves on (no execution)
   knockOut(w, man);
   Object.assign(b1, { x: man.x + 12, y: man.y, state: 'fight', targetId: man.id, cd: 0, think: 5 });
@@ -2390,7 +2402,8 @@ test('raiding Neanderthals leave a knocked-out man lying (time to rescue him) an
   assert.ok(w.humans.includes(man), 'the man is still alive, waiting for rescue');
   assert.equal(man.state, 'down');
   assert.ok(w.tribe.raid.took >= 1, 'it still counts as one of ours put down');
-  // a woman: grabbed and carried, not hurt
+  // a woman: grabbed and carried, not hurt (the first one off elsewhere: this is the second one's grab)
+  Object.assign(b1, { x: b1.x + 2500, targetId: 0, state: 'idle', think: 99 });
   woman.think = 99;
   Object.assign(b2, { x: woman.x + 12, y: woman.y, state: 'fight', targetId: woman.id, cd: 0, think: 5 });
   run(w, 3, () => !!woman.captive);
@@ -2425,7 +2438,8 @@ test('captives are held at the clan camp and come home when rescued (or the clan
   assert.ok(woman.captive, 'still guarded');
   // guards wander off: the friend sneaks her out
   for (const b of [b1, b2, b3]) { b.x = clan.x + 600; b.y = clan.y; b.tx = b.x; b.ty = b.y; }
-  friend.x = woman.x + 20; friend.y = woman.y;
+  // (the friend on its feet again: the guards may have knocked it down while they were there)
+  Object.assign(friend, { x: woman.x + 20, y: woman.y, hp: 1, state: 'idle', think: 0 });
   run(w, 1.5);
   assert.ok(!woman.captive, 'rescued');
 });

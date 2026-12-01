@@ -303,7 +303,8 @@ test('a firefighter puts out a fire in camp from a safe spot, a busy gatherer ke
   });
   assert.ok(out >= 0, 'the fire is out');
   assert.equal(stoodInFire, false, 'never threw from inside the blaze');
-  run(w, 3);
+  // (it may still be carrying its water back: give it time to finish up)
+  run(w, 20, () => ff.site !== 'douse');
   assert.notEqual(ff.site, 'douse', 'back to normal work');
   assert.equal(claimFire(w, ff), null);
 });

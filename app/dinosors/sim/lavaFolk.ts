@@ -36,6 +36,8 @@
 /*  their own brain here, with their own dice, so the rest of the      */
 /*  world plays out the same. Heat, lava balls + speech aren't saved.  */
 /* ------------------------------------------------------------------ */
+import { isLavaBeast } from "./lavaBeastKinds";
+import { inKingdomLand } from "./kingdomSeat";
 import { addDino, emote, setState, sizeOf } from "./dinos";
 import { sp } from "../data/species";
 import { dies } from "./death";
@@ -47,6 +49,7 @@ import { isWaterTile, LM, VEG_TILES } from "./terrain";
 import { roadThink, roadWarm } from "./lavaRoads";
 import { downDino, hitDino } from "./tribe";
 import { lavaFell } from "./armsRace";
+import { nearestRiverTile, volcanoFieldTick } from "./volcanoField";
 import { eyeThink } from "./lavaEye";
 import { iceSiegeTick } from "./iceSiege";
 import { castleThink, KING_COLD, KINGDOM_KEEP, KINGDOM_MIN, kingdomAt, lavaCastles, lavaKingdomTick, rallyToKing } from "./lavaKingdom";
@@ -115,8 +118,8 @@ export function inLava(w: World, x: number, y: number) {
   return w.lava.heat[ty * MAP_W + tx] > 0.2;
 }
 
-/** The volcano they come from (px): the first one (the far east's has its own: see lavaTick). */
-const crater = (w: World) => ({ x: w.volcano.x, y: w.volcano.y });
+/** The volcano they come from (px): the live one (the first is extinct; each keeps its own: see lavaTick). */
+const crater = (w: World) => ({ x: w.fireMountain.x, y: w.fireMountain.y });
 const isErupting = (v: World["volcano"]) => v.phase === "erupt" || v.phase === "build" || v.megaOn;
 /** Either volcano erupting. */
 const erupting = (w: World) => w.volcanoes.some(isErupting);
@@ -140,6 +143,8 @@ export function okBrute(b: Brute) {
 export function lavaPrey(d: Pick<Dino, "species">) {
   // (nor a Stone Person: their touch and their lava do nothing to rock, stoneFolk.ts)
   if (d.species === "beaver" || d.species === "stoneFolk") return false;
+  // (nor a lava snake, nor any of the lava lands' beasts: they're theirs, riverBeasts.ts + lavaBeasts.ts)
+  if (isLavaBeast(d)) return false;
   const diet = sp(d.species).diet;
   return diet === "carnivore" || diet === "piscivore";
 }
@@ -329,8 +334,9 @@ export function lavaPool(w: World): number[] {
     const y = ty * TILE + TILE / 2;
     return t !== T.Mountain && t !== T.Cliff && t !== T.Cave && !isWaterTile(t) && !onCone(w, x, y) && lavaWalkable(w, x, y);
   };
-  const ax = LM.volcano.x;
-  const ay = LM.volcano.y + 7;
+  // (below the volcano that's still alive: the first one is extinct)
+  const ax = w.fireMountain.tx;
+  const ay = w.fireMountain.ty + 7;
   let best: { x: number; y: number } | null = null;
   let bd = Infinity;
   for (let dy = -2; dy <= 10; dy++) {
@@ -407,7 +413,7 @@ function volcanoOf(w: World, x: number, y: number) {
   let bd = Infinity;
   w.volcanoes.forEach((v, vi) => {
     const d = Math.hypot(x - v.x, y - v.y);
-    if (d < bd) {
+    if (!v.extinct && d < bd) {
       bd = d;
       best = vi;
     }
@@ -520,6 +526,68 @@ function homewardThink(w: World, d: Dino): boolean {
   return true;
 }
 
+/* ------------------------------ charging up in the lava rivers ------------------------------ */
+
+/**
+ * A Lava Monster that's full-hot and sitting in molten lava (the volcano range's rivers, the hot tub) charges up:
+ * extra heat stored in it (lavaCharge, 0..1, CHARGE_S to fill) that the cold, the rain and the Yetis' ice take
+ * first, so a charged one lasts far longer out on the snow. It glows white-hot while it has it.
+ * They go and dip on purpose: now and then when there's nothing doing and a river's near, and before they go out
+ * to fight the Yetis (who live on the snow). None of it is saved (a reload leaves them just hot).
+ */
+export const CHARGE_S = 7;
+/** How near a lava river has to be for one to go and dip (px), and the longest it sits in it (s). */
+const DIP_R = 650;
+const DIP_MAX = 25;
+const dips = new WeakMap<Dino, { x: number; y: number; until: number; why: "idle" | "war" }>();
+/** Sitting in a lava river charging up right now (tests + the art). */
+export const dipping = (d: Dino) => dips.has(d);
+
+function chargeUp(w: World, d: Dino, dt: number) {
+  const before = d.lavaCharge ?? 0;
+  d.lavaCharge = Math.min(1, before + dt / CHARGE_S);
+  if (before < 1 && d.lavaCharge >= 1) {
+    emote(d, "⚡", 1.6);
+    if (!w.flags.has("lavaCharge") && w.inView(d.x, d.y, 300)) {
+      w.flags.add("lavaCharge");
+      w.toast("🔥", "A Lava Monster dipped in the lava river and CHARGED UP! It glows white-hot now, and that stored-up heat keeps it going far longer out in the snow. They dip in before they go to fight the Yetis.", d.x, d.y);
+    }
+  }
+}
+
+/** Go and dip in a lava river (or keep sitting in it). True = handled. */
+function dipThink(w: World, d: Dino): boolean {
+  const dip = dips.get(d);
+  if (dip) {
+    const full = (d.lavaCharge ?? 0) >= (dip.why === "war" ? 0.7 : 1);
+    if (full || w.elapsed > dip.until || heatOf(d) < HEAT.cold) {
+      dips.delete(d);
+      if (full) emote(d, "🔥", 1.2);
+      return false;
+    }
+    d.targetId = 0;
+    if (Math.hypot(d.x - dip.x, d.y - dip.y) > 14) march(d, dip.x, dip.y);
+    else if (d.state !== "idle") setState(d, "idle", d.x, d.y);
+    return true;
+  }
+  if (d.lavaKing || (d.lavaCharge ?? 0) > 0.5 || heatOf(d) < HEAT.cold) return false;
+  const cur = foeById(w, d.targetId);
+  // before going out to fight the Yetis (on the snow): a quick dip first, if a river's handy and they're not on top of it
+  const yeti = cur && cur.kind === "dino" && cur.d.species === "yeti" ? cur.d : null;
+  let why: "idle" | "war" | null = null;
+  if (yeti && (d.lavaCharge ?? 0) < 0.3 && Math.hypot(yeti.x - d.x, yeti.y - d.y) > 420) why = "war";
+  // nothing doing: now and then (not all at once) it wanders over for a soak
+  else if (!cur && (Math.floor(w.elapsed / 30) + d.id) % 3 === 0) why = "idle";
+  if (!why) return false;
+  const at = nearestRiverTile(w, d.x, d.y, DIP_R);
+  if (!at) return false;
+  dips.set(d, { x: at.x, y: at.y, until: w.elapsed + DIP_MAX + Math.hypot(at.x - d.x, at.y - d.y) / 15, why });
+  d.targetId = 0;
+  march(d, at.x, at.y);
+  emote(d, "♨️", 1.4);
+  return true;
+}
+
 /* ------------------------------ the brain ------------------------------ */
 
 /** Its brain (thinkDino calls it). Always decides for itself. */
@@ -531,6 +599,8 @@ export function lavaThink(w: World, d: Dino): boolean {
   if (d.lavaWind && !homeward.has(d)) return true;
   // on its way home: it sticks to it (no stopping for anything)
   if (homewardThink(w, d)) return true;
+  // off to a lava river to dip in and charge up (or sitting in it, charging)
+  if (dipThink(w, d)) return true;
   // the Lava King rules from his throne: orders, lava arrows, the flame sword, his court (lavaKing.ts)
   if (d.lavaKing && kingRule(w, d)) return true;
   const home = { x: d.homeX, y: d.homeY };
@@ -778,6 +848,9 @@ export function lavaAct(w: World, d: Dino, dt: number): boolean {
   else if (warPose(d)) lavaWarAct(w, d, dt);
   // (not on its way home: it sticks to that)
   else if (!riding && !homeward.has(d)) throwTick(w, d, dt, l);
+  // charged up: white-hot sparks streaming off it
+  const charge = d.lavaCharge ?? 0;
+  if (charge > 0 && l.rng() < dt * 8 * charge && w.inView(d.x, d.y, 100)) w.particles.spawn(P.Ember, d.x + (l.rng() - 0.5) * L * 0.6, d.y, { z: L * (0.3 + l.rng() * 0.8), vz: 70 + l.rng() * 60, vx: (l.rng() - 0.5) * 40, g: -20, size: 2 + l.rng() * 2, max: 0.9, color: l.rng() < 0.5 ? "#fff6c0" : "#ffd04a" });
   // embers (fewer as it cools)
   if (l.rng() < dt * 2.4 * heatOf(d) && w.inView(d.x, d.y, 100)) w.particles.spawn(P.Ember, d.x + (l.rng() - 0.5) * L * 0.5, d.y, { z: L * (0.4 + l.rng() * 0.5), vz: 40 + l.rng() * 50, vx: (l.rng() - 0.5) * 30, g: -10, size: 2 + l.rng() * 2, max: 1.1, color: l.rng() < 0.5 ? "#ffd04a" : "#ff6a1f" });
   return riding;
@@ -851,10 +924,10 @@ function cheerTick(w: World, l: Life) {
     if (w.inView(d.x, d.y, 200)) seen = true;
   }
   if (seen || w.flags.has("lavaSeen")) {
-    w.sfx("lava2", w.volcano.x, w.volcano.y, 1, 1.15);
+    w.sfx("lava2", w.fireMountain.x, w.fireMountain.y, 1, 1.15);
     if (!w.flags.has("lavaCheer")) {
       w.flags.add("lavaCheer");
-      w.toast("🎉", "The volcano's erupting… and the Lava Monsters are CHEERING! Watch them: they ride the lava flows down the mountain like a slide.", w.volcano.x, w.volcano.y);
+      w.toast("🎉", "The volcano's erupting… and the Lava Monsters are CHEERING! Watch them: they ride the lava flows down the mountain like a slide.", w.fireMountain.x, w.fireMountain.y);
     }
   }
 }
@@ -875,10 +948,13 @@ function cool(w: World, d: Dino, dt: number, l: Life): boolean {
   const nearHome = Math.hypot(d.x - d.homeX, d.y - d.homeY) < LAVA_HOME_R;
   const snow = Math.max(t === T.Snow || t === T.Ice ? 1 : 0, w.snow.depth[i]);
   let heat = heatOf(d);
+  const was = heat;
   // (a lava suit + helmet keep the heat in: lavaArmor.ts)
   const ins = armorCold(d);
   if (swimming) {
     heat += dt * 0.6;
+    // full-hot and still in the lava: it CHARGES UP (white-hot, it'll last far longer out in the cold)
+    if (heat >= 1 && w.lava.heat[i] > 0.3 && !rides.has(d)) chargeUp(w, d, dt);
     d.health = Math.min(1, d.health + dt * 0.04);
     if (l.rng() < dt * 1.5 && w.inView(d.x, d.y, 80)) w.particles.spawn(P.Ember, d.x + (l.rng() - 0.5) * 30, d.y + 4, { z: 4, vz: 60, size: 3, max: 0.7, color: "#ffd04a" });
   } else if (snow > 0.05) {
@@ -890,6 +966,13 @@ function cool(w: World, d: Dino, dt: number, l: Life): boolean {
   else if (nearHome) heat += dt * 0.02;
   else heat -= dt * 0.0035 * ins;
   if (!swimming && w.weather.rain > 0.3) heat -= dt * 0.02 * w.weather.rain * ins;
+  // (the cold takes its stored-up charge first: a charged one keeps its heat far longer)
+  if (heat < was && (d.lavaCharge ?? 0) > 0) {
+    const take = Math.min(d.lavaCharge ?? 0, (was - heat) * 0.8);
+    d.lavaCharge = (d.lavaCharge ?? 0) - take;
+    heat += take;
+    if ((d.lavaCharge ?? 0) <= 0.001) d.lavaCharge = undefined;
+  }
   heat = Math.max(0, Math.min(1, heat));
   d.lavaHeat = heat;
   // snow + rain hiss off it: the snow under it melts away in clouds of steam
@@ -942,6 +1025,13 @@ export function coolLava(w: World, d: Dino, amt: number, attacker?: CombatUnit) 
   if (d.lavaKing) amt *= KING_COLD;
   // (its lava suit + helmet take some of it: lavaArmor.ts)
   amt = armorSoak(w, d, amt);
+  // (a charged one: its stored-up heat soaks up half of it)
+  const ch = d.lavaCharge ?? 0;
+  if (ch > 0) {
+    const take = Math.min(ch, amt * 0.5);
+    d.lavaCharge = ch - take > 0.001 ? ch - take : undefined;
+    amt -= take;
+  }
   d.lavaHeat = Math.max(0, heatOf(d) - amt);
   const L = sizeOf(d);
   w.particles.burst(P.Steam, d.x, d.y, 6, 40, { z: L * 0.6, vz: 50, size: 12, max: 1.2, color: "rgba(235,235,235,0.75)" });
@@ -1217,7 +1307,7 @@ const PANIC = ["I'm on fire!", "AAAH! HOT!", "Water! WATER!", "Put me out!"];
 /** Set it alight (a Lava Monster's touch, a lava ball): it bursts into flames, panics and runs. */
 export function setAflame(w: World, e: Human | Brute | Dino, kind: "human" | "brute" | "dino") {
   if (kind === "brute" && ((e as Brute).orc || (e as Brute).orcCaptor)) return;
-  if (kind === "dino" && isLavaFolk(e as Dino)) return;
+  if (kind === "dino" && (isLavaFolk(e as Dino) || isLavaBeast(e as Dino))) return;
   const l = lifeOf(w);
   const was = (e.aflame ?? 0) > 0;
   e.aflame = Math.max(e.aflame ?? 0, AFLAME.secs * (0.8 + l.rng() * 0.4));
@@ -1575,7 +1665,7 @@ function birthSpot(w: World, rng: Rng, c: { x: number; y: number } = crater(w)) 
 
 /** One heaves itself up out of the lava (at home on the volcano it came from: the nearer one). */
 export function spawnLavaFolk(w: World, x: number, y: number) {
-  const c = w.volcanoes.reduce((a, b) => (Math.hypot(a.x - x, a.y - y) <= Math.hypot(b.x - x, b.y - y) ? a : b));
+  const c = w.volcanoes.filter((v) => !v.extinct).reduce((a, b) => (Math.hypot(a.x - x, a.y - y) <= Math.hypot(b.x - x, b.y - y) ? a : b));
   const d = addDino(w, LAVA_FOLK, x, y, { growth: 1, homeX: c.x, homeY: c.y, hunger: 0, thirst: 0 });
   d.layT = 1e9;
   d.lavaHeat = 1;
@@ -1611,16 +1701,19 @@ export function lavaTick(w: World, dt: number) {
   statuesWake(w);
   // more than 6 on a volcano: a kingdom, with a king (lavaKingdom.ts)
   lavaKingdomTick(w);
+  // the volcano field: tall volcanoes with their lava rivers, erupting now and then (volcanoField.ts)
+  volcanoFieldTick(w);
   // each volcano keeps its own Lava Monsters (counted by where they call home)
   const vs = w.volcanoes;
   // (asleep in the fortress or lying in wait in a spout still counts: lavaHome.ts)
-  const counts = vs.map((v) => w.dinos.filter((d) => isLavaFolk(d) && (!d.under || lavaTucked(w, d)) && Math.hypot(d.homeX - v.x, d.homeY - v.y) < 900).length);
+  // (by the volcano, or out at its kingdom's seat: kingdomSeat.ts)
+  const counts = vs.map((_, vi) => w.dinos.filter((d) => isLavaFolk(d) && (!d.under || lavaTucked(w, d)) && inKingdomLand(w, vi, d.homeX, d.homeY)).length);
   if (!l.seeded) {
     // the first time round (a new world, or a save from before them): the volcanoes' people are there already
     l.seeded = true;
     l.birthAt = w.elapsed + BIRTH_EVERY;
     vs.forEach((v, vi) => {
-      if (lavaQuelled(w, vi)) return;
+      if (v.extinct || lavaQuelled(w, vi)) return;
       for (let k = counts[vi]; k < LAVA_KEEP - 1; k++) {
         const p = birthSpot(w, l.rng, v);
         if (p) farDice(w, vi, l, () => spawnLavaFolk(w, p.x, p.y));
@@ -1634,7 +1727,7 @@ export function lavaTick(w: World, dt: number) {
   let pick = -1;
   let need = 0;
   vs.forEach((v, vi) => {
-    if (lavaQuelled(w, vi)) return;
+    if (v.extinct || lavaQuelled(w, vi)) return;
     // (a kingdom with Yetis about keeps a couple more under arms: they're at war)
     // (and a fallen kingdom whose castle still stands fills back up till it can crown a new king)
     const castle = lavaCastles(w).some((c) => c.vi === vi && c.built > 0);

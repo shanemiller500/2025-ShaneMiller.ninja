@@ -24,6 +24,13 @@ export interface CarcassLook {
 export function drawCarcass(c: CanvasRenderingContext2D, size: number, dir: 1 | -1, look: CarcassLook, t: number) {
   // a body lying down looks as big as the animal did standing up
   const L = size * 1.3;
+  if (look.plan === "snake") {
+    c.save();
+    c.scale(dir, 1);
+    drawSnakeCarcass(c, L, look, t);
+    c.restore();
+    return;
+  }
   const long = look.plan === "sauropod";
   const a = L * (long ? 0.26 : 0.3);
   const b = L * (long ? 0.13 : 0.13);
@@ -148,6 +155,174 @@ export function drawCarcass(c: CanvasRenderingContext2D, size: number, dir: 1 | 
     }
   } else drawSkeleton(c, L, a, b, cy, headX, headY, tailX, look, t);
   c.restore();
+}
+
+/**
+ * A dead snake (a giant snake, a lava snake): no legs, no ribcage of a beast. It lies stretched out in a lazy S;
+ * picked clean, it's a long curved backbone with a little rib either side of every bone, and a small flat skull
+ * with its fangs. Origin: ground centre, head at +x.
+ */
+function drawSnakeCarcass(c: CanvasRenderingContext2D, L: number, look: CarcassLook, t: number) {
+  const n = 22;
+  const th = Math.max(2, L * 0.045);
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n;
+    pts.push([-L * 0.5 + f * L * 0.95, -th * 0.6 + Math.sin(f * Math.PI * 3.4 + 0.3) * L * 0.075 * (0.5 + f * 0.5)]);
+  }
+  /** how thick the body is along its length: a thin tail, thickest past the middle, a neck before the head */
+  const girth = (f: number) => th * (0.3 + 0.7 * Math.min(1, f * 1.8)) * (f > 0.9 ? 0.8 : 1);
+  const [hx, hy] = pts[n];
+  // the ground under it
+  c.fillStyle = "rgba(60,42,28,0.24)";
+  c.beginPath();
+  c.ellipse(0, 1, L * 0.52, L * 0.06, 0, 0, Math.PI * 2);
+  c.fill();
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  if (look.stage === "fresh" || look.stage === "partial") {
+    const body = look.rot > 0.3 ? shade(look.body, -0.25 * look.rot) : look.body;
+    for (let i = 1; i <= n; i++) {
+      const f = i / n;
+      c.strokeStyle = body;
+      c.lineWidth = girth(f) * 2;
+      c.beginPath();
+      c.moveTo(pts[i - 1][0], pts[i - 1][1]);
+      c.lineTo(pts[i][0], pts[i][1]);
+      c.stroke();
+    }
+    // its pale belly showing along the underside
+    c.strokeStyle = look.belly;
+    c.lineWidth = Math.max(1, th * 0.5);
+    c.beginPath();
+    for (let i = 3; i <= n - 1; i++) {
+      const f = i / n;
+      if (i === 3) c.moveTo(pts[i][0], pts[i][1] + girth(f) * 0.6);
+      else c.lineTo(pts[i][0], pts[i][1] + girth(f) * 0.6);
+    }
+    c.stroke();
+    // bands
+    c.strokeStyle = shade(body, -0.3);
+    c.lineWidth = Math.max(1, th * 0.45);
+    for (let i = 3; i < n - 1; i += 3) {
+      const g = girth(i / n);
+      c.beginPath();
+      c.moveTo(pts[i][0], pts[i][1] - g * 0.9);
+      c.lineTo(pts[i][0] + th * 0.3, pts[i][1] + g * 0.4);
+      c.stroke();
+    }
+    if (look.stage === "partial") {
+      // a stretch of it cut open, the little ribs showing
+      const k = Math.min(1, Math.max(0, (look.k - 0.15) / 0.35));
+      const from = Math.round(n * 0.45 - k * n * 0.2);
+      const to = Math.round(n * 0.55 + k * n * 0.2);
+      c.strokeStyle = "#d9786b";
+      c.lineWidth = th * 1.5;
+      c.beginPath();
+      c.moveTo(pts[from][0], pts[from][1]);
+      for (let i = from + 1; i <= to; i++) c.lineTo(pts[i][0], pts[i][1]);
+      c.stroke();
+      c.strokeStyle = "#f5eedf";
+      c.lineWidth = Math.max(1, th * 0.3);
+      for (let i = from; i <= to; i++) {
+        c.beginPath();
+        c.moveTo(pts[i][0], pts[i][1] - th * 0.6);
+        c.lineTo(pts[i][0] + th * 0.2, pts[i][1] + th * 0.6);
+        c.stroke();
+      }
+    }
+    // the head: a flat wedge, ✖ eye
+    c.fillStyle = body;
+    c.beginPath();
+    c.ellipse(hx + th * 0.6, hy, th * 1.5, th * 0.95, 0.1, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "#2a1e16";
+    c.lineWidth = Math.max(1, th * 0.22);
+    const ex = hx + th * 0.8;
+    const ey = hy - th * 0.3;
+    const e = th * 0.32;
+    c.beginPath();
+    c.moveTo(ex - e, ey - e);
+    c.lineTo(ex + e, ey + e);
+    c.moveTo(ex + e, ey - e);
+    c.lineTo(ex - e, ey + e);
+    c.stroke();
+    return;
+  }
+  // bones: a long curved backbone, a pair of little ribs on every bone, the skull + fangs
+  const bone = look.burnt ? "#4a4440" : look.stage === "bones" ? "#efe8d6" : "#f5eedf";
+  const shadowCol = look.burnt ? "#2a2522" : "#b9ad95";
+  if (look.stage === "mostly") {
+    // a few scraps still on it
+    const k = Math.max(0, Math.min(1, (0.92 - look.k) / 0.42));
+    c.fillStyle = look.rot > 0.4 ? "#a46a5c" : "#d9786b";
+    for (let i = 0; i < 2 + Math.round(k * 4); i++) {
+      const [x, y] = pts[4 + ((i * 7) % (n - 6))];
+      c.beginPath();
+      c.ellipse(x, y, th * (0.9 + k * 0.6), th * 0.6, 0.2, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  for (const [col, grow] of [
+    [shadowCol, 1.3],
+    [bone, 1],
+  ] as [string, number][]) {
+    c.strokeStyle = col;
+    c.lineWidth = Math.max(0.8, th * 0.28 * grow);
+    for (let i = 2; i < n - 1; i++) {
+      const f = i / n;
+      const [x, y] = pts[i];
+      const [px, py] = pts[i - 1];
+      const [nx, ny] = pts[i + 1];
+      // across the backbone, curving back toward the tail
+      const ax = nx - px;
+      const ay = ny - py;
+      const al = Math.hypot(ax, ay) || 1;
+      const ox = -ay / al;
+      const oy = ax / al;
+      const rib = girth(f) * 1.5;
+      c.beginPath();
+      c.moveTo(x + ox * rib - (ax / al) * rib * 0.4, y + oy * rib * 0.7);
+      c.quadraticCurveTo(x, y, x - ox * rib - (ax / al) * rib * 0.4, y - oy * rib * 0.7);
+      c.stroke();
+    }
+  }
+  c.fillStyle = bone;
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pts[i];
+    c.beginPath();
+    c.arc(x, y, Math.max(0.9, girth(i / n) * 0.45), 0, Math.PI * 2);
+    c.fill();
+  }
+  // the skull: long and flat, a big eye hole, two fangs hanging down
+  c.beginPath();
+  c.ellipse(hx + th * 0.6, hy, th * 1.4, th * 0.8, 0.1, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = look.burnt ? "#1a1614" : "#3a2f26";
+  c.beginPath();
+  c.ellipse(hx + th * 0.5, hy - th * 0.2, th * 0.38, th * 0.3, 0, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = shadowCol;
+  c.lineWidth = Math.max(0.7, th * 0.12);
+  c.beginPath();
+  c.moveTo(hx - th * 0.5, hy + th * 0.3);
+  c.lineTo(hx + th * 1.9, hy + th * 0.2);
+  c.stroke();
+  c.fillStyle = bone;
+  for (const fx of [1.2, 1.6]) {
+    c.beginPath();
+    c.moveTo(hx + th * fx, hy + th * 0.25);
+    c.lineTo(hx + th * (fx + 0.1), hy + th * 0.95);
+    c.lineTo(hx + th * (fx + 0.25), hy + th * 0.25);
+    c.fill();
+  }
+  if (look.burnt) {
+    c.fillStyle = "rgba(120,115,110,0.25)";
+    const p = (t * 0.5) % 1;
+    c.beginPath();
+    c.arc(0, -th - p * 20, 3 + p * 5, 0, Math.PI * 2);
+    c.fill();
+  }
 }
 
 function drawSkeleton(c: CanvasRenderingContext2D, L: number, a: number, b: number, cy: number, headX: number, headY: number, tailX: number, look: CarcassLook, t: number) {

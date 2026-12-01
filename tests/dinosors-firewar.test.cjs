@@ -12,7 +12,15 @@ require.extensions['.ts'] = (module, filename) => {
   module._compile(outputText, filename);
 };
 const root = path.join(__dirname, '..', 'app', 'dinosors', 'sim');
-const { World } = require(path.join(root, 'world.ts'));
+const { World: BaseWorld } = require(path.join(root, 'world.ts'));
+// (these tests keep their Lava Monsters on the first volcano, by the camp: in the game it's long extinct
+// (extinctVolcano.ts), so here it's woken for them; the far east's volcano has its kingdom out at its own seat)
+class World extends BaseWorld {
+  constructor(...a) {
+    super(...a);
+    this.volcano.extinct = false;
+  }
+}
 const clan = require(path.join(root, 'yetiClan.ts'));
 const lava = require(path.join(root, 'lavaFolk.ts'));
 const kingdom = require(path.join(root, 'lavaKingdom.ts'));

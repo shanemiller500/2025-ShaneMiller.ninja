@@ -1,10 +1,11 @@
 import { sp } from "../data/species";
+import { isLavaBeast } from "./lavaBeastKinds";
 import { moveDino, sizeOf, setState } from "./dinos";
 import { moveHuman, go } from "./humans";
 import { hurtHuman } from "./injury";
 import { moveBrute, setB } from "./rivals";
 import { hitDino } from "./tribe";
-import { coolLava, lavaFightAct, isLavaFolk } from "./lavaFolk";
+import { coolLava, goingHome, lavaFightAct, isLavaFolk, setAflame } from "./lavaFolk";
 import { burnYeti } from "./lavaWar";
 import { nationOf } from "./diplomacy";
 import type { Brute, Dino, Human } from "./types";
@@ -40,6 +41,8 @@ function available(u: CombatUnit) {
   if (health(u) <= 0) return false;
   if (u.kind === "human") return !u.under && !u.captive && !u.hung && !u.yetiHeld && !u.riding && !u.aloft && !u.chariot && !u.wagon && !u.snatched && u.state !== "down" && u.state !== "tossed" && u.level === 0;
   if (u.kind === "brute") return !u.orcCaptor && !u.snatched && !u.falling && !u.boat && !u.onDragon && !u.captive && u.z < 20;
+  // (a Lava Monster on its way home sticks to it: it doesn't turn and fight: lavaFolk.goingHome)
+  if (isLavaFolk(u) && goingHome(u)) return false;
   return !u.under && !u.caged && !u.netted && !u.rider && !u.chariot && !u.seaRider && !u.sandRider && !u.snowRider && u.state !== "faint" && u.state !== "carried" && u.state !== "knocked";
 }
 function capable(u: CombatUnit, againstOrc = false) {
@@ -184,6 +187,9 @@ export function combatStep(w: World, u: CombatUnit, dt: number, body = true): bo
   else if (u.kind === "dino" && isLavaFolk(u) && foe.species === "yeti") burnYeti(w, foe, 0.07, u.x, u.y);
   else if (u.kind === "dino" && u.species === "yeti" && isLavaFolk(foe)) coolLava(w, foe, 0.22, u);
   else hitDino(w, foe, damage, u.x, u.y, u);
+  // a lava snake's bite sets whatever it bites on fire, fighting back too (riverBeasts.ts)
+  // (and the lava lands' hunters: lavaBeasts.ts)
+  if (u.kind === "dino" && isLavaBeast(u) && sp(u.species).diet !== "herbivore") setAflame(w, foe, foe.kind);
   return true;
 }
 

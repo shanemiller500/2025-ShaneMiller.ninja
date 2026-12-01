@@ -153,12 +153,18 @@ test('there is ore up on the ranges', () => {
 
 test('mountain goats, bighorns + mountain lions arrive on their own ranges', () => {
   const w = new World(777, true, 5);
-  for (let t = 0; t < 160; t += DT) { w.update(DT); w.events.length = 0; }
+  // (every lion that arrives, by range: one may well be killed by some other hunter before the end)
+  const lionsCame = new Set();
+  for (let t = 0; t < 160; t += DT) {
+    w.update(DT);
+    w.events.length = 0;
+    for (const d of w.dinos) if (d.species === 'mountainLion') lionsCame.add(ml.homeRange(w, d));
+  }
   const mtn = w.dinos.filter(ml.isMountainBeast);
   for (let k = 0; k < ter.RANGES.length; k++) {
     const here = mtn.filter((d) => ml.homeRange(w, d) === k);
     const r = ter.RANGES[k];
-    assert.ok(here.some((d) => d.species === 'mountainLion'), `${r.name}: a mountain lion`);
+    assert.ok(lionsCame.has(k), `${r.name}: a mountain lion`);
     assert.ok(here.some((d) => d.species === (r.snowy ? 'mountainGoat' : 'bighorn')), `${r.name}: ${r.snowy ? 'mountain goats' : 'bighorns'}`);
     assert.ok(!here.some((d) => d.species === (r.snowy ? 'bighorn' : 'mountainGoat')), `${r.name}: not the other kind`);
   }

@@ -1,4 +1,5 @@
 import { drawCaravan } from "./diplomacyArt";
+import { isLavaBeast } from "../sim/lavaBeastKinds";
 import { realmMonuments } from "../sim/realmMonuments";
 import { ORC_CAMPS, orcCamp } from "../sim/lavaOrcs";
 import { EASTERN_REALMS_FLAG } from "../sim/easternRegions";
@@ -80,7 +81,7 @@ import { carryingBlock, inClan, warlord, yetiCastle } from "../sim/yetiClan";
 import { clanArcher, clanMissiles } from "../sim/yetiArms";
 import { clanTier } from "../sim/yetiClan";
 import { grazedPatches } from "../sim/grazing";
-import { aflameNow, coneUnder, inTub, isRidingLava, lavaBalls, lavaSplashes, lavaStatues, lavaTub, THROW, type Statue } from "../sim/lavaFolk";
+import { aflameNow, coneUnder, inTub, isRidingLava, lavaBalls, lavaSplashes, lavaStatues, lavaTub, THROW, type Statue, lavaPool } from "../sim/lavaFolk";
 import { drawLavaThrone, drawLavaTub, lavaSpear, paintLava } from "./lavaArt";
 import { lavaCastles, lavaKingdoms, pieceBuilt } from "../sim/lavaKingdom";
 import { kingPose, kingSeated, kneelOf, lavaArrows, throneDais } from "../sim/lavaKing";
@@ -97,6 +98,9 @@ import { armorPose } from "../sim/lavaArmor";
 import { lavaSpouts, spoutGrowth, spoutLurker } from "../sim/lavaHome";
 import { postLurker, yetiPosts } from "../sim/yetiAmbush";
 import { drawLavaSpout, drawPostFrost, drawTreeLurker } from "./hideoutArt";
+import { drawFieldCone, drawLavaRiver } from "./volcanoFieldArt";
+import { CONE, conePhase, fieldCones, greatRivers, isFord, isLoneFord } from "../sim/volcanoField";
+import { kingdomMoved, kingdomSeat } from "../sim/kingdomSeat";
 import { coversVolcano, drawEyeTower, EYE_Y } from "./lavaEyeArt";
 import { lavaEyes } from "../sim/lavaEye";
 import { drawRealmPiece } from "./lavaRealmArt";
@@ -241,6 +245,10 @@ const K_LREALM = 178;
 const K_ICELANCE = 179;
 /** a Lava Kingdom lava spout (sim/lavaHome.ts) */
 const K_SPOUT = 196;
+/** a tall volcano of the volcano field (sim/volcanoField.ts) */
+const K_FIELDCONE = 200;
+/** the Eye of the Volcano's tower, out at a kingdom's own seat (sim/kingdomSeat.ts) */
+const K_EYESEAT = 201;
 /** the frost round a Yeti ambush tree (sim/yetiAmbush.ts) */
 const K_YPOST = 197;
 /** the fire road (lavaRoads.ts): a lava bridge's deck tile, a fire beacon, a fire march's hearth */
@@ -777,6 +785,11 @@ export class Renderer {
       // (a giant grows as big as a volcano: wider margins so it never pops in at the edge)
       if (sp.x > x0 - 480 && sp.x < x1 + 480 && sp.y > y0 - 80 && sp.y < y1 + 1300) add(sp.y, K_SPOUT, i);
     });
+    // the volcano field's tall volcanoes (volcanoField.ts): tall, so wide margins below the view
+    fieldCones(w).forEach((fc, i) => {
+      const fw = CONE.w * fc.s * 1.5;
+      if (fc.x > x0 - fw && fc.x < x1 + fw && fc.y > y0 - 40 && fc.y < y1 + CONE.h * fc.s * 2.2) add(fc.y, K_FIELDCONE, i);
+    });
     yetiPosts(w).forEach((po, i) => {
       if (po.x > x0 - 60 && po.x < x1 + 60 && po.y > y0 - 20 && po.y < y1 + 40) add(po.y - 6, K_YPOST, i);
     });
@@ -1014,8 +1027,14 @@ export class Renderer {
     for (let vi = 0; vi < 2; vi++) {
       const vo = vi ? w.volcano2 : w.volcano;
       // (the Eye of the Volcano towers far up over it: lavaEye.ts)
-      const tall = lavaEyes(w).some((e) => e.vi === vi && e.built > 0) ? 900 : 0;
+      const moved = kingdomMoved(w, vi);
+      const tall = !moved && lavaEyes(w).some((e) => e.vi === vi && e.built > 0) ? 900 : 0;
       if (vo.x + 450 > x0 && vo.x - 450 < x1 && vo.y - 400 - tall < y1 && vo.y + 200 > y0) add(vo.y + 150, K_VOLCANO, vi);
+      // (a kingdom out at its own seat: the Eye's tower stands there, the volcano clear behind it)
+      if (moved && lavaEyes(w).some((e) => e.vi === vi && e.built > 0)) {
+        const st = kingdomSeat(w, vi);
+        if (st.x + 450 > x0 && st.x - 450 < x1 && st.y - 1300 < y1 && st.y + 200 > y0) add(st.y + 150, K_EYESEAT, vi);
+      }
     }
     for (let i = 0; i < this.peaks.length; i++) {
       const p = this.peaks[i];
@@ -1500,6 +1519,16 @@ export class Renderer {
           c.restore();
           break;
         }
+        case K_FIELDCONE: {
+          const fc = fieldCones(w)[it.i];
+          if (!fc) break;
+          const ph = conePhase(w, fc);
+          c.save();
+          c.translate(fc.x, fc.y);
+          drawFieldCone(c, this.t, CONE.h * fc.s * (fc.hs ?? 1), CONE.w * fc.s * (fc.wd ?? 1), fc.vi * 11 + fc.i * 3.7, ph.rumble, ph.blast);
+          c.restore();
+          break;
+        }
         case K_YPOST: {
           const po = yetiPosts(w)[it.i];
           if (!po) break;
@@ -1917,9 +1946,10 @@ export class Renderer {
           // the Lava Kingdom's Eye of the Volcano: a fortress raised right round the cone, a tower into the
           // sky, a great eye at the top looking about (sim/lavaEye.ts). Once it's risen past the crater, the
           // volcano is inside it (not drawn)
-          const eye = lavaEyes(w).find((e) => e.vi === it.i);
+          // (a kingdom out at its own seat draws its Eye there: K_EYESEAT)
+          const eye = kingdomMoved(w, it.i) ? undefined : lavaEyes(w).find((e) => e.vi === it.i);
           if (!eye || !coversVolcano(eye.built)) {
-            drawVolcano(c, vo.glow, vo.phase === "erupt" || vo.phase === "ash", this.t);
+            drawVolcano(c, vo.glow, vo.phase === "erupt" || vo.phase === "ash", this.t, vo.extinct);
             if (vo.crack > 0.01) this.volcanoCracks(c, vo.crack);
           }
           if (eye && eye.built > 0) {
@@ -1930,6 +1960,20 @@ export class Renderer {
             this.eyeLook.set(it.i, { a: look, t: this.t });
             drawEyeTower(c, eye.built, eye.lit, look, this.t, eye.erupting);
           }
+          c.restore();
+          break;
+        }
+        case K_EYESEAT: {
+          const eye = lavaEyes(w).find((e) => e.vi === it.i);
+          if (!eye || eye.built <= 0) break;
+          const st = kingdomSeat(w, it.i);
+          c.save();
+          c.translate(st.x, st.y);
+          const was = this.eyeLook.get(it.i) ?? { a: eye.look, t: this.t };
+          const dl = Math.atan2(Math.sin(eye.look - was.a), Math.cos(eye.look - was.a));
+          const look = was.a + dl * Math.min(1, Math.max(0, this.t - was.t) * 2.5);
+          this.eyeLook.set(it.i, { a: look, t: this.t });
+          drawEyeTower(c, eye.built, eye.lit, look, this.t, eye.erupting);
           c.restore();
           break;
         }
@@ -2903,6 +2947,7 @@ export class Renderer {
       p.joy = riding || (dn.lavaJoy ?? 0) > 0 ? 1 : 0;
       p.stone = false;
       p.crown = dn.lavaKing ? 1 : 0;
+      p.charge = dn.lavaCharge;
       // the king: his flame sword + bow, sat up on his throne; a subject kneeling to him (sim/lavaKing.ts)
       const kp = dn.lavaKing ? kingPose(dn) : null;
       p.sword = !!kp;
@@ -2937,6 +2982,7 @@ export class Renderer {
       p.helm = undefined;
       p.shieldHit = undefined;
       p.crown = undefined;
+      p.charge = undefined;
       p.sword = undefined;
       p.seat = undefined;
       p.swing = undefined;
@@ -2950,8 +2996,10 @@ export class Renderer {
       p.joy = undefined;
       p.stone = undefined;
       // a crocodile / hippo sits low in the water (a lurking croc shows just its eyes + back); jaws open to bite
-      if (dn.species === "croc" || dn.species === "hippo" || dn.species === "snake") {
-        if (dn.species !== "snake" && inWater(this.world, dn.x, dn.y)) p.sink = dn.species === "croc" ? (st === "stalk" || st === "idle" ? 0.78 : 0.5) : st === "chase" ? 0.4 : 0.75;
+      if (dn.species === "croc" || dn.species === "hippo" || dn.species === "snake" || dn.species === "lavaSnake") {
+        // (a lava snake glows: riverArt.ts)
+        if (dn.species === "lavaSnake") p.heat = 1;
+        if ((dn.species === "croc" || dn.species === "hippo") && inWater(this.world, dn.x, dn.y)) p.sink = dn.species === "croc" ? (st === "stalk" || st === "idle" ? 0.78 : 0.5) : st === "chase" ? 0.4 : 0.75;
         p.mouth = Math.max(p.mouth, dn.strike ?? 0, st === "chase" && dn.species === "hippo" ? 0.7 : 0);
       }
       // a beaver swims low (head + back showing), vanishes diving for a fish; gnaws, carries a stick, nibbles a fish (beaverArt.ts)
@@ -4387,12 +4435,37 @@ export class Renderer {
 
     this.drawLava(c);
     // the Lava Monsters' hot tub, flat on the ground (sim/lavaFolk.ts)
-    const tub = w.lava.held.size ? lavaTub(w) : null;
+    // (only while its pool is kept molten: held lava elsewhere, like the volcano range's rivers, doesn't count)
+    const tub = w.lava.held.size && lavaPool(w).some((i) => w.lava.held.has(i) && w.lava.heat[i] > 0.3) ? lavaTub(w) : null;
     if (tub && tub.x + tub.rx * 1.4 > tx0 * TILE && tub.x - tub.rx * 1.4 < (tx1 + 1) * TILE && tub.y + tub.ry * 4 > ty0 * TILE && tub.y - tub.ry * 1.4 < (ty1 + 1) * TILE) {
       c.save();
       c.translate(tub.x, tub.y);
       drawLavaTub(c, tub.rx, tub.ry, t);
       c.restore();
+    }
+    // the volcano range's lava (sim/volcanoField.ts), flat on the ground: each volcano's stream down to where
+    // they meet, then the great lava river on from there, as wide as a water river
+    const tileAt = (i: number) => ({ x: ((i % MAP_W) + 0.5) * TILE, y: (Math.floor(i / MAP_W) + 0.5) * TILE });
+    const onScreen = (pts: { x: number; y: number }[], m: number) => {
+      let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+      for (const p of pts) {
+        bx0 = Math.min(bx0, p.x);
+        bx1 = Math.max(bx1, p.x);
+        by0 = Math.min(by0, p.y);
+        by1 = Math.max(by1, p.y);
+      }
+      return !(bx1 < tx0 * TILE - m || bx0 > (tx1 + 1) * TILE + m || by1 < ty0 * TILE - m || by0 > (ty1 + 1) * TILE + m);
+    };
+    for (const fc of fieldCones(w)) {
+      if (!fc.river.length) continue;
+      const pts = [{ x: fc.x, y: fc.y - 4 }, ...fc.river.map(tileAt)];
+      // (a lone volcano's stream has its fords; point k + 1 is river tile k)
+      if (onScreen(pts, 40)) drawLavaRiver(c, pts, fc.lone ? fc.river.map((_, k) => k).filter(isLoneFord).map((k) => k + 1) : [], t);
+    }
+    for (const gr of greatRivers(w)) {
+      if (gr.center.length < 2) continue;
+      const pts = gr.center.map(tileAt);
+      if (onScreen(pts, 90)) drawLavaRiver(c, pts, gr.center.map((_, k) => k).filter(isFord), t, 2.6);
     }
 
     // puddles after rain
@@ -4444,7 +4517,9 @@ export class Renderer {
     let y0 = MAP_H;
     let x1 = 0;
     let y1 = 0;
+    // (only the loose lava: held tiles are drawn as themselves, and they may be right across the map)
     lava.active.forEach((i) => {
+      if (held.has(i)) return;
       const x = i % MAP_W;
       const y = (i - x) / MAP_W;
       if (x < x0) x0 = x;
@@ -4901,19 +4976,35 @@ export class Renderer {
       if (n++ % 4) return;
       add((i % MAP_W) * TILE + 16, Math.floor(i / MAP_W) * TILE + 16, 150, 0.68 * Math.min(1, w.lava.heat[i]), 2);
     });
-    add(w.volcano.x, w.volcano.y - 150, 160 + w.volcano.glow * 240, 0.38 + w.volcano.glow * 0.48, 2);
+    // (the first volcano is extinct: no fire in its crater)
+    if (!w.volcano.extinct) add(w.volcano.x, w.volcano.y - 150, 160 + w.volcano.glow * 240, 0.38 + w.volcano.glow * 0.48, 2);
     add(w.volcano2.x, w.volcano2.y - 150, 160 + w.volcano2.glow * 240, 0.38 + w.volcano2.glow * 0.48, 2);
+    // the volcano field: each tall volcano's crater, and its lava river glowing along its length
+    for (const fc of fieldCones(w)) {
+      const ph = conePhase(w, fc);
+      add(fc.x, fc.y - CONE.h * fc.s, 220 + ph.blast * 260 + ph.rumble * 80, 0.6 + ph.blast * 0.35, 2);
+      add(fc.x, fc.y - CONE.h * fc.s * 0.4, 160, 0.4, 2);
+      fc.river.forEach((i, k) => {
+        if (k % 3 === 1) add(((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE, 80, 0.45, 2);
+      });
+    }
+    for (const gr of greatRivers(w)) gr.center.forEach((i, k) => {
+      if (k % 2 === 0 && !isFord(k)) add(((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE, 150, 0.6, 2);
+    });
     // the Lava Monsters glow like the lava they are
-    for (const d of w.dinos) if (d.species === "lavaFolk" && !d.under) add(d.x, d.y - 26, (60 + 70 * (d.lavaHeat ?? 1)) * flick(d.id), 0.3 + 0.45 * (d.lavaHeat ?? 1), 2);
+    // the lava lands' beasts glow through the cracks in their hides (sim/lavaBeasts.ts)
+    for (const d of w.dinos) if (isLavaBeast(d) && d.species !== "lavaSnake" && !d.under) add(d.x, d.y - 30, 90 * flick(d.id + 3), 0.45, 2);
+    // (charged up from a dip in a lava river: white-hot, a much bigger glow)
+    for (const d of w.dinos) if (d.species === "lavaFolk" && !d.under) add(d.x, d.y - 26, (60 + 70 * (d.lavaHeat ?? 1) + 110 * (d.lavaCharge ?? 0)) * flick(d.id), Math.min(1, 0.3 + 0.45 * (d.lavaHeat ?? 1) + 0.3 * (d.lavaCharge ?? 0)), 2);
     // the Eye of the Volcano, burning at the top of its tower (lavaEye.ts)
     for (const e of lavaEyes(w)) {
-      const vo = e.vi ? w.volcano2 : w.volcano;
+      const vo = kingdomSeat(w, e.vi);
       if (e.lit && e.built >= 0.9) add(vo.x, vo.y + EYE_Y, 520 * flick(e.vi + 7), 0.95, 2);
     }
     for (const b of lavaBalls(w)) add(b.x, b.y - b.z, 80, 0.6, 2);
     const burning = aflameNow(w);
     if (burning) for (const e of Array.from(burning.keys())) if (e.aflame) add(e.x, e.y - 20, 90 * flick(e.x), 0.6, 2);
-    const hotTub = w.lava.held.size ? lavaTub(w) : null;
+    const hotTub = w.lava.held.size && lavaPool(w).some((i) => w.lava.held.has(i) && w.lava.heat[i] > 0.3) ? lavaTub(w) : null;
     if (hotTub) add(hotTub.x, hotTub.y - 6, 150 * flick(7), 0.7, 2);
     for (const s of w.shelters) if (s.stage >= 2) add(s.x, s.y - 8, HOUSING[s.tier]?.hearth && shelterDone(s) ? 118 : 78, (HOUSING[s.tier]?.hearth && shelterDone(s) ? 0.78 : 0.55) * flick(s.id));
     for (const b of w.colony.buildings) if (b.kind === "blacksmith" && b.built >= 1) add(b.x - 10, b.y - 12, 108 * flick(b.id), 0.72);

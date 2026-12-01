@@ -1031,7 +1031,7 @@ export class Dragons {
       this.afterPrey(dr);
       return;
     }
-    const v = w.volcano;
+    const v = w.fireMountain;
     const toVolcano = Math.hypot(v.x - dr.x, v.y - dr.y) < 3200;
     const tx = toVolcano ? v.x : nx;
     const ty = toVolcano ? v.y : ny;
@@ -1056,7 +1056,7 @@ export class Dragons {
 
   /** The volcano spits (a body just went in): a burst of lava + a rolling cloud of smoke out of the crater. */
   lavaPuff(w: World) {
-    const v = w.volcano;
+    const v = w.fireMountain;
     const y = v.y + CRATER_Y;
     w.particles.burst(P.Ember, v.x, y, 40, 160, { z: CRATER_Z, vz: 220, g: 260, size: 5, max: 1.4, color: "#ff6a1f" });
     w.particles.burst(P.Ember, v.x, y, 20, 120, { z: CRATER_Z + 10, vz: 260, g: 300, size: 4, max: 1.2, color: "#ffd447" });
@@ -1076,7 +1076,7 @@ export class Dragons {
     let z = Math.max(0, dr.z - 26);
     if (volcano) {
       // same spot on screen, but sorted in front of the mountain so we see it go into the crater
-      const v = w.volcano;
+      const v = w.fireMountain;
       const screenY = dr.y + 2 - z;
       x = v.x + Math.max(-36, Math.min(36, dr.x - v.x));
       y = v.y + CRATER_Y;
@@ -1114,7 +1114,7 @@ export class Dragons {
       if (f.volcano) {
         this.lavaPuff(w);
         // gone into the crater (what's left is up there, not down at the foot of the mountain)
-        p.y = w.volcano.y - 150;
+        p.y = w.fireMountain.y - 150;
         p.z = 0;
         if (p.kind === "human") killHuman(w, p, `${f.msg} A puff of lava and smoke…`);
         else {

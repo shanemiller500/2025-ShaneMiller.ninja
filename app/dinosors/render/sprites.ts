@@ -2885,7 +2885,8 @@ export function drawStockpile(c: CanvasRenderingContext2D, stock: Stock) {
 
 /* ------------------------------- volcano ------------------------------- */
 
-export function drawVolcano(c: CanvasRenderingContext2D, glow: number, lavaOn: boolean, t: number) {
+export function drawVolcano(c: CanvasRenderingContext2D, glow: number, lavaOn: boolean, t: number, extinct = false) {
+  if (extinct) return drawExtinctVolcano(c);
   // base sits at y = +150 (the cone's foot), crater at y = -150 (z 150 above center)
   const baseY = 150;
   const R = 420;
@@ -2936,6 +2937,92 @@ export function drawVolcano(c: CanvasRenderingContext2D, glow: number, lavaOn: b
   c.beginPath();
   c.ellipse(0, top + 8, 66, 17, 0, 0, Math.PI * 2);
   c.fill();
+}
+
+/** Small fixed jitter (no dice: the same picture every frame). */
+const jit = (i: number, k: number) => {
+  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/**
+ * The extinct volcano (the old one by the camp): the same cone, long cold and grown over. Green slopes with
+ * woods climbing them, a mossy rock summit and a cold crater holding a little rain pool. No glow, no lava.
+ */
+export function drawExtinctVolcano(c: CanvasRenderingContext2D) {
+  const baseY = 150;
+  const R = 420;
+  const top = -150;
+  const g = c.createLinearGradient(0, top, 0, baseY);
+  g.addColorStop(0, "#6f7a5c");
+  g.addColorStop(0.3, "#5f8a48");
+  g.addColorStop(0.7, "#4f8a3c");
+  g.addColorStop(1, "rgba(80,140,60,0)");
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(-R, baseY);
+  c.quadraticCurveTo(-R * 0.35, baseY - 60, -70, top + 8);
+  c.lineTo(70, top + 8);
+  c.quadraticCurveTo(R * 0.35, baseY - 60, R, baseY);
+  c.closePath();
+  c.fill();
+  // the old lava ridges, softened under grass
+  c.strokeStyle = "rgba(40,70,32,0.28)";
+  c.lineWidth = 3;
+  for (let i = -4; i <= 4; i++) {
+    c.beginPath();
+    c.moveTo(i * 14, top + 14);
+    c.quadraticCurveTo(i * 50, baseY - 120, i * 85, baseY - 30);
+    c.stroke();
+  }
+  // woods climbing the slopes: little pines + round trees, thinning out toward the top
+  for (let i = 0; i < 70; i++) {
+    const v = jit(i, 1);
+    const y = top + 40 + Math.pow(v, 0.7) * (baseY - top - 60);
+    const half = 70 + ((y - top) / (baseY - top)) * (R * 0.82 - 70);
+    const x = (jit(i, 2) * 2 - 1) * half;
+    const s = 0.7 + jit(i, 3) * 0.6 + ((y - top) / (baseY - top)) * 0.4;
+    if (jit(i, 4) < 0.6) {
+      c.fillStyle = jit(i, 5) < 0.5 ? "#2f5e2c" : "#386b30";
+      c.beginPath();
+      c.moveTo(x, y - 20 * s);
+      c.lineTo(x + 7 * s, y);
+      c.lineTo(x - 7 * s, y);
+      c.closePath();
+      c.fill();
+    } else {
+      c.fillStyle = jit(i, 5) < 0.5 ? "#4b8a36" : "#5a9940";
+      c.beginPath();
+      c.arc(x, y - 7 * s, 8 * s, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  // the summit: old grey rock, mossy
+  c.fillStyle = "#7c7f70";
+  c.beginPath();
+  c.ellipse(0, top + 10, 80, 24, 0, 0, Math.PI * 2);
+  c.fill();
+  // the cold crater, with rainwater in it
+  c.fillStyle = "#566052";
+  c.beginPath();
+  c.ellipse(0, top + 8, 64, 17, 0, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#6f9fb8";
+  c.beginPath();
+  c.ellipse(0, top + 10, 40, 10, 0, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "rgba(255,255,255,0.25)";
+  c.beginPath();
+  c.ellipse(-10, top + 8, 16, 3, 0, 0, Math.PI * 2);
+  c.fill();
+  // moss tufts round the rim
+  c.fillStyle = "#5f8f45";
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    c.beginPath();
+    c.arc(Math.cos(a) * 72, top + 10 + Math.sin(a) * 20, 5 + jit(i, 6) * 4, 0, Math.PI * 2);
+    c.fill();
+  }
 }
 
 /* ------------------------------- tribe structures ------------------------------- */

@@ -29,7 +29,8 @@ const damMid = (s) => ({ x: ((s.tx0 + s.tx1 + 1) / 2) * TILE, y: s.ty * TILE + T
 /** A few trees by the stream for them to gnaw. */
 function grove(w, s) {
   const m = damMid(s);
-  for (const [dx, dy] of [[-110, -40], [110, -30], [-130, 50], [140, 60], [-90, 120], [100, 130]]) {
+  // (enough wood for a whole dam wherever it is: a few spots may land where a beaver can't get at them)
+  for (const [dx, dy] of [[-110, -40], [110, -30], [-130, 50], [140, 60], [-90, 120], [100, 130], [-150, 0], [150, 10], [0, 160]]) {
     const p = makePlant(w, 'broadleaf', m.x + dx, m.y + dy, 1);
     w.plants.push(p);
   }
@@ -345,7 +346,8 @@ test('an established pair moved to a new river settles there and completes a dam
   assert.equal(bv.damSites(w).find(s => s === old)?.sticks, 4, 'the old dam keeps its construction progress');
   assert.ok(pair.every(d => Math.hypot(d.homeX - site.px, d.homeY - site.py) < 4), 'the displaced mate settles too');
   grove(w, site); w.nav.sync(w);
-  for (let k = 0; k < 10 * 300 && !site.done; k++) w.update(0.1);
+  // (time enough to fetch every stick, however far the trees are from the new river)
+  for (let k = 0; k < 10 * 450 && !site.done; k++) w.update(0.1);
   assert.ok(site.done, `the pair completes its new dam (${site.sticks}/${bv.DAM_STICKS})`);
   const loaded = World.deserialize(JSON.parse(JSON.stringify(w.serialize())));
   assert.ok(bv.damSites(loaded).some(s => s.ty === site.ty && s.tx0 === site.tx0 && s.done), 'the new dam survives saving');

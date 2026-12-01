@@ -6,7 +6,15 @@ require.extensions['.ts'] = (module, filename) => {
   const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true }, fileName: filename });
   module._compile(outputText, filename);
 };
-const { World } = require('./world.ts');
+const { World: BaseWorld } = require('./world.ts');
+// (these tests keep their Lava Monsters on the first volcano, by the camp: in the game it's long extinct
+// (extinctVolcano.ts), so here it's woken for them; the far east's volcano has its kingdom out at its own seat)
+class World extends BaseWorld {
+  constructor(...a) {
+    super(...a);
+    this.volcano.extinct = false;
+  }
+}
 const { addHuman } = require('./humans.ts');
 const { addDino } = require('./dinos.ts');
 const { T, TILE, MAP_W, MAP_H, PREV_MAP_W } = require('./types.ts');
@@ -206,4 +214,81 @@ test('only a few go after one snake; children and the unarmed do not', () => {
   assert.ok(most >= 2, `a few went (${most})`);
   assert.ok(most <= rb.SNAKE_CREW, `no more than ${rb.SNAKE_CREW} (${most})`);
   assert.ok(!kidWent, 'the child stays out of it');
+});
+
+/* ------------------------------ lava snakes ------------------------------ */
+
+test('lava snakes live round the Lava Kingdom: by the volcano, on ground they can get about on', () => {
+  const w = quiet();
+  w.wildlife.enabled = true;
+  for (let k = 0; k < 3; k++) { w.elapsed += 1; rb.riverLifeTick(w, 1.1); }
+  const list = w.dinos.filter((d) => d.species === 'lavaSnake');
+  assert.ok(list.length >= 2, `lava snakes: ${list.length}`);
+  const { lavaWalkable } = require('./lavaFolk.ts');
+  for (const d of list) {
+    const near = Math.min(...w.volcanoes.map((v) => Math.hypot(d.homeX - v.x, d.homeY - v.y)));
+    assert.ok(near < 1600, `by a volcano (${Math.round(near)})`);
+    assert.ok(lavaWalkable(w, d.homeX, d.homeY), 'never in water');
+    assert.ok(d.layT > 1e8);
+  }
+});
+
+test('a lava snake\'s bite sets you on fire; fire + lava do not hurt it; the Lava Monsters leave it be', () => {
+  const w = quiet();
+  const s = riverside(w);
+  // (dry ground all round: water nearby puts a fire straight out)
+  const cx = Math.floor(s.bank / TILE), cy = Math.floor(s.y / TILE);
+  for (let y = cy - 10; y <= cy + 10; y++) for (let x = cx - 12; x <= cx + 12; x++) w.terrain.setTile(x, y, T.Dirt);
+  w.nav.sync(w);
+  const snake = beast(w, 'lavaSnake', s.bank + 80, s.y);
+  const h = addHuman(w, s.bank + 130, s.y, false, { role: 'gatherer' });
+  let burning = false;
+  for (let k = 0; k < 30 * 6 && !burning && w.humans.includes(h); k++) { w.update(DT); h.x = s.bank + 130; h.y = s.y; burning = (h.aflame ?? 0) > 0; }
+  assert.ok(burning, 'set on fire');
+  const lf = require('./lavaFolk.ts');
+  assert.equal(lf.lavaPrey(snake), false, 'one of theirs');
+  lf.setAflame(w, snake, 'dino');
+  assert.ok(!(snake.aflame > 0), 'fireproof');
+  // standing in fire: no harm
+  const hp = snake.health;
+  const tx = Math.floor(snake.x / TILE), ty = Math.floor(snake.y / TILE);
+  for (let k = 0; k < 30; k++) { w.fire.ignite(w, tx, ty, 1); w.update(DT); }
+  assert.ok(snake.health >= hp - 1e-6, `unhurt by fire (${hp} -> ${snake.health})`);
+  assert.ok(rb.isSnake(snake));
+});
+
+test('an armed grown-up kills a lava snake too', () => {
+  const w = quiet();
+  armed(w);
+  const s = riverside(w);
+  const snake = beast(w, 'lavaSnake', s.bank + 60, s.y);
+  const h = addHuman(w, s.bank + 260, s.y + 20, false, { role: 'gatherer' });
+  assert.equal(rb.snakeToKill(w, h), snake);
+});
+
+test('lava snakes spread all round the Lava Kingdom, and move on to new parts of it', () => {
+  const w = quiet();
+  w.wildlife.enabled = true;
+  w.elapsed += 1;
+  rb.riverLifeTick(w, 1.1);
+  const snakes = w.dinos.filter((d) => d.species === 'lavaSnake');
+  assert.ok(snakes.length >= 10, `all there from the start (${snakes.length})`);
+  for (const d of snakes) assert.ok(rb.inKingdom(w, d.homeX, d.homeY), 'home in the kingdom');
+  // every side of the volcanoes: which eighth of the ring round its volcano each one lives in
+  const sides = new Set(snakes.map((d) => {
+    let vi = 0;
+    w.volcanoes.forEach((v, i) => { if (Math.hypot(d.homeX - v.x, d.homeY - v.y) < Math.hypot(d.homeX - w.volcanoes[vi].x, d.homeY - w.volcanoes[vi].y)) vi = i; });
+    const v = w.volcanoes[vi];
+    return `${vi}:${Math.floor(((Math.atan2(d.homeY - v.y - 120, d.homeX - v.x) + Math.PI) / (Math.PI * 2)) * 8) % 8}`;
+  }));
+  assert.ok(sides.size >= 8, `spread out (${sides.size} different sides)`);
+  // nobody right on top of another
+  for (const a of snakes) for (const b of snakes) if (a !== b) assert.ok(Math.hypot(a.homeX - b.homeX, a.homeY - b.homeY) > 120, 'not bunched up');
+  // and they don't stay put: after a few minutes most have moved on, still in the kingdom
+  const was = new Map(snakes.map((d) => [d, { x: d.homeX, y: d.homeY }]));
+  for (let k = 0; k < 30 * 240; k++) w.update(DT);
+  const alive = snakes.filter((d) => w.dinos.includes(d));
+  const moved = alive.filter((d) => Math.hypot(d.homeX - was.get(d).x, d.homeY - was.get(d).y) > 200);
+  assert.ok(moved.length >= alive.length / 2, `moved on (${moved.length}/${alive.length})`);
+  for (const d of alive) assert.ok(rb.inKingdom(w, d.homeX, d.homeY), 'still in the kingdom');
 });

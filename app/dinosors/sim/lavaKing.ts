@@ -22,6 +22,7 @@
 /*  Nothing here is saved (it's all moment to moment) and no dice are  */
 /*  rolled: who and when come from ids + the clock.                    */
 /* ------------------------------------------------------------------ */
+import { kingdomSeat } from "./kingdomSeat";
 import { emote, setState, sizeOf } from "./dinos";
 import {
   dragonNear, foeById, heatOf, HEAT, isLavaFolk, march, melt, nearestFoe, okBrute, okDino, okHuman, posOf, scorch, setAflame, type Foe,
@@ -106,8 +107,8 @@ export const DAIS_Y = -115;
  * throne + him on it, or null (no fortress yet: the throne's on the ground).
  */
 export function throneDais(w: World, r: Realm): { dx: number; lift: number } | null {
-  const v = w.volcanoes[r.vi];
-  if (!v || !fortressThrone(w, r.vi)) return null;
+  const v = kingdomSeat(w, r.vi);
+  if (!w.volcanoes[r.vi] || !fortressThrone(w, r.vi)) return null;
   return { dx: v.x - r.throne.x, lift: r.throne.y - (v.y + DAIS_Y) };
 }
 

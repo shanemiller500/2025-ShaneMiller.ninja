@@ -69,7 +69,7 @@ export const yetiTowers = (w: World): readonly YetiTower[] => states.get(w)?.tow
 function plan(w: World): YetiTower[] {
   const s = castleSite(w);
   if (!s) return [];
-  const v = w.volcano;
+  const v = w.fireMountain;
   const a0 = Math.atan2(v.y - s.y, v.x - s.x);
   const out: YetiTower[] = [];
   for (const da of [0, -0.75, 0.75, -1.3, 1.3]) {
@@ -248,7 +248,7 @@ export function lookoutThink(w: World, d: Dino): boolean {
   }
   if (d.state !== "idle") setState(d, "idle", d.x, d.y);
   // it looks out toward the volcano
-  d.dir = w.volcano.x > d.x ? 1 : -1;
+  d.dir = w.fireMountain.x > d.x ? 1 : -1;
   return true;
 }
 

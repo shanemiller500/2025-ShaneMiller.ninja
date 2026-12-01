@@ -15,11 +15,15 @@ export const BASE_PEOPLE = 100;
 /**
  * The map (tiles). The original valley is the top-left 160 × 112; the land east of it (the
  * central desert, the Great Peaks, the south-east lakes) and the deeper sea south of it were
- * added later. Saves record the width their tile indexes were written with (see world.ts).
+ * added later, then the far east (the second volcano's land), then the lava lands east of that
+ * running down to the east coast. Saves record the width their tile indexes were written with
+ * (see world.ts) and get the newer lands filled in.
  */
-export const MAP_W = 336;
+export const MAP_W = 400;
 /** the map's width before the far east (the second volcano's land) was added: saves at this width get it filled in */
 export const PREV_MAP_W = 288;
+/** the map's width before the lava lands (east of the far east's volcano, out to the east coast) were added */
+export const FAR_EAST_W = 336;
 export const MAP_H = 120;
 /** the original valley's size (older saves wrote tile indexes with this width) */
 export const OLD_MAP_W = 160;
@@ -131,10 +135,18 @@ export type SpeciesId =
   | "lavaFolk"
   /** Stone People (stoneFolk.ts): a Lava Monster's statue come back to life as walking rock; kills what moves */
   | "stoneFolk"
+  /** the lava lands' made-up beasts (lavaBeasts.ts): fire can't hurt them, they wade through lava */
+  | "magmaRex"
+  | "cinderhorn"
+  | "emberwing"
+  | "clinkerback"
+  | "magmaWyrm"
   // the river beasts (riverBeasts.ts): they eat anything
   | "croc"
   | "hippo"
   | "snake"
+  /** lava snakes (riverBeasts.ts): they live in the Lava Kingdom, round the volcano + its spouts; their bite burns */
+  | "lavaSnake"
   /** giant beavers (beavers.ts): they dam the small streams into ponds and fish them */
   | "beaver";
 
@@ -170,6 +182,8 @@ export interface DinoShape {
   fur?: boolean;
   /** frosted: pale ice tips + a sparkle (cold-adapted animals) */
   frost?: boolean;
+  /** a crust of black rock with lava glowing through its cracks (the lava lands' beasts) */
+  ember?: boolean;
 }
 
 export interface DinoLook {
@@ -357,6 +371,8 @@ export interface Dino extends SeedCarrier {
   /** a Lava Monster (lavaFolk.ts, none saved): how hot it is (1 molten … 0 set solid), seconds till its next lava
    *  ball, how far it's got balling one up, and what it's saying when tapped */
   lavaHeat?: number;
+  /** extra heat stored up by a dip in a lava river (0..1, lavaFolk.ts): the cold takes this first; it glows white-hot */
+  lavaCharge?: number;
   lavaCd?: number;
   lavaWind?: number;
   /** cheering (the volcano's erupting!) or sliding down a lava flow: seconds of it left */
@@ -931,6 +947,8 @@ export interface Brute {
   orcMeals?: number;
   orcFeast?: number;
   orcRecovering?: boolean;
+  /** an orc at home having fun (orcCampLife.ts): dancing, cheering a play-fight, in one, chatting, fussing over a captive */
+  orcFun?: "dance" | "cheer" | "brawl" | "chat" | "tease";
   orcTargetKind?: "human" | "brute" | "dino" | "monk";
   /** Lava Kingdom allies, with their own brain (lavaOrcs.ts). */
   orc?: "green" | "burnt";

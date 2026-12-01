@@ -19,6 +19,7 @@
 /*  Saved: how far it's built (a world flag). The lava rain uses the   */
 /*  Lava Monsters' own dice; the rest none.                            */
 /* ------------------------------------------------------------------ */
+import { inKingdomLand, kingdomSeat } from "./kingdomSeat";
 import { emote, setState } from "./dinos";
 import { isLavaFolk, lavaRain, okBrute, okHuman } from "./lavaFolk";
 import { kingdomAt, realmOf } from "./lavaKingdom";
@@ -143,7 +144,9 @@ export function eyeTick(w: World) {
     eye.lit = lit;
     eye.erupting = false;
     if (!lit) return;
-    const folk = w.dinos.filter((d) => isLavaFolk(d) && !d.under && d.health > 0 && Math.hypot(d.homeX - v.x, d.homeY - v.y) < 900);
+    const folk = w.dinos.filter((d) => isLavaFolk(d) && !d.under && d.health > 0 && inKingdomLand(w, vi, d.homeX, d.homeY));
+    // (the Eye's tower stands at the kingdom's seat: kingdomSeat.ts)
+    const at = kingdomSeat(w, vi);
     // going up: the builders at the foot of the cone raise it
     if (eye.built < 1) {
       eye.crew.forEach((at, id) => {
@@ -173,9 +176,9 @@ export function eyeTick(w: World) {
       return;
     }
     // it looks round: at whatever it can see, else a slow sweep
-    const seen = spot(w, v.x, v.y);
+    const seen = spot(w, at.x, at.y);
     if (seen) {
-      eye.look = Math.atan2(seen.y - v.y, seen.x - v.x);
+      eye.look = Math.atan2(seen.y - at.y, seen.x - at.x);
       if (eye.seen !== seen.id || w.elapsed - eye.sentAt > EYE_EVERY) {
         if (w.elapsed - eye.sentAt > EYE_EVERY) {
           eye.sentAt = w.elapsed;
@@ -204,7 +207,7 @@ export function eyeTick(w: World) {
     // the volcano erupts straight up out of it: lava rains down all round, and they love it
     if (erupting(v)) {
       eye.erupting = true;
-      for (let k = 0; k < RAIN_RATE; k++) lavaRain(w, v.x, v.y + 120, RAIN_R);
+      for (let k = 0; k < RAIN_RATE; k++) lavaRain(w, at.x, at.y + 120, RAIN_R);
       for (const d of folk) {
         d.lavaJoy = Math.max(d.lavaJoy ?? 0, 1.5);
         d.lavaHeat = Math.min(1, (d.lavaHeat ?? 1) + 0.05);
@@ -231,7 +234,7 @@ export function eyeThink(w: World, d: Dino): boolean {
   if (!e.crew.has(d.id) && e.crew.size >= EYE_CREW) return false;
   e.crew.set(d.id, w.elapsed);
   const slot = Array.from(e.crew.keys()).indexOf(d.id);
-  const v = w.volcanoes[r.vi];
+  const v = kingdomSeat(w, r.vi);
   const s = workSpot(v, slot);
   if (Math.hypot(s.x - d.x, s.y - d.y) > 16) {
     if (d.state !== "wander" || Math.hypot(d.tx - s.x, d.ty - s.y) > 4) setState(d, "wander", s.x, s.y);
