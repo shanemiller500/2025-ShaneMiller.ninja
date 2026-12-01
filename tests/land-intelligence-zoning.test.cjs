@@ -283,7 +283,7 @@ test('Florida DOR use codes read as land uses without AI', () => {
   assert.equal(floridaUse('001'), 'Single family (DOR 001)');
   assert.equal(floridaUse('010'), 'Vacant commercial (DOR 010)');
   assert.equal(floridaUse('038'), 'Commercial (DOR 038)');
-  assert.equal(floridaUse('099'), 'Miscellaneous (DOR 099)');
+  assert.equal(floridaUse('099'), 'Acreage, not agricultural (DOR 099)');
   assert.equal(floridaUse('0100'), 'DOR code 0100', 'unrecognised formats stay as given');
   const florida = PARCEL_SOURCES.find((source) => source.id === 'fl');
   const vacant = normalizeParcel(florida, { PARCEL_ID: 'x', DOR_UC: '000' });

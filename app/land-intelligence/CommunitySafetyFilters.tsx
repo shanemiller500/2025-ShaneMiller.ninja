@@ -14,7 +14,9 @@ import type { Map } from "maplibre-gl";
 import { TrafficSafetySummary } from "./TrafficSafetySummary";
 import { FARS_RELEASES } from "./crash";
 
-export function CommunitySafetyFilters({ municipal, map, parcelAvailable, visible, toggle, status, retry, period, onPeriod, year, onYear }: {
+export function CommunitySafetyFilters({ municipal, map, parcelAvailable, visible, toggle, status, retry, period, onPeriod, year, onYear, viewState = null }: {
+  /** The state at the map centre: state and city items show only there; federal items always. */
+  viewState?: string | null;
   municipal?: ComponentProps<typeof MunicipalSafetyFilters>;
   map: Map | null; parcelAvailable: boolean;
   visible: Record<string, boolean>; toggle: (id: string, value: boolean) => void;
@@ -40,25 +42,25 @@ export function CommunitySafetyFilters({ municipal, map, parcelAvailable, visibl
       <p className="text-[10px] text-slate-400">Pedestrian and pedalcyclist first-event counts appear in the annual summary. Full involvement totals need verified person classifications; first-event counts are a subset.</p>
       <label className="li-filter-row"><input type="checkbox" checked={!!visible["land-facilities"]} onChange={(e) => toggle("land-facilities", e.target.checked)} className="mt-0.5 h-4 w-4 accent-cyan-400" /><span><span className="block text-xs font-medium">Environmental safety · EPA facilities</span><span className="block text-[10px] text-slate-400">Existing ECHO layer; compliance is not a contamination finding</span></span></label>
       <p className="text-[10px] leading-relaxed text-slate-400">Superfund, wildfire hazard, fire protection districts, schools and infrastructure remain in the existing property research and map layers. District coverage is currently Colorado screening; school points do not establish school zones.</p>
-      {[{ id: "superfund", label: "Superfund information" }, { id: "wildfire-hazard", label: "Wildfire hazards" }, { id: "colorado-districts", label: "Service districts (including fire protection)" }, { id: "schools", label: "School locations" }].map((item) => <label key={item.id} className="li-filter-row"><input type="checkbox" disabled={!parcelAvailable} checked={parcelAvailable && !!visible[`parcel-inspection-${item.id}`]} onChange={(e) => toggle(`parcel-inspection-${item.id}`, e.target.checked)} className="mt-0.5 h-4 w-4 accent-cyan-400" /><span><span className="block text-xs">{item.label}</span><span className="block text-[10px] text-slate-400">{parcelAvailable ? "Existing parcel findings · source coverage applies" : "Select a parcel to display existing findings"}</span></span></label>)}
-      <FederalFireStatistics />
-      <RegionalSafetyStatistics />
-      {municipal && <MunicipalSafetyFilters {...municipal} />}
-      <details onToggle={e=>setDenver(e.currentTarget.open)}><summary className="cursor-pointer text-xs font-semibold text-cyan-200">Denver official annual crime statistics</summary><DenverSafetyStatistics active={expanded&&denver} year={municipal?.year||2025}/></details>
+      {[{ id: "superfund", label: "Superfund information" }, { id: "wildfire-hazard", label: "Wildfire hazards" }, ...(viewState === "CO" ? [{ id: "colorado-districts", label: "Service districts (including fire protection)" }] : []), { id: "schools", label: "School locations" }].map((item) => <label key={item.id} className="li-filter-row"><input type="checkbox" disabled={!parcelAvailable} checked={parcelAvailable && !!visible[`parcel-inspection-${item.id}`]} onChange={(e) => toggle(`parcel-inspection-${item.id}`, e.target.checked)} className="mt-0.5 h-4 w-4 accent-cyan-400" /><span><span className="block text-xs">{item.label}</span><span className="block text-[10px] text-slate-400">{parcelAvailable ? "Existing parcel findings · source coverage applies" : "Select a parcel to display existing findings"}</span></span></label>)}
+      <FederalFireStatistics key={viewState ?? "us"} initialState={viewState} />
+      {viewState === "CO" && <RegionalSafetyStatistics />}
+      {municipal && viewState === "WA" && <MunicipalSafetyFilters {...municipal} />}
+      {viewState === "CO" && <details onToggle={e=>setDenver(e.currentTarget.open)}><summary className="cursor-pointer text-xs font-semibold text-cyan-200">Denver official annual crime statistics</summary><DenverSafetyStatistics active={expanded&&denver} year={municipal?.year||2025}/></details>}
       <label className="li-filter-row"><input type="checkbox" checked={national} onChange={(e) => setNational(e.target.checked)} className="mt-0.5 h-4 w-4 accent-cyan-400" /><span><span className="block text-xs font-medium">Reported crime statistics</span><span className="block text-[10px] text-slate-400">FBI published national estimates · 2024 · no neighborhood overlay</span></span></label>
       <details className="text-[10px]"><summary className="cursor-pointer text-cyan-200">Official state and municipal statistics (external sources)</summary><p className="my-2 text-slate-400">These provider dashboards are links, not connected neighborhood overlays. Reporting periods and agency participation vary.</p><ul className="space-y-2">{[
-        ["Colorado CBI","https://coloradocrimestats.state.co.us/"],
-        ["Utah BCI","https://bci.utah.gov/crime-stats/"],
-        ["Washington WASPC","https://www.waspc.org/crime-in-wa-archive-folder"],
-        ["Florida FDLE","https://www.fdle.state.fl.us/crime-public-safety/crime-data/florida-incident-based-report-reporting-system-fibrs"],
-        ["North Carolina SBI","https://www.ncsbi.gov/Services/Crime-Statistics"],
-        ["Wisconsin DOJ","https://www.wisdoj.gov/Pages/DataAndStatistics/ucr-dashboards.aspx"],
-        ["Louisiana statistical resources","https://crimeinla.org/"],
-        ["Salt Lake City police information","https://police.slc.gov/information/"],
-        ["Tampa police crime data","https://www.tampa.gov/police/crimedata"],
-        ["Raleigh police crime data","https://raleighnc.gov/police/services/raleighs-crime-data"],
-        ["Milwaukee police statistics","https://city.milwaukee.gov/police/Information-Services/Crime-Maps-and-Statistics"]
-      ].map(([label,url])=><li key={url}><a href={url} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">{label}</a></li>)}</ul></details>
+        ["Colorado CBI","https://coloradocrimestats.state.co.us/","CO"],
+        ["Utah BCI","https://bci.utah.gov/crime-stats/","UT"],
+        ["Washington WASPC","https://www.waspc.org/crime-in-wa-archive-folder","WA"],
+        ["Florida FDLE","https://www.fdle.state.fl.us/crime-public-safety/crime-data/florida-incident-based-report-reporting-system-fibrs","FL"],
+        ["North Carolina SBI","https://www.ncsbi.gov/Services/Crime-Statistics","NC"],
+        ["Wisconsin DOJ","https://www.wisdoj.gov/Pages/DataAndStatistics/ucr-dashboards.aspx","WI"],
+        ["Louisiana statistical resources","https://crimeinla.org/","LA"],
+        ["Salt Lake City police information","https://police.slc.gov/information/","UT"],
+        ["Tampa police crime data","https://www.tampa.gov/police/crimedata","FL"],
+        ["Raleigh police crime data","https://raleighnc.gov/police/services/raleighs-crime-data","NC"],
+        ["Milwaukee police statistics","https://city.milwaukee.gov/police/Information-Services/Crime-Maps-and-Statistics","WI"]
+      ].filter(([, , state])=>!viewState||state===viewState).map(([label,url])=><li key={url}><a href={url} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">{label}</a></li>)}</ul></details>
       {national && <section className="rounded-lg border border-white/15 bg-white/5 p-2 text-[10px] leading-relaxed"><h3 className="font-semibold">United States · {FBI_NATIONAL_2024.year} annual estimates</h3>{FBI_NATIONAL_2024.estimates.map((item) => <p key={item.category} className="mt-2"><strong>{item.category}: {item.offenses.toLocaleString()} estimated offenses</strong><br />{item.ratePer100000.toLocaleString()} per 100,000 population. {item.definition}.</p>)}<p className="mt-2">{FBI_NATIONAL_2024.note}</p><p className="mt-2">{FBI_NATIONAL_2024.participatingAgencies.toLocaleString()} reporting agencies; {FBI_NATIONAL_2024.reportingPopulationPercent}% population coverage. Released {FBI_NATIONAL_2024.released}; reviewed {FBI_NATIONAL_2024.reviewed}.</p><a href={FBI_NATIONAL_2024.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">FBI source, printed pages 1, 3 and 10 ↗</a><p>State, agency and neighborhood totals are not connected. <a href="https://cde.ucr.cjis.gov/LATEST/" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Open official CDE geographic statistics ↗</a></p></section>}
       {national&&<section className="rounded border border-current/15 p-2 text-[10px]"><h3 className="font-semibold">FBI national estimates, 2025 publication</h3><ul>{FBI_NATIONAL_2025_TREND.estimates.map(c=><li key={c.category}>{c.category}: {c.offenses.toLocaleString()} estimated offenses; {c.ratePer100000} per 100,000 inhabitants</li>)}</ul><h4>Published changes, 2024 to 2025</h4><ul>{FBI_NATIONAL_2025_TREND.changes.map(c=><li key={c.category}>{c.category}: {c.percent}% (FBI estimated change)</li>)}</ul><p>{FBI_NATIONAL_2025_TREND.note}</p><a href={FBI_NATIONAL_2025_TREND.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-600 underline">Official 2025 publication, pages 6-8</a></section>}
       <div className="space-y-2 border-t border-white/10 pt-2 text-[10px] text-slate-400"><p><strong className="text-slate-200">Emergency shelters — awaiting verified integration.</strong> <a href="https://gis.fema.gov/arcgis/rest/services/NSS/FEMA_NSS/MapServer/0" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Official FEMA shelter source ↗</a> No live availability claim.</p><p><strong className="text-slate-200">Property safety notices — Seattle screening only.</strong> Seattle nearby code cases are available in the parcel safety panel; current unsafe-building orders are not inferred.</p><p><strong className="text-slate-200">Hospital emergency-service capability — pending verification.</strong> Hospital locations do not guarantee an operating emergency department. <a href="https://data.cms.gov/provider-data/dataset/xubh-q36u" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">CMS source ↗</a></p></div>

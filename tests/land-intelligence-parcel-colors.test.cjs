@@ -84,3 +84,70 @@ test('El Paso parcels stay unclassified without the local approval flag, and a f
   assert.deepEqual(features.map((f) => f.properties.category), ['other', 'other']);
   assert.equal(features[0].properties.categorySource, undefined);
 });
+
+test('state land-use codes decode to a readable use and a colour (WA, WI, NC, FL, CO wording)', () => {
+  assert.deepEqual({ ...sources.washingtonUse('11') }, { label: 'Single family home (WA DOR 11)', category: 'residential' });
+  assert.equal(sources.washingtonUse('63').category, 'commercial');
+  assert.equal(sources.washingtonUse('46').category, 'commercial');
+  assert.equal(sources.washingtonUse('68').category, 'public');
+  assert.equal(sources.washingtonUse('91').category, 'vacant');
+  assert.equal(sources.washingtonUse('93').category, 'other', 'water stays unclassified');
+  assert.equal(sources.washingtonUse('77').label, 'WA DOR code 77');
+  assert.equal(sources.wisconsinUse('1').category, 'residential');
+  assert.equal(sources.wisconsinUse('1,4').category, 'residential', 'a farm with a home takes the more built-up class');
+  assert.equal(sources.wisconsinUse('X3').category, 'public');
+  assert.equal(sources.wisconsinUse('5').category, 'vacant');
+  assert.equal(sources.wisconsinUse('5M,6').category, 'agricultural');
+  assert.equal(sources.wisconsinUse('Q').category, 'other');
+  assert.deepEqual({ ...sources.northCarolinaUse('RHS', 'R', 'SINGLFAM') }, { label: 'Residential home site (SINGLFAM)', category: 'residential' });
+  assert.equal(sources.northCarolinaUse('XMT', 'E', '').category, 'public');
+  assert.equal(sources.northCarolinaUse('HOA', 'I', '').category, 'other');
+  const nc = { '1.01-SFD Dwelling': 'residential', 'SFR BEACH': 'residential', 'MANU/HOME/DW': 'residential', 'COMM': 'commercial', 'GOV OWNED': 'public', 'C100-COMMERC': 'commercial',
+    'VACANT RURAL': 'vacant', 'FARM DEFERRED': 'agricultural', 'OFFICE CONDOMINIUM': 'commercial', 'WAREHOUSE CONDOMINIUM': 'industrial', 'CONDOMINIUM': 'residential', 'INDUSTRIAL WAREHOUSE': 'industrial', 'Improved': 'other' };
+  for (const [desc, expected] of Object.entries(nc)) assert.equal(sources.northCarolinaUse('', desc, '').category, expected, desc);
+  assert.equal(sources.northCarolinaUse('', 'Improved', '13-353-Retail Store').category, 'commercial', 'second use field when the first says nothing');
+  assert.equal(sources.floridaCategory('071'), 'public');
+  assert.equal(sources.floridaCategory('091'), 'industrial');
+  assert.equal(sources.floridaCategory('099'), 'vacant');
+  assert.equal(sources.floridaCategory('001'), null);
+  assert.equal(sources.parcelCategory('Multi-Fam 4-8', ''), 'residential');
+  assert.equal(sources.parcelCategory('Multi 9 - Up', ''), 'residential');
+  assert.equal(sources.parcelCategory('Institutional (DOR 071)', ''), 'public');
+});
+
+test('statewide records carry the decoded use; Utah stays grey for the building-use step', () => {
+  const wa = sources.normalizeParcel(sources.PARCEL_SOURCES.find((s) => s.id === 'wa'), { PARCEL_ID_NR: '1', COUNTY_NM: 'King', LANDUSE_CD: '58' });
+  assert.equal(wa.landUse, 'Eating and drinking (WA DOR 58)');
+  assert.equal(wa.category, 'commercial');
+  const wi = sources.normalizeParcel(sources.PARCEL_SOURCES.find((s) => s.id === 'wi'), { PARCELID: '1', CONAME: 'DANE', PROPCLASS: '2' });
+  assert.equal(wi.category, 'commercial');
+  const nc = sources.normalizeParcel(sources.PARCEL_SOURCES.find((s) => s.id === 'nc'), { parno: '1', cntyname: 'Wake', parusecode: 'IND', parusedesc: 'D', parusedsc2: 'WAREHSE' });
+  assert.equal(nc.category, 'industrial');
+  assert.match(sources.PARCEL_SOURCES.find((s) => s.id === 'nc').fields, /parusecode,parusedesc,parusedsc2/);
+  const ut = sources.normalizeParcel(sources.PARCEL_SOURCES.find((s) => s.id === 'ut'), { PARCEL_ID: '1', County: 'Utah', OWN_TYPE: 'Private' });
+  assert.equal(ut.category, 'other');
+  assert.equal(ut.categorySource, undefined);
+});
+
+test('Utah parcels take the county property class from UGRC LIR parcels; only PARCEL_ID and PROP_CLASS are read', async () => {
+  const calls = [];
+  const fetcher = async (url, init) => {
+    calls.push({ url, body: String(init.body) });
+    return { ok: true, json: async () => ({ features: [
+      { attributes: { PARCEL_ID: '15012510030000', PROP_CLASS: 'Commercial - Office Space' } },
+      { attributes: { PARCEL_ID: '15012510040000', PROP_CLASS: 'Commercial - Apartment & Condo' } },
+      { attributes: { PARCEL_ID: '15012520070000', PROP_CLASS: 'Tax Exempt - Government' } },
+      { attributes: { PARCEL_ID: '15012540020000', PROP_CLASS: 'Unknown' } },
+    ] }) };
+  };
+  const p = (id, extra = {}) => ({ properties: { state: 'Utah', county: 'SaltLake', id, landUse: '', category: 'other', ...extra } });
+  const features = [p('15012510030000'), p('15012510040000'), p('15012520070000'), p('15012540020000'), p('15012540030000', { category: 'public' }), p('1', { county: 'Nowhere' })];
+  await classify.fillParcelCategories(features, fetcher);
+  assert.equal(calls.length, 1, 'one batched query for the county; unknown counties and classified parcels are skipped');
+  assert.match(calls[0].url, /Parcels_SaltLake_LIR\/FeatureServer\/0\/query$/);
+  assert.equal(new URLSearchParams(calls[0].body).get('outFields'), 'PARCEL_ID,PROP_CLASS');
+  assert.deepEqual(features.map((f) => f.properties.category), ['commercial', 'residential', 'public', 'other', 'public', 'other']);
+  assert.match(features[0].properties.categorySource, /UGRC LIR/);
+  assert.equal(features[0].properties.landUse, 'Commercial - Office Space');
+  assert.equal(features[3].properties.categorySource, undefined, '"Unknown" leaves the parcel for the building-use step');
+});

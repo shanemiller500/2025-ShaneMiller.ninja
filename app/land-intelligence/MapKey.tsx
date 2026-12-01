@@ -9,9 +9,10 @@ import { PRICE_CLASSES, RECENT_MONTHS, type RecentMonths } from "./recent-sales"
 import { UNDERGROUND_KEY } from "./underground";
 import { PERMIT_KINDS } from "./permits";
 import { DISTRESS_COLORS, DISTRESS_KINDS, DISTRESS_SYMBOLS } from "./distress";
+import { PARCEL_KEY_OUTSIDE, parcelKeyFor } from "./parcel-key";
 
 // Legend and map filters share the same scrollable layers panel.
-export function MapKey({ soils, parcels, crashes, facilities, soilStatus, parcelStatus, crashStatus, facilityStatus, market = null, marketStatus = "", parcelValue = null, comps = false, wells = false, wildfire = false, recentSales = null, underground = null, permits = null, vacant = false, landStatus = false, distress = false }: { distress?: boolean; permits?: string | null; vacant?: boolean; landStatus?: boolean; soils: boolean; parcels: boolean; crashes: boolean; facilities: boolean; soilStatus: string; parcelStatus: string; crashStatus: string; facilityStatus: string; market?: MarketLayerDef | null; marketStatus?: string; parcelValue?: MarketLayerDef | null; comps?: boolean; wells?: boolean; wildfire?: boolean; recentSales?: { months: RecentMonths; onMonths: (months: RecentMonths) => void; status: string } | null; underground?: string | null }) {
+export function MapKey({ soils, parcels, crashes, facilities, soilStatus, parcelStatus, crashStatus, facilityStatus, market = null, marketStatus = "", parcelValue = null, comps = false, wells = false, wildfire = false, recentSales = null, underground = null, permits = null, vacant = false, landStatus = false, distress = false, viewState = null }: { viewState?: string | null; distress?: boolean; permits?: string | null; vacant?: boolean; landStatus?: boolean; soils: boolean; parcels: boolean; crashes: boolean; facilities: boolean; soilStatus: string; parcelStatus: string; crashStatus: string; facilityStatus: string; market?: MarketLayerDef | null; marketStatus?: string; parcelValue?: MarketLayerDef | null; comps?: boolean; wells?: boolean; wildfire?: boolean; recentSales?: { months: RecentMonths; onMonths: (months: RecentMonths) => void; status: string } | null; underground?: string | null }) {
   const [tab, setTab] = useState<"parcels" | "soils">("parcels");
   if (!soils && !parcels && !crashes && !facilities && !market && !parcelValue && !comps && !wells && !wildfire && !recentSales && !underground && permits == null && !vacant && !landStatus && !distress) return null;
   const hasLegend = soils || parcels;
@@ -19,10 +20,12 @@ export function MapKey({ soils, parcels, crashes, facilities, soilStatus, parcel
   const categories = active === "parcels" ? PARCEL_CATEGORIES : SOIL_CATEGORIES;
   return <div className="mt-3 border-t border-white/10 pt-3 text-[10px]">
     {distress && <div className="mb-2 border-b border-white/10 pb-2"><p className="font-semibold text-slate-100">Distressed property publications</p><ul className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1" aria-label="Distress record types">{Object.entries(DISTRESS_KINDS).map(([kind, label]) => <li key={kind} className="flex items-center gap-1.5 text-slate-200"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: DISTRESS_COLORS[kind as keyof typeof DISTRESS_COLORS] }} />{DISTRESS_SYMBOLS[kind as keyof typeof DISTRESS_SYMBOLS]} / {label}</li>)}</ul><p className="mt-1 leading-relaxed text-slate-400">Clusters count parcels. A numbered parcel marker can contain multiple records; gray indicates mixed categories. Boundaries appear at zoom 13+; dashed outlines flag a weaker notice association. Only records with reviewed locations can appear here. Points are approximate; verify the parcel in the inspector. A blank map does not establish absence of proceedings.</p></div>}
-    {hasLegend && <><div className="flex gap-1 border-b border-white/10 pb-2">{parcels && <button type="button" aria-pressed={active === "parcels"} onClick={() => setTab("parcels")} className={`rounded-lg px-2 py-1 font-semibold ${active === "parcels" ? "bg-cyan-400/20 text-cyan-100" : "text-slate-300 hover:bg-white/10"}`}>Parcels</button>}{soils && <button type="button" aria-pressed={active === "soils"} onClick={() => setTab("soils")} className={`rounded-lg px-2 py-1 font-semibold ${active === "soils" ? "bg-cyan-400/20 text-cyan-100" : "text-slate-300 hover:bg-white/10"}`}>Soils</button>}</div>
+    {hasLegend && <><div className="flex gap-1 border-b border-white/10 pb-2">{parcels && <button type="button" aria-pressed={active === "parcels"} onClick={() => setTab("parcels")} className={`rounded-lg px-2 py-1 font-semibold ${active === "parcels" ? "bg-cyan-400/20 text-cyan-100" : "text-slate-300 hover:bg-white/10"}`}>Parcels{parcelKeyFor(viewState) ? ` · ${parcelKeyFor(viewState)!.name}` : ""}</button>}{soils && <button type="button" aria-pressed={active === "soils"} onClick={() => setTab("soils")} className={`rounded-lg px-2 py-1 font-semibold ${active === "soils" ? "bg-cyan-400/20 text-cyan-100" : "text-slate-300 hover:bg-white/10"}`}>Soils</button>}</div>
     <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1">{categories.map((category) => <div key={category.id} className="flex items-center gap-1.5 text-slate-200"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: category.color }} />{category.label}</div>)}</div>
-    <p className="mt-2 leading-relaxed text-slate-400">{active === "parcels" ? parcelStatus : soilStatus}</p>
-    <p className="mt-1 leading-relaxed text-slate-500">{active === "parcels" ? "Colors group the assessor's reported land use (Boulder County: its account type). In Louisiana, where a parish publishes none, colors come from the Planning Commission's land use (East Baton Rouge), the main mapped building's use (FEMA/ORNL USA Structures) or zoning; open a parcel to see which. Gray means no usable class. Parcel GIS is not a legal boundary survey." : "Soil colors are inferred from map-unit names; component ratings are in the detail card."}</p></>}
+    {active === "parcels" ? <ParcelKeyDetail state={viewState} status={parcelStatus} /> : <>
+      <p className="mt-2 leading-relaxed text-slate-400">{soilStatus}</p>
+      <p className="mt-1 leading-relaxed text-slate-500">Soil colors are inferred from map-unit names; component ratings are in the detail card.</p>
+    </>}</>}
     {facilities && <div className={hasLegend ? "mt-2 border-t border-white/10 pt-2" : ""}>
       <p className="font-semibold text-slate-100">EPA regulated facilities · current compliance</p>
       <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1">{FACILITY_STATUSES.map((status) => <div key={status.id} className="flex items-center gap-1.5 text-slate-200"><span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white" style={{ background: status.color }} />{status.label}</div>)}</div>
@@ -110,5 +113,24 @@ function ClassLegend({ def, status }: { def: MarketLayerDef; status: string }) {
     <ul className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1" aria-label={`${def.title} classes`}>{def.classes.map((item) => <li key={item.label} className="flex items-center gap-1.5 text-slate-200"><span aria-hidden="true" className="h-2.5 w-4 shrink-0 rounded-sm" style={{ background: item.color }} />{item.label}</li>)}</ul>
     <p className="mt-1.5 leading-relaxed text-slate-400">{status}</p>
     <p className="mt-1 leading-relaxed text-slate-500">{def.note} Unshaded areas have no published value.</p>
+  </div>;
+}
+
+/** The parcel key's state-specific part: the live status, then where this state's parcels and colours come from. */
+function ParcelKeyDetail({ state, status }: { state: string | null; status: string }) {
+  const key = parcelKeyFor(state);
+  const loading = status.startsWith("Loading public parcel boundaries");
+  // The loading popup carries the slow-server note; the key keeps one short line.
+  const [main, ...more] = (loading ? "Loading parcels…" : status).split("\n");
+  return <div className="mt-2 space-y-2">
+    <p className="flex items-start gap-1.5 leading-relaxed text-slate-300"><span aria-hidden="true" className={`mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full ${loading ? "animate-pulse bg-cyan-300" : /did not respond|unavailable|failed/i.test(main) ? "bg-amber-400" : "bg-emerald-400"}`} />{main}</p>
+    {more.length > 0 && <p className="pl-3 leading-relaxed text-slate-400">{more.join(" ")}</p>}
+    {key ? <details className="group rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-slate-100 [&::-webkit-details-marker]:hidden">Where colors come from in {key.name}<span aria-hidden="true" className="text-cyan-300 transition-transform group-open:rotate-180">⌄</span></summary>
+      <ol className="mt-1 list-decimal space-y-0.5 pl-4 leading-relaxed text-slate-300">{key.colours.map((line) => <li key={line}>{line}</li>)}</ol>
+      <p className="mt-1.5 leading-relaxed text-slate-400">Parcels: {key.source}.</p>
+      {key.note && <p className="mt-1 leading-relaxed text-slate-400">{key.note}</p>}
+    </details> : !main.startsWith("No parcel source") && <p className="leading-relaxed text-slate-400">{PARCEL_KEY_OUTSIDE}</p>}
+    <p className="leading-relaxed text-slate-500">Gray means no usable class. Open a parcel to see which source set its color. Parcel maps are not a legal boundary survey.</p>
   </div>;
 }

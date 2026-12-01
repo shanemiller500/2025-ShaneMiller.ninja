@@ -8,7 +8,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, ty
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import maplibregl, { type Map as MlMap } from "maplibre-gl";
-import { Activity, ArrowLeft, ArrowRight, Building2, CarFront, Check, ChevronDown, CircleHelp, Crosshair, Database, Download, Droplets, Eraser, Factory, Layers3, Leaf, MapPin, MapPinned, Minus, Moon, Mountain, Pencil, Plus, RotateCcw, Route, Search, Satellite, Sprout, Sun, Undo2, Users, Waves, X } from "lucide-react";
+import { Activity, ArrowLeft, Loader2, ArrowRight, Building2, CarFront, Check, ChevronDown, CircleHelp, Crosshair, Database, Download, Droplets, Eraser, Factory, Layers3, Leaf, MapPin, MapPinned, Minus, Moon, Mountain, Pencil, Plus, RotateCcw, Route, Search, Satellite, Sprout, Sun, Undo2, Users, Waves, X } from "lucide-react";
 import { AtlasMap } from "@/components/atlas/AtlasMap";
 import { useAtlasTheme } from "@/components/atlas/Hud";
 import type { AtlasLayer, Basemap } from "@/components/atlas/types";
@@ -34,6 +34,7 @@ import { useDistress } from "./use-distress";
 import { distressBoundaries, distressGeoJSON, filterDistress, type DistressFilters, type DistressRecord } from "./distress";
 import { PARCEL_INSPECTION_GROUPS, SITE_DEFAULT_RADIUS, circlePolygon, pointInParcel, pointToParcelMeters, type ParcelFinding, type ParcelGeometry, type ParcelInspectionReport } from "./parcel-inspection";
 import { MapKey } from "./MapKey";
+import { appliesToState, roughState, stateAt, type ViewState } from "./view-state";
 import { focusGeoJSON, type FocusScope } from "./report-focus";
 import { PARCEL_SOURCES, registeredParcelSource, type ParcelRecord } from "./parcel-sources";
 import { LA_LIVE_PARISHES, LA_PARISHES, laStatusNote } from "./louisiana-parishes";
@@ -59,6 +60,32 @@ const FILTER_SECTIONS = [
   { id: "land", title: "Land & terrain", description: "Soils, contours, ownership and underground", layers: ["soils", "contours", "land-status", "underground"] },
   { id: "infrastructure", title: "Roads & infrastructure", description: "Highways, crash records and oil or gas wells", layers: ["roads", "crashes", "oil-gas-wells"] },
 ] as const satisfies readonly { id: string; title: string; description: string; layers: readonly (typeof LAND_OVERLAYS[number]["id"])[] }[];
+/** Small floating notice while parcel boundaries load: spinner, elapsed seconds, and the slow-state note when there is one. */
+function ParcelLoadingPopup({ status }: { status: string }) {
+  const [seconds, setSeconds] = useState(0);
+  // Quick loads finish before the notice would appear, so it never flashes.
+  const [shown, setShown] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setShown(true), 500); return () => clearTimeout(id); }, []);
+  // Phones: the controls fill the top of the screen, so the notice sits just below them instead of over the search box.
+  const [below, setBelow] = useState<number | null>(null);
+  useEffect(() => {
+    const place = () => { const panel = document.getElementById("li-map-controls")?.getBoundingClientRect(); setBelow(window.innerWidth < 768 && panel ? Math.round(panel.bottom + 10) : null); };
+    const started = Date.now(); place();
+    const id = setInterval(() => { setSeconds(Math.floor((Date.now() - started) / 1000)); place(); }, 1000);
+    return () => clearInterval(id);
+  }, []);
+  const note = status.replace(/^Loading public parcel boundaries…s*/, "");
+  if (!shown) return null;
+  return <div role="status" aria-live="polite" style={below != null ? { top: below } : undefined} className="li-parcel-loading pointer-events-none absolute left-1/2 top-4 z-30 w-max max-w-[min(340px,calc(100vw-32px))] -translate-x-1/2 rounded-2xl border border-cyan-300/30 li-panel bg-slate-950/90 px-3.5 py-2 text-white shadow-2xl backdrop-blur-xl">
+    <div className="flex items-center gap-2.5">
+      <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin text-cyan-300 motion-reduce:animate-none" />
+      <span className="text-xs font-semibold">Loading parcels…</span>
+      {seconds >= 3 && <span className="font-mono text-[10px] tabular-nums text-slate-400">{seconds}s</span>}
+    </div>
+    {note && <p className="mt-1 pl-[26px] text-[10px] leading-snug text-slate-300">{note}</p>}
+  </div>;
+}
+
 const EMPTY_COLLECTION: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 type Mode = "browse" | "road" | "site" | ShapeKind;
@@ -181,6 +208,10 @@ export default function LandApp() {
   const [soilStatus, setSoilStatus] = useState("Zoom in to level 12 to see colored soil map units.");
   const [parcelData, setParcelData] = useState<GeoJSON.FeatureCollection>({ type: "FeatureCollection", features: [] });
   const parcelCache = useRef(new Map<string, GeoJSON.Feature>());
+  // Areas whose parcels are already complete on the map, with the status shown for them: zooming or panning inside one
+  // never fetches again (no spinner). Survives layer toggles; cleared whenever cached parcels are dropped.
+  const parcelDense = useRef(false);
+  const parcelCoverage = useRef<{ box: [number, number, number, number]; status: string; at: number; viewArea: number; limited: boolean; ttl?: number }[]>([]);
   const [selectedParcel, setSelectedParcel] = useState<GeoJSON.Feature | null>(null);
   const [parcelInspection, setParcelInspection] = useState<ParcelInspectionReport | null>(null);
   const [parcelInspectionLoading, setParcelInspectionLoading] = useState(false);
@@ -240,6 +271,39 @@ export default function LandApp() {
     const update = () => { const b = map.getBounds(); setDistressFilters((f) => ({ ...f, bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] })); };
     map.on("moveend", update); update(); return () => { map.off("moveend", update); };
   }, [map, distressFilters.inView]);
+
+  // The state at the map centre: federal layers show everywhere, state-specific layers and sections only for that state.
+  const [viewState, setViewState] = useState<ViewState>(null);
+  useEffect(() => {
+    if (!map) return;
+    let controller: AbortController | null = null, timer: ReturnType<typeof setTimeout> | undefined;
+    const update = () => {
+      const centre = map.getCenter(), at: [number, number] = [centre.lng, centre.lat];
+      // Zoomed out past a state's scale, no single state is "in view".
+      if (map.getZoom() < 5) { setViewState(null); return; }
+      setViewState((current) => current ?? roughState(at));
+      clearTimeout(timer); controller?.abort();
+      timer = setTimeout(() => { controller = new AbortController(); stateAt(at, controller.signal).then(setViewState).catch(() => { if (!controller?.signal.aborted) setViewState(roughState(at)); }); }, 350);
+    };
+    map.on("moveend", update); update();
+    return () => { map.off("moveend", update); clearTimeout(timer); controller?.abort(); };
+  }, [map]);
+  // Leaving a state switches its state-only layers off, so nothing from the previous state stays drawn or listed.
+  // Only a move from one known state into a different known state counts: an unknown state (page load, lookup pending,
+  // zoomed out, outside the U.S.) never switches anything off, and layers that also cover the new state stay on.
+  const lastState = useRef<ViewState>(null);
+  useEffect(() => {
+    const previous = lastState.current;
+    if (!viewState) return;
+    lastState.current = viewState;
+    if (!previous || previous === viewState) return;
+    setVisibleLayers((current) => {
+      const off = LAND_OVERLAYS.filter((layer) => current[`land-${layer.id}`] && appliesToState(layer, previous) && !appliesToState(layer, viewState)).map((layer) => `land-${layer.id}`);
+      if (previous === "WA" && current["safety-crime"]) off.push("safety-crime");
+      return off.length ? { ...current, ...Object.fromEntries(off.map((id) => [id, false])) } : current;
+    });
+    if (previous === "LA") setLaDistressVisible((current) => Object.values(current).some(Boolean) ? {} : current);
+  }, [viewState]);
 
   const focusData = useMemo(() => shape && complete && reportFocus ? focusGeoJSON(shape, selectedParcel, focusScope) : { type: "FeatureCollection", features: [] } as GeoJSON.FeatureCollection, [shape, complete, reportFocus, selectedParcel, focusScope]);
   const studySafety=useSafetySnapshot(shape&&complete?shapeCenter(shape.points):null,null,"",shape?.kind==="pin"?"point":"study-area");
@@ -486,6 +550,7 @@ export default function LandApp() {
       controller?.abort();
       if (!(visibleLayers["land-parcels"] || visibleLayers["land-parcel-value"] || visibleLayers["land-parcel-vacant"])) {
         parcelCache.current.clear();
+        parcelCoverage.current = [];
         setParcelData({ type: "FeatureCollection", features: [] });
         setParcelStatus("Parcel layer is off.");
         return;
@@ -495,10 +560,26 @@ export default function LandApp() {
       const bounds = map.getBounds();
       const coords = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
       if (coords[2] - coords[0] > 0.2 || coords[3] - coords[1] > 0.2) { setParcelStatus("Zoom in further to load individual parcels."); return; }
+      // Already loaded here (a zoom in, or a pan within the margin loaded last time): nothing to fetch.
+      // A view capped at the parcel limit still counts for pans and small zooms; zooming well in (to about a third of its
+      // area) fetches once, so the closer view can be complete.
+      const viewArea = (coords[2] - coords[0]) * (coords[3] - coords[1]);
+      const covered = [...parcelCoverage.current].reverse().find((entry) => Date.now() - entry.at < (entry.ttl ?? 30 * 60_000) && coords[0] >= entry.box[0] && coords[1] >= entry.box[1] && coords[2] <= entry.box[2] && coords[3] <= entry.box[3] && (!entry.limited || viewArea >= entry.viewArea * 0.35));
+      if (covered && !retry) { setParcelStatus(covered.status); return; }
+      // Load a margin around the view (within the 0.2° request limit) so small pans and zooms out stay covered.
+      const width = coords[2] - coords[0], height = coords[3] - coords[1];
+      // A margin keeps small pans covered, except where the last answer was capped (dense city): there it would only slow
+      // the load and still not be complete.
+      const margin = parcelDense.current ? 0 : 0.3;
+      const padX = Math.max(0, Math.min(width * margin, (0.19 - width) / 2)), padY = Math.max(0, Math.min(height * margin, (0.19 - height) / 2));
+      const request: [number, number, number, number] = [coords[0] - padX, coords[1] - padY, coords[2] + padX, coords[3] + padY];
       const current = new AbortController();
       controller = current;
-      setParcelStatus("Loading public parcel boundaries…");
-      fetch(`/api/land-intelligence/parcel-map?bbox=${coords.map((value) => value.toFixed(6)).join(",")}`, { signal: AbortSignal.any([current.signal, AbortSignal.timeout(20000)]) })
+      // Florida's and Wisconsin's official statewide services are slow at times (no faster official copy exists).
+      const slowState = roughState([(coords[0] + coords[2]) / 2, (coords[1] + coords[3]) / 2]);
+      const slowNote = slowState === "FL" ? " Florida's state parcel server is slow at times; this can take up to 40 seconds." : slowState === "WI" ? " Wisconsin's state parcel server is slow at times; this can take up to 40 seconds." : "";
+      setParcelStatus(`Loading public parcel boundaries…${slowNote}`);
+      fetch(`/api/land-intelligence/parcel-map?bbox=${request.map((value) => value.toFixed(5)).join(",")}`, { signal: AbortSignal.any([current.signal, AbortSignal.timeout(45000)]) })
         .then(async (response) => { const json = await response.json(); if (!response.ok) throw Object.assign(new Error(json.error ?? "Parcel data unavailable."), { retryable: response.status >= 500 }); if (json.coverage === "unavailable") throw Object.assign(new Error("The public parcel source did not respond."), { retryable: json.retryable === true }); return json; })
         .then((json) => {
           if (current.signal.aborted) return;
@@ -509,17 +590,28 @@ export default function LandApp() {
             if (source && feature.properties && !feature.properties.source) Object.assign(feature.properties, { source: source.source, sourceUrl: source.url });
             cache.delete(key); cache.set(key, feature);
           }
-          for (const key of Array.from(cache.keys())) { if (cache.size <= PARCEL_CACHE_LIMIT) break; cache.delete(key); }
+          let evicted = false;
+          for (const key of Array.from(cache.keys())) { if (cache.size <= PARCEL_CACHE_LIMIT) break; cache.delete(key); evicted = true; }
+          if (evicted) parcelCoverage.current = [];
           setParcelData({ type: "FeatureCollection", features: Array.from(cache.values()) });
           const parishes = laStatusNote(json.parishes);
           if (json.coverage === "outside" && parishes) { setParcelStatus(parishes); return; }
-          setParcelStatus((parishes ? `${parishes} ` : "") + (json.coverage === "outside" ? "No parcel source connected here yet. CO, UT, WA, FL, NC and WI are connected." : json.coverage === "unavailable" ? "The public parcel source did not respond." : json.limited ? `${json.features.length} parcels shown · zoom in for a complete view.` : json.features.length === 0 ? `No polygon returned by ${json.sources.map((source: { state: string }) => source.state).join(", ")}; county coverage may have gaps.` : `${json.features.length} parcels from ${json.sources.map((source: { state: string }) => source.state).join(", ")} · click a boundary for details.${json.unavailable.length ? " Some sources did not respond." : ""}`));
+          const status = (json.coverage === "outside" ? `No parcel source connected here yet. CO, UT, WA, FL, NC, WI and ${LA_LIVE_PARISHES.length} Louisiana parishes are connected.` : json.coverage === "unavailable" ? "The public parcel source did not respond." : json.limited ? `${json.features.length} parcels shown · zoom in for a complete view.` : json.features.length === 0 ? `No polygon returned by ${json.sources.map((source: { state: string }) => source.state).join(", ")}; county coverage may have gaps.` : `${json.features.length.toLocaleString()} parcels from ${json.sources.map((source: { state: string }) => source.state).join(", ")} · click a boundary for details.${json.unavailable.length ? " Some sources did not respond." : ""}`) + (parishes ? `\n${parishes}` : "");
+          setParcelStatus(status);
+          // A source that did not respond is fetched again next time; a capped view is remembered with its zoom.
+          if (json.coverage !== "unavailable" && !json.unavailable?.length) {
+            parcelCoverage.current = [...parcelCoverage.current.slice(-39), { box: request, status, at: Date.now(), viewArea, limited: !!json.limited }];
+            parcelDense.current = !!json.limited;
+          }
         })
         .catch((error) => {
           if (current.signal.aborted) return;
           const recover = !retry && (error.retryable === true || error instanceof TypeError);
-          setParcelStatus(`${error.message} Parcels already loaded stay on the map.${recover ? " Retrying once…" : ""}`);
+          const message = `${error.message}${slowNote} Parcels already loaded stay on the map.`;
+          setParcelStatus(`${message}${recover ? " Retrying once…" : ""}`);
           if (recover) timer = setTimeout(() => loadParcels(true), 2000);
+          // After the retry also fails, moving around the same area does not ask the source again for a minute.
+          else parcelCoverage.current = [...parcelCoverage.current.slice(-39), { box: request, status: `${message} Trying again after a minute.`, at: Date.now(), viewArea, limited: false, ttl: 60_000 }];
         });
     };
     const schedule = () => { if (timer) clearTimeout(timer); timer = setTimeout(loadParcels, 220); };
@@ -1085,7 +1177,7 @@ export default function LandApp() {
     ? `${formatArea(areaSquareMeters(shape.points))} · ${formatLength(lengthMeters(shape.points, true))} perimeter` : shape?.kind === "pin"
       ? `${shape.points[0][1].toFixed(5)}, ${shape.points[0][0].toFixed(5)}` : null;
 
-  const mapKey = <MapKey distress={!!visibleLayers["land-distress"]} underground={undergroundVisible ? undergroundStatus || "Loading underground features…" : null} recentSales={recentVisible ? { months: recentMonths, onMonths: setRecentMonths, status: recentStatus } : null} wells={!!visibleLayers["land-oil-gas-wells"]} wildfire={!!visibleLayers["land-wildfire-wui"]} soils={!!visibleLayers["land-soils"]} parcels={!!visibleLayers["land-parcels"]} crashes={!!visibleLayers["land-crashes"]} facilities={!!visibleLayers["land-facilities"]} soilStatus={soilStatus} parcelStatus={parcelStatus} crashStatus={crashStatus} facilityStatus={facilityStatus} market={activeMarket ? MARKET_LAYERS[activeMarket] : null} marketStatus={marketStatus} parcelValue={visibleLayers["land-parcel-value"] ? PARCEL_VALUE_LAYER : null} comps={!!visibleLayers["land-comps"] && compsData.features.length > 0} permits={permitsVisible ? permitsStatus || "Loading building permits…" : null} vacant={!!visibleLayers["land-parcel-vacant"]} landStatus={!!visibleLayers["land-land-status"]} />;
+  const mapKey = <MapKey viewState={viewState} distress={!!visibleLayers["land-distress"]} underground={undergroundVisible ? undergroundStatus || "Loading underground features…" : null} recentSales={recentVisible ? { months: recentMonths, onMonths: setRecentMonths, status: recentStatus } : null} wells={!!visibleLayers["land-oil-gas-wells"]} wildfire={!!visibleLayers["land-wildfire-wui"]} soils={!!visibleLayers["land-soils"]} parcels={!!visibleLayers["land-parcels"]} crashes={!!visibleLayers["land-crashes"]} facilities={!!visibleLayers["land-facilities"]} soilStatus={soilStatus} parcelStatus={parcelStatus} crashStatus={crashStatus} facilityStatus={facilityStatus} market={activeMarket ? MARKET_LAYERS[activeMarket] : null} marketStatus={marketStatus} parcelValue={visibleLayers["land-parcel-value"] ? PARCEL_VALUE_LAYER : null} comps={!!visibleLayers["land-comps"] && compsData.features.length > 0} permits={permitsVisible ? permitsStatus || "Loading building permits…" : null} vacant={!!visibleLayers["land-parcel-vacant"]} landStatus={!!visibleLayers["land-land-status"]} />;
   return <div className={`li-app ${parcelFocused ? "li-parcel-focused" : ""} fixed inset-0 overflow-hidden ${visibleLayers["land-distress"] && !distressToolsOpen ? "li-distress-map-mode" : ""} ${dark ? "dark bg-slate-950 text-white" : "bg-slate-50 text-slate-900"}`}>
     <AtlasMap layers={[...LAND_LAYERS, SITE_STUDY_LAYER, ...COMMUNITY_SAFETY_LAYERS, ...INSPECTION_LAYERS, INSPECTION_SELECTED_LAYER, DRAW_LAYER, FOCUS_LAYER, LA_DISTRESS_LAYER]} visible={{ ...Object.fromEntries(PARCEL_INSPECTION_GROUPS.map((group) => [`parcel-inspection-${group.id}`, findingShown(visibleLayers, group.id)])), "parcel-inspection-selected": true, "site-study": true, "la-distress": !!laDistressKey, ...visibleLayers }} data={data} basemap={basemap} terrain="flat" dark={dark} initialView={{ center: [-105.5, 39.1], zoom: 6.5 }} atmosphere onMapReady={onMapReady} flyTo={flyTo} emptyCursor={mode === "browse" ? "grab" : "crosshair"} controls={false} className="absolute inset-0 h-full w-full" />
     <div className="li-map-wash pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/45 via-transparent to-slate-950/30" />
@@ -1121,7 +1213,7 @@ export default function LandApp() {
       <div className="border-t border-white/10 pt-2">
       <div className="grid grid-cols-2 gap-1.5">
         <button type="button" onClick={() => setMode("browse")} title="Click mapped features to inspect them" aria-pressed={mode === "browse"} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${mode === "browse" ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><CircleHelp className="h-4 w-4" />Inspect</button>
-        <button type="button" onClick={() => { setVisibleLayers((current) => ({ ...current, "land-roads": true })); setMode("road"); setShowReport(false); }} title="Tap a Colorado highway segment for crashes, incidents, and conditions" aria-pressed={mode === "road"} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${mode === "road" ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><Route className="h-4 w-4" />Roads</button>
+        {viewState === "CO" && <button type="button" onClick={() => { setVisibleLayers((current) => ({ ...current, "land-roads": true })); setMode("road"); setShowReport(false); }} title="Tap a Colorado highway segment for crashes, incidents, and conditions" aria-pressed={mode === "road"} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${mode === "road" ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><Route className="h-4 w-4" />Roads</button>}
         {TOOL.map(({ id, label, icon: Icon, hint }) => <button key={id} type="button" onClick={() => startTool(id)} title={hint} aria-pressed={mode === id} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${mode === id ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><Icon className="h-4 w-4" />{label}</button>)}
         <button type="button" onClick={() => { setMode((current) => current === "site" ? "browse" : "site"); setShowReport(false); }} title="Click any location for a site intelligence report (no parcel needed)" aria-pressed={mode === "site"} className={`col-span-2 flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${mode === "site" ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><MapPinned className="h-4 w-4" />Site report at a location</button>
       </div>
@@ -1138,14 +1230,15 @@ export default function LandApp() {
         </div>
       </div>
       </div>
-      <DistressedPropertiesControl visible={laDistressVisible} onToggle={(id) => setLaDistressVisible((current) => ({ ...current, [id]: !current[id] }))} onAll={(on) => setLaDistressVisible(on ? Object.fromEntries(LA_DISTRESS_CATEGORY_IDS.map((id) => [id, true])) : {})} open={laDistressOpen} onOpen={setLaDistressOpen} counts={laDistressCounts} sources={laDistressSources} status={laDistressStatus} />
+      {viewState === "LA" && <DistressedPropertiesControl visible={laDistressVisible} onToggle={(id) => setLaDistressVisible((current) => ({ ...current, [id]: !current[id] }))} onAll={(on) => setLaDistressVisible(on ? Object.fromEntries(LA_DISTRESS_CATEGORY_IDS.map((id) => [id, true])) : {})} open={laDistressOpen} onOpen={setLaDistressOpen} counts={laDistressCounts} sources={laDistressSources} status={laDistressStatus} />}
       {showLayers && <div className="border-t border-white/10 pt-2">
         <div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-semibold">Map filters &amp; key</h2><button type="button" aria-label="Close map filters and key" onClick={() => setShowLayers(false)} className="rounded-lg p-1 text-slate-300 hover:bg-white/10"><X className="h-4 w-4" /></button></div>
         <p className="mb-3 text-[11px] leading-relaxed text-slate-400">Choose a section to explore its map layers. Layers appear at their supported zoom level.</p>
         <div className="li-filter-sections">
-          <CommunitySafetyFilters municipal={{enabled:!!visibleLayers["safety-crime"],toggle:(value)=>setVisibleLayers(current=>({...current,"safety-crime":value})),category:crimeCategory,onCategory:setCrimeCategory,year:crimeYear,onYear:setCrimeYear,status:municipal.status}} map={map} parcelAvailable={inspection?.kind === "parcel"} visible={visibleLayers} toggle={(id, checked) => setVisibleLayers((current) => ({ ...current, [id]: checked }))} status={safety.status} retry={safety.retry} period={safetyPeriod} onPeriod={setSafetyPeriod} year={safetyYear} onYear={setSafetyYear} />
-          {FILTER_SECTIONS.map((section, index) => {
-            const layers = section.layers.flatMap((id) => LAND_OVERLAYS.filter((layer) => layer.id === id));
+          <CommunitySafetyFilters viewState={viewState} municipal={{enabled:!!visibleLayers["safety-crime"],toggle:(value)=>setVisibleLayers(current=>({...current,"safety-crime":value})),category:crimeCategory,onCategory:setCrimeCategory,year:crimeYear,onYear:setCrimeYear,status:municipal.status}} map={map} parcelAvailable={inspection?.kind === "parcel"} visible={visibleLayers} toggle={(id, checked) => setVisibleLayers((current) => ({ ...current, [id]: checked }))} status={safety.status} retry={safety.retry} period={safetyPeriod} onPeriod={setSafetyPeriod} year={safetyYear} onYear={setSafetyYear} />
+          {FILTER_SECTIONS.filter((section) => section.layers.some((id) => LAND_OVERLAYS.some((layer) => layer.id === id && appliesToState(layer, viewState)))).map((section, index) => {
+            const layers = section.layers.flatMap((id) => LAND_OVERLAYS.filter((layer) => layer.id === id && appliesToState(layer, viewState)));
+            if (!layers.length) return null;
             const active = layers.filter((layer) => visibleLayers[`land-${layer.id}`]).length;
             return <details key={section.id} className="li-filter-section">
               <summary>
@@ -1155,7 +1248,7 @@ export default function LandApp() {
                 <ChevronDown aria-hidden="true" className="li-filter-chevron" />
               </summary>
               <div className="li-filter-content">
-                {section.id === "property" && <button type="button" onClick={openDistress} className="li-distress-open li-filter-opportunities">Property list &amp; auction calendar<ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /></button>}
+                {section.id === "property" && viewState === "CO" && <button type="button" onClick={openDistress} className="li-distress-open li-filter-opportunities">Property list &amp; auction calendar<ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /></button>}
                 {layers.map((layer) => <label key={layer.id} className="li-filter-row"><input type="checkbox" checked={!!visibleLayers[`land-${layer.id}`]} onChange={(event) => { const checked = event.target.checked; if (layer.id === "distress") { if (checked) openDistress(); else closeDistress(); } setVisibleLayers((current) => ({ ...current, ...(checked && isMarketLayer(layer.id) ? Object.fromEntries(MARKET_LAYER_IDS.map((id) => [`land-${id}`, false])) : {}), [`land-${layer.id}`]: checked })); }} className="mt-0.5 h-4 w-4 shrink-0 accent-cyan-400" /><span className="min-w-0"><span className="block text-xs font-medium text-white">{layer.label}</span><span className="block text-[10px] text-slate-400">{layer.scope} · zoom {layer.minzoom}+</span><a href={layer.url} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="text-[10px] text-cyan-300 underline underline-offset-2">{layer.source}</a></span></label>)}
               </div>
             </details>;
@@ -1170,6 +1263,7 @@ export default function LandApp() {
       <button type="button" aria-expanded={showKey} onClick={() => setShowKey((value) => !value)} className="flex w-full items-center justify-between gap-2 text-left text-[11px] font-semibold"><span>Map key</span><ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 text-cyan-300 transition-transform ${showKey ? "rotate-180" : ""}`} /></button>
       {showKey && <div className="max-h-[40dvh] overflow-y-auto [&>div:first-child]:mt-1 [&>div:first-child]:border-t-0 [&>div:first-child]:pt-0">{mapKey}<SafetyMapLegend visible={visibleLayers} /></div>}
     </div>}
+    {parcelStatus.startsWith("Loading public parcel boundaries") && <ParcelLoadingPopup key={parcelStatus} status={parcelStatus} />}
     {mode === "road" && <div role="status" className="pointer-events-none absolute bottom-5 left-1/2 z-20 w-[min(360px,calc(100vw-24px))] -translate-x-1/2 rounded-xl border border-cyan-300/30 li-panel bg-slate-950/95 px-3 py-2 text-center text-[11px] font-medium text-cyan-200 shadow-xl">Tap a Colorado highway line to inspect that segment. Zoom in to level 9+ to see the road layer.</div>}
     {visibleLayers["land-distress"] && !showDistressPanel && !inspection && <button type="button" onClick={openDistress} className="li-distress-reopen li-panel">Property notices & calendar</button>}
     {visibleLayers["land-distress"] && showDistressPanel && <DistressPanel controller={distress} filteredRows={distressRows} selectedPropertyId={distressSelectedProperty} updating={distressFilters !== deferredDistressFilters} onFit={fitDistress} onClearSelection={() => setSelectedParcel(null)} filters={distressFilters} onFilters={setDistressFilters} onSelect={selectDistress} onClose={closeDistress} selectionError={distressError} selecting={distressSelecting} />}

@@ -23,9 +23,9 @@ test('parcel map never switches interfaces to evade access, authentication or ra
  const result=await route.GET(request('-105,39,-104.99,39.01'));assert.equal(result.body.coverage,'unavailable');assert.equal(result.body.retryable,false);assert.equal(calls,1);}
 });
 test('parcel recovery is bounded, preserves true empty results, and leaves other states alone',async()=>{
- let calls=0;const route=loader(async()=>{calls++;throw Error('test-only transport failure');})('app/api/land-intelligence/parcel-map/route.ts');
+ let calls=0,utahCalls=0;const route=loader(async(url)=>{calls++;if(/UtahStatewideParcels/.test(url))utahCalls++;throw Error('test-only transport failure');})('app/api/land-intelligence/parcel-map/route.ts');
  const failed=await route.GET(request('-105,39,-104.99,39.01'));assert.equal(failed.body.coverage,'unavailable');assert.equal(failed.headers['Cache-Control'],'no-store');assert.equal(failed.body.retryable,true);assert.equal(calls,2);
- calls=0;assert.equal((await route.GET(request('-111.9,40.7,-111.89,40.71'))).body.coverage,'unavailable');assert.equal(calls,1);
+ calls=0;assert.equal((await route.GET(request('-111.9,40.7,-111.89,40.71'))).body.coverage,'unavailable');assert.equal(utahCalls,1,'Utah parcels are never retried through another interface (building use is a separate lookup)');
  calls=0;assert.equal((await route.GET(request('-105,39,-104,40'))).status,422);assert.equal(calls,0);
  const empty=loader(async()=>{calls++;return{ok:true,text:async()=>JSON.stringify({type:'FeatureCollection',features:[]})};})('app/api/land-intelligence/parcel-map/route.ts');
  assert.equal((await empty.GET(request('-105,39,-104.99,39.01'))).body.features.length,0);assert.equal(calls,1);

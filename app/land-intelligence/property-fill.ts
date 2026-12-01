@@ -32,7 +32,7 @@ export type PropertyFill = { checkedAt: string; model: string; fields: Partial<R
 
 const KEYS = Object.keys(FILL_FIELDS) as FillKey[];
 // Statewide feeds sometimes give only a numeric use code ("DOR code 000"), which says nothing to a reader.
-export const isUseCode = (landUse: string) => /^((dor|county)\s+code\s*)?\d{1,4}$/i.test(landUse.trim());
+export const isUseCode = (landUse: string) => /^((wa\s+)?(dor|county)\s+code\s*)?\d{1,4}$/i.test(landUse.trim());
 
 /** Fields the public feed left empty (or only coded) for this parcel. */
 export function missingFields(detail: ParcelDetail): FillKey[] {

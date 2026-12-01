@@ -69,7 +69,7 @@ export function zoningText(text: string): ParcelCategory | null {
 // View enrichment (server)
 
 type Feature = { type: "Feature"; id?: string | number; geometry: GeoJSON.Geometry; properties: Record<string, unknown> & { category?: ParcelCategory; categorySource?: string; useLabel?: string } };
-type Point = { at: [number, number]; category: ParcelCategory; label: string; weight: number };
+type Point = { at: [number, number]; category: ParcelCategory; label: string; weight: number; shape?: ParcelGeometry; extent?: [number, number, number, number] };
 const USA_STRUCTURES = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0";
 const EBR_BOX: [number, number, number, number] = [-91.317, 30.312, -90.844, 30.72];
 const ORLEANS_BOX: [number, number, number, number] = [-90.141, 29.866, -89.625, 30.199];
@@ -85,19 +85,23 @@ async function getJson(url: string, signal: AbortSignal) {
 /** Mapped buildings in the view: centroid, occupancy and floor area (the largest building decides a parcel's colour). */
 async function buildings(box: number[], signal: AbortSignal): Promise<Point[]> {
   // The service returns at most 2,000 buildings per request: dense city views are read in up to three pages.
-  type Row = { attributes?: Record<string, unknown>; centroid?: { x: number; y: number } };
+  // Simplified footprints (about 1 m), so a townhome or condo unit parcel whose building centre lands on the
+  // neighbouring unit or common lot can still be matched by the footprint covering the parcel's own centre.
+  type Row = { properties?: Record<string, unknown>; geometry?: GeoJSON.Geometry | null };
   const rows: Row[] = [];
   for (let offset = 0; offset < 6000; offset += 2000) {
-    const params = new URLSearchParams({ where: "1=1", geometry: box.join(","), geometryType: "esriGeometryEnvelope", inSR: "4326", outSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: "OCC_CLS,PRIM_OCC,SQFEET", returnGeometry: "false", returnCentroid: "true", orderByFields: "OBJECTID", resultOffset: String(offset), resultRecordCount: "2000", f: "json" });
-    const json = await getJson(`${USA_STRUCTURES}/query?${params}`, signal) as { features?: Row[]; exceededTransferLimit?: boolean };
+    const params = new URLSearchParams({ where: "1=1", geometry: box.join(","), geometryType: "esriGeometryEnvelope", inSR: "4326", outSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: "OCC_CLS,PRIM_OCC,SQFEET", returnGeometry: "true", maxAllowableOffset: "0.00001", orderByFields: "OBJECTID", resultOffset: String(offset), resultRecordCount: "2000", f: "geojson" });
+    const json = await getJson(`${USA_STRUCTURES}/query?${params}`, signal) as { features?: Row[]; exceededTransferLimit?: boolean; properties?: { exceededTransferLimit?: boolean } };
     rows.push(...(json.features ?? []));
-    if (!json.exceededTransferLimit || (json.features ?? []).length < 2000) break;
+    if (!(json.exceededTransferLimit || json.properties?.exceededTransferLimit) || (json.features ?? []).length < 2000) break;
   }
   return rows.flatMap((f) => {
-    const occupancy = String(f.attributes?.OCC_CLS ?? ""), category = buildingUse(occupancy);
-    if (!category || !f.centroid) return [];
-    const detail = String(f.attributes?.PRIM_OCC ?? "").trim();
-    return [{ at: [f.centroid.x, f.centroid.y] as [number, number], category, label: detail && !/unclassified/i.test(detail) ? `${occupancy}: ${detail}` : occupancy, weight: Number(f.attributes?.SQFEET) || 1 }];
+    const occupancy = String(f.properties?.OCC_CLS ?? ""), category = buildingUse(occupancy), g = f.geometry;
+    if (!category || !g || (g.type !== "Polygon" && g.type !== "MultiPolygon")) return [];
+    const shape = g as ParcelGeometry, at = polygonLabelPoint(shape);
+    if (!at) return [];
+    const detail = String(f.properties?.PRIM_OCC ?? "").trim();
+    return [{ at, category, label: detail && !/unclassified/i.test(detail) ? `${occupancy}: ${detail}` : occupancy, weight: Number(f.properties?.SQFEET) || 1, shape, extent: boundsOf(shape) }];
   });
 }
 
@@ -131,30 +135,59 @@ const boundsOf = (geometry: ParcelGeometry): [number, number, number, number] =>
   return [w, s, e, n];
 };
 
+type ViewPoints = { building: Point[]; planning: Point[]; zones: Awaited<ReturnType<typeof orleansZoning>> };
+const inFlight = new Map<string, Promise<ViewPoints>>();
+/**
+ * Buildings, planning land use and zoning for a map view: cached 10 minutes, and shared while in flight so the parcel
+ * route can start the lookup at the same time as the parcel query (prefetchMapCategories) instead of after it.
+ * A failed or timed-out lookup is used once but never cached, so the next view retries it.
+ */
+function viewPoints(box: [number, number, number, number], timeoutMs: number): Promise<ViewPoints> {
+  const key = box.map((v) => v.toFixed(3)).join(",");
+  const found = cache.get(key);
+  if (found && found.expires >= Date.now()) return Promise.resolve(found.points);
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+  const run = (async () => {
+    const signal = AbortSignal.timeout(timeoutMs);
+    let failed = false;
+    const fail = <T,>(empty: T) => () => { failed = true; return empty; };
+    const [building, planning, zones] = await Promise.all([
+      buildings(box, signal).catch(fail([] as Point[])),
+      overlaps(box, EBR_BOX) ? ebrPlanning(box, signal).catch(fail([] as Point[])) : Promise.resolve([] as Point[]),
+      overlaps(box, ORLEANS_BOX) ? orleansZoning(box, signal).catch(fail([] as Awaited<ReturnType<typeof orleansZoning>>)) : Promise.resolve([]),
+    ]);
+    const points = { building, planning, zones };
+    if (!failed) {
+      if (cache.size >= 300) cache.delete(cache.keys().next().value!);
+      cache.set(key, { expires: Date.now() + 10 * 60_000, points });
+    }
+    return points;
+  })().finally(() => inFlight.delete(key));
+  inFlight.set(key, run);
+  return run;
+}
+
+/** Starts the view lookup early (never throws); fillLouisianaCategories then reuses it. */
+export function prefetchMapCategories(box: [number, number, number, number], timeoutMs = 6000) {
+  void viewPoints(box, timeoutMs).catch(() => undefined);
+}
+
 /**
  * Colours Louisiana parcels in a map view that their parish layer leaves unclassified ("other"), or classified only by
  * zoning. Parcels already coloured from the parish's own land use are left as they are. Never throws: on any failure
  * or timeout the parcels keep their current colour.
  */
-export async function fillLouisianaCategories<T extends Feature>(features: T[], box: [number, number, number, number], timeoutMs = 4000): Promise<T[]> {
-  // Final already: the parish's own land use, a homestead exemption (an owner-occupied home) or adjudicated status.
-  const candidates = features.filter((f) => String(f.id ?? "").startsWith("la-") && !["parish land use", "homestead", "adjudicated"].includes(String(f.properties.categorySource ?? ""))
+export async function fillLouisianaCategories<T extends Feature>(features: T[], box: [number, number, number, number], timeoutMs = 6000): Promise<T[]> {
+  // Louisiana, final already: the parish's own land use, a homestead exemption (an owner-occupied home) or adjudicated
+  // status. Other states: only parcels their statewide layer (and county fill-ins) left unclassified, which then take
+  // the same building-use step (Utah publishes no land use at all; North Carolina counties often leave it blank).
+  const candidates = features.filter((f) => (String(f.id ?? "").startsWith("la-")
+    ? !["parish land use", "homestead", "adjudicated"].includes(String(f.properties.categorySource ?? ""))
+    : f.properties.category === "other" && !f.properties.categorySource)
     && (f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon"));
   if (!candidates.length) return features;
-  const key = box.map((v) => v.toFixed(3)).join(",");
-  let found = cache.get(key);
-  if (!found || found.expires < Date.now()) {
-    const signal = AbortSignal.timeout(timeoutMs);
-    const [building, planning, zones] = await Promise.all([
-      buildings(box, signal).catch(() => [] as Point[]),
-      overlaps(box, EBR_BOX) ? ebrPlanning(box, signal).catch(() => [] as Point[]) : Promise.resolve([] as Point[]),
-      overlaps(box, ORLEANS_BOX) ? orleansZoning(box, signal).catch(() => []) : Promise.resolve([]),
-    ]);
-    found = { expires: Date.now() + 10 * 60_000, points: { building, planning, zones } };
-    if (cache.size >= 300) cache.delete(cache.keys().next().value!);
-    cache.set(key, found);
-  }
-  const { building, planning, zones } = found.points;
+  const { building, planning, zones } = await viewPoints(box, timeoutMs);
   const inside = (points: Point[], geometry: ParcelGeometry) => { const [w, s, e, n] = boundsOf(geometry); return points.filter((p) => p.at[0] >= w && p.at[0] <= e && p.at[1] >= s && p.at[1] <= n && pointInParcel(p.at, geometry)); };
   for (const feature of candidates) {
     const geometry = feature.geometry as ParcelGeometry;
@@ -168,11 +201,13 @@ export async function fillLouisianaCategories<T extends Feature>(features: T[], 
       continue;
     }
     // 3. The largest mapped building on the parcel.
-    const built = inside(building, geometry).sort((a, b) => b.weight - a.weight)[0];
+    // Else the building whose footprint covers the parcel's centre (unit parcels of a townhome row or condo block).
+    const point = polygonLabelPoint(geometry);
+    const built = inside(building, geometry).sort((a, b) => b.weight - a.weight)[0]
+      ?? (point ? building.find((b) => b.shape && b.extent && point[0] >= b.extent[0] && point[0] <= b.extent[2] && point[1] >= b.extent[1] && point[1] <= b.extent[3] && pointInParcel(point, b.shape)) : undefined);
     if (built) { Object.assign(feature.properties, { category: built.category, categorySource: "building use", useLabel: built.label }); continue; }
     // 4. Zoning: the parish layer's own (already applied when it decoded) or New Orleans districts at the label point.
     if (feature.properties.categorySource === "zoning") continue;
-    const point = polygonLabelPoint(geometry);
     const zone = point ? zones.find((z) => pointInParcel(point, z.polygon)) : undefined;
     if (zone) Object.assign(feature.properties, { category: zone.category, categorySource: "zoning", useLabel: zone.label });
   }

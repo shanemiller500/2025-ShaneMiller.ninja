@@ -33,7 +33,8 @@ test('parcel records normalize state fields without exposing owner names', () =>
   const wa = normalizeParcel(PARCEL_SOURCES[2], { PARCEL_ID_NR: 'WA-1', LANDUSE_CD: 11, VALUE_LAND: 320000 });
   assert.equal(wa.category, 'residential');
   assert.equal(wa.landValue, 320000);
-  assert.equal(normalizeParcel(PARCEL_SOURCES[2], { LANDUSE_CD: 45 }).category, 'other');
+  assert.equal(normalizeParcel(PARCEL_SOURCES[2], { LANDUSE_CD: 45 }).category, 'public', 'DOR 45 is street right-of-way');
+  assert.equal(normalizeParcel(PARCEL_SOURCES[2], { LANDUSE_CD: 93 }).category, 'other', 'water areas stay unclassified');
 });
 
 test('parcel map caps geography and returns sourced polygons from a connected state', async () => {
