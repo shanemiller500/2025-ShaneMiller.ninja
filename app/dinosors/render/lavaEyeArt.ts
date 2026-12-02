@@ -40,15 +40,24 @@ const STONE = ["#2c2430", "#17121c", "#09070c"];
 export const coversVolcano = (built: number) => revealTop(built) <= TIERS[2][1];
 /** How high it's got (the y of the top of what's built). */
 const revealTop = (built: number) => FOOT - HEIGHT * Math.min(1, built / 0.9);
+/** The crater's rim (as sprites.drawVolcano draws it): standing ON the volcano, the Eye's shaft rises from here. */
+const CRATER = -150;
+/** Standing on the volcano: how high it's got (from the crater up). */
+const revealOnVolcano = (built: number) => CRATER - (CRATER - (EYE_Y - 150)) * Math.min(1, built / 0.9);
 
 /**
  * built 0..1 (it rises from the foot; the eye opens at the end), lit (the kingdom holds it), look = the angle
  * it's looking along the ground, erupting = lava roaring up out of the eye.
  */
-export function drawEyeTower(c: Ctx, built: number, lit: boolean, look: number, t: number, erupting: boolean) {
+export function drawEyeTower(c: Ctx, built: number, lit: boolean, look: number, t: number, erupting: boolean, onVolcano = false, grand = false) {
   if (built <= 0) return;
   const prev = c.globalCompositeOperation;
+  // standing on the volcano (the volcano drawn whole underneath): just a collar round the crater and the shaft
+  // rising out of it, the crown + the Eye at the top; no fortress round the cone
+  if (onVolcano) return eyeOnVolcano(c, built, lit, look, t, erupting);
   const top = revealTop(built);
+  // the great tower at a kingdom's seat: a moat of lava round its foot, glowing (dug first, before it rises)
+  if (grand) moat(c, lit, t);
   c.save();
   // (only what's been built so far: it rises from the ground up)
   c.beginPath();
@@ -64,6 +73,8 @@ export function drawEyeTower(c: Ctx, built: number, lit: boolean, look: number, 
   for (let i = TIERS.length - 1; i >= 0; i--) tier(c, TIERS[i], i, lit, t);
   // lava falls pouring down the castle's tiers into glowing pools at the foot
   if (lit) lavaFalls(c, t);
+  // banners of fire hung down its tiers, black spikes along its foot, great fire bowls either side of the gate
+  if (grand) adorn(c, lit, t);
   c.restore();
   if (built < 0.9) {
     // the top of what's going up: glowing slag
@@ -75,6 +86,276 @@ export function drawEyeTower(c: Ctx, built: number, lit: boolean, look: number, 
   }
   const grow = Math.min(1, (built - 0.9) / 0.1);
   // the eye's light thrown down over the top of the tower (a soft round glow)
+  if (lit) {
+    c.globalCompositeOperation = "lighter";
+    const g = c.createRadialGradient(0, EYE_Y, 20, 0, EYE_Y, 380);
+    g.addColorStop(0, `rgba(255,140,40,${(0.3 * grow).toFixed(3)})`);
+    g.addColorStop(0.6, `rgba(255,80,20,${(0.08 * grow).toFixed(3)})`);
+    g.addColorStop(1, "rgba(255,60,10,0)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, EYE_Y, 380, 0, Math.PI * 2);
+    c.fill();
+    c.globalCompositeOperation = prev;
+  }
+  // the great tower: a storm of ash wheeling round its crown, lit from below by the Eye
+  if (grand) storm(c, grow, lit, t, false);
+  crown(c, grow, false);
+  eye(c, grow, lit, look, t);
+  crown(c, grow, true);
+  if (grand) {
+    storm(c, grow, lit, t, true);
+    // its gaze: a beam of fire sweeping the land where it looks
+    if (lit) gaze(c, grow, look, t);
+  }
+  if (erupting && lit) column(c, EYE_Y - EYE_RY - 40, t);
+}
+
+/** The great tower at a kingdom's seat is drawn this much bigger than the old fortress round a cone (from its foot). */
+export const TOWER_SCALE = 1.25;
+/** Where its Eye is, from the seat (px), at that size. */
+export const SEAT_EYE_Y = FOOT * (1 - TOWER_SCALE) + EYE_Y * TOWER_SCALE;
+
+/** A ring of lava round the great tower's foot: a moat of fire, crusted at the edges, a causeway over it to the gate. */
+function moat(c: Ctx, lit: boolean, t: number) {
+  const prev = c.globalCompositeOperation;
+  const R = 500;
+  const r = 410;
+  const ring = () => {
+    c.beginPath();
+    c.arc(0, 0, R, 0, Math.PI * 2);
+    c.arc(0, 0, r, 0, Math.PI * 2, true);
+  };
+  c.save();
+  c.translate(0, FOOT + 4);
+  c.scale(1, 0.12);
+  // the crust
+  c.fillStyle = "#1a1114";
+  ring();
+  c.fill();
+  // the lava
+  const g = c.createRadialGradient(0, 0, r, 0, 0, R);
+  g.addColorStop(0, lit ? "rgba(200,60,15,0.9)" : "rgba(70,35,28,0.9)");
+  g.addColorStop(0.5, lit ? "rgba(255,150,45,1)" : "rgba(110,55,35,0.9)");
+  g.addColorStop(1, lit ? "rgba(190,50,15,0.9)" : "rgba(60,30,25,0.9)");
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, 0, R - 10, 0, Math.PI * 2);
+  c.arc(0, 0, r + 10, 0, Math.PI * 2, true);
+  c.fill();
+  if (lit) {
+    // bright seams crawling round it
+    c.globalCompositeOperation = "lighter";
+    c.strokeStyle = "rgba(255,230,150,0.6)";
+    c.lineWidth = 3 / 0.12;
+    c.setLineDash([14, 34]);
+    c.lineDashOffset = -t * 24;
+    c.beginPath();
+    c.arc(0, 0, (R + r) / 2, 0, Math.PI * 2);
+    c.stroke();
+    c.setLineDash([]);
+    c.globalCompositeOperation = prev;
+  }
+  c.restore();
+  // the causeway over it, up to the gate
+  const y0 = FOOT + 4 + r * 0.12 - 6;
+  const y1 = FOOT + 4 + R * 0.12 + 6;
+  c.fillStyle = "#2a2128";
+  c.beginPath();
+  c.moveTo(-38, y0);
+  c.lineTo(38, y0);
+  c.lineTo(46, y1);
+  c.lineTo(-46, y1);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = "#120c10";
+  c.lineWidth = 2;
+  for (let y = y0 + 4; y < y1; y += 5) {
+    c.beginPath();
+    c.moveTo(-40, y);
+    c.lineTo(40, y);
+    c.stroke();
+  }
+}
+
+/** Banners of fire down its tiers, black spikes along its foot, and great fire bowls at the gate. */
+function adorn(c: Ctx, lit: boolean, t: number) {
+  const prev = c.globalCompositeOperation;
+  // spikes of black glass all along the foot of the lowest tier
+  c.fillStyle = "#0d090d";
+  for (let x = -430; x <= 430; x += 26) {
+    if (Math.abs(x) < 60) continue;
+    const h = 22 + ((x * 7) % 5) * 4;
+    c.beginPath();
+    c.moveTo(x - 6, FOOT - 2);
+    c.lineTo(x + 1, FOOT - 2 - h);
+    c.lineTo(x + 6, FOOT - 2);
+    c.closePath();
+    c.fill();
+  }
+  // long banners hung from the second tier: black, a burning eye on each, rippling
+  for (const x of [-230, -120, 120, 230]) {
+    const y0 = TIERS[1][1] + 6;
+    const y1 = TIERS[0][1] + 34;
+    const sway = Math.sin(t * 1.4 + x) * 4;
+    c.fillStyle = "#16080a";
+    c.beginPath();
+    c.moveTo(x - 16, y0);
+    c.lineTo(x + 16, y0);
+    c.lineTo(x + 16 + sway, y1);
+    c.lineTo(x + sway, y1 - 12);
+    c.lineTo(x - 16 + sway, y1);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = lit ? "#ff7a24" : "#5a2a20";
+    c.lineWidth = 2;
+    c.stroke();
+    // the eye on it
+    c.fillStyle = lit ? "#ffb03a" : "#6a3a2a";
+    c.beginPath();
+    c.ellipse(x + sway * 0.5, (y0 + y1) / 2, 9, 4.5, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#16080a";
+    c.fillRect(x + sway * 0.5 - 1, (y0 + y1) / 2 - 4, 2, 8);
+  }
+  // the fire bowls either side of the gate, on black pillars
+  for (const s of [-1, 1]) {
+    const x = s * 78;
+    c.fillStyle = "#1c1519";
+    c.fillRect(x - 7, FOOT - 70, 14, 70);
+    c.fillStyle = "#2c2430";
+    c.beginPath();
+    c.moveTo(x - 20, FOOT - 74);
+    c.lineTo(x + 20, FOOT - 74);
+    c.lineTo(x + 10, FOOT - 62);
+    c.lineTo(x - 10, FOOT - 62);
+    c.closePath();
+    c.fill();
+    if (lit) {
+      c.globalCompositeOperation = "lighter";
+      const g = c.createRadialGradient(x, FOOT - 84, 4, x, FOOT - 84, 70);
+      g.addColorStop(0, "rgba(255,150,50,0.55)");
+      g.addColorStop(1, "rgba(255,80,20,0)");
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, FOOT - 84, 70, 0, Math.PI * 2);
+      c.fill();
+      flame(c, x, FOOT - 74, 14, 40 + Math.sin(t * 5 + s) * 6, t + s * 3);
+      c.globalCompositeOperation = prev;
+    }
+  }
+}
+
+/** A storm of ash and smoke wheeling round the crown, its underside lit orange by the Eye (behind it, or in front). */
+function storm(c: Ctx, grow: number, lit: boolean, t: number, front: boolean) {
+  const prev = c.globalCompositeOperation;
+  const n = 9;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2 + t * 0.12;
+    const inFront = Math.sin(a) > 0;
+    if (inFront !== front) continue;
+    const x = Math.cos(a) * 250;
+    const y = EYE_Y - 40 + Math.sin(a) * 46 + Math.sin(t * 0.7 + k) * 8;
+    const r = (64 + (k % 3) * 18) * grow;
+    const g = c.createRadialGradient(x, y + r * 0.3, 4, x, y, r);
+    g.addColorStop(0, lit ? "rgba(120,50,30,0.55)" : "rgba(60,50,50,0.5)");
+    g.addColorStop(0.7, "rgba(30,22,26,0.45)");
+    g.addColorStop(1, "rgba(20,16,20,0)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(x, y, r * 1.5, r * 0.7, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  // now and then: a flicker of lightning in the storm
+  if (lit && front && Math.sin(t * 0.9) > 0.985) {
+    c.globalCompositeOperation = "lighter";
+    c.strokeStyle = "rgba(255,210,160,0.85)";
+    c.lineWidth = 2.5;
+    const x0 = Math.sin(t * 3.1) * 200;
+    c.beginPath();
+    c.moveTo(x0, EYE_Y - 110);
+    c.lineTo(x0 + 18, EYE_Y - 70);
+    c.lineTo(x0 - 6, EYE_Y - 50);
+    c.lineTo(x0 + 22, EYE_Y - 4);
+    c.stroke();
+    c.globalCompositeOperation = prev;
+  }
+}
+
+/** The Eye's gaze: a broad beam of fiery light thrown down over the land where it's looking, sweeping round. */
+function gaze(c: Ctx, grow: number, look: number, t: number) {
+  const prev = c.globalCompositeOperation;
+  c.globalCompositeOperation = "lighter";
+  // where it lands (the ground's squashed: further reach side to side than up and down the screen)
+  const gx = Math.cos(look) * 900;
+  const gy = FOOT + Math.sin(look) * 420 + 120;
+  const len = Math.hypot(gx, gy - EYE_Y);
+  const nx = -(gy - EYE_Y) / len;
+  const ny = gx / len;
+  const half = 140;
+  const g = c.createLinearGradient(0, EYE_Y, gx, gy);
+  const pulse = 0.85 + Math.sin(t * 2.2) * 0.15;
+  g.addColorStop(0, `rgba(255,170,60,${(0.42 * grow * pulse).toFixed(3)})`);
+  g.addColorStop(1, "rgba(255,90,20,0.02)");
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(-nx * 18, EYE_Y - ny * 18);
+  c.lineTo(nx * 18, EYE_Y + ny * 18);
+  c.lineTo(gx + nx * half, gy + ny * half * 0.5);
+  c.lineTo(gx - nx * half, gy - ny * half * 0.5);
+  c.closePath();
+  c.fill();
+  // the pool of its light on the ground
+  const pg = c.createRadialGradient(gx, gy, 10, gx, gy, half * 1.3);
+  pg.addColorStop(0, `rgba(255,150,50,${(0.28 * grow).toFixed(3)})`);
+  pg.addColorStop(1, "rgba(255,80,20,0)");
+  c.fillStyle = pg;
+  c.beginPath();
+  c.ellipse(gx, gy, half * 1.3, half * 0.55, 0, 0, Math.PI * 2);
+  c.fill();
+  c.globalCompositeOperation = prev;
+}
+
+/** The Eye standing on its volcano: a collar of black glass round the crater, the shaft rising out of it, the Eye on top. */
+function eyeOnVolcano(c: Ctx, built: number, lit: boolean, look: number, t: number, erupting: boolean) {
+  const prev = c.globalCompositeOperation;
+  const top = revealOnVolcano(built);
+  // the collar: a ring of black glass set into the crater's rim, glowing at its seams
+  c.fillStyle = STONE[1];
+  c.beginPath();
+  c.ellipse(0, CRATER + 6, 118, 30, 0, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = lit ? "rgba(255,140,40,0.85)" : "rgba(120,70,50,0.6)";
+  c.lineWidth = 3;
+  c.beginPath();
+  c.ellipse(0, CRATER + 4, 104, 24, 0, Math.PI, Math.PI * 2);
+  c.stroke();
+  if (lit) {
+    c.globalCompositeOperation = "lighter";
+    const cg = c.createRadialGradient(0, CRATER, 10, 0, CRATER, 150);
+    cg.addColorStop(0, "rgba(255,140,40,0.45)");
+    cg.addColorStop(1, "rgba(255,70,20,0)");
+    c.fillStyle = cg;
+    c.beginPath();
+    c.ellipse(0, CRATER, 150, 60, 0, 0, Math.PI * 2);
+    c.fill();
+    c.globalCompositeOperation = prev;
+  }
+  // the shaft, up as far as it's been built
+  c.save();
+  c.beginPath();
+  c.rect(-300, top, 600, CRATER - top + 30);
+  c.clip();
+  shaft(c, lit, t, CRATER + 10);
+  c.restore();
+  if (built < 0.9) {
+    c.fillStyle = "rgba(255,140,40,0.85)";
+    c.beginPath();
+    c.ellipse(0, top, widthAt(Math.min(top, TIERS[3][1])), 6, 0, 0, Math.PI * 2);
+    c.fill();
+    return;
+  }
+  const grow = Math.min(1, (built - 0.9) / 0.1);
   if (lit) {
     c.globalCompositeOperation = "lighter";
     const g = c.createRadialGradient(0, EYE_Y, 20, 0, EYE_Y, 380);
@@ -259,9 +540,9 @@ function tier(c: Ctx, [y0, y1, w0, w1]: [number, number, number, number], i: num
 }
 
 /** The shaft towering up out of the fortress: ribbed black glass, narrowing, fins of obsidian, molten seams. */
-function shaft(c: Ctx, lit: boolean, t: number) {
+function shaft(c: Ctx, lit: boolean, t: number, from = TIERS[3][1] + 10) {
   const prev = c.globalCompositeOperation;
-  const y0 = TIERS[3][1] + 10;
+  const y0 = from;
   const y1 = SHAFT_TOP;
   const g = c.createLinearGradient(-SHAFT_W0, 0, SHAFT_W0, 0);
   g.addColorStop(0, STONE[0]);
@@ -506,4 +787,49 @@ function flame(c: Ctx, x: number, y: number, w: number, h: number, t: number) {
   c.quadraticCurveTo(x + w * 1.1, y - tall * 0.5, x + w, y);
   c.closePath();
   c.fill();
+}
+
+/**
+ * The dark tower of the Lava Kingdom (its own Mordor), standing ON its volcano (a kingdom out at its own seat):
+ * the whole fortress (black-glass tiers, lava falls, the shaft, the clawed crown + the Eye), MORDOR.k the size,
+ * perched up on the cone, with the cone's lower slopes showing beneath and its lava falls spilling on down
+ * them. Drawn with (0, 0) at the volcano's centre, over the volcano (drawn first, whole).
+ */
+export const MORDOR = { k: 0.68, lift: 118 };
+/** Where the Eye is, standing on its volcano (y from the volcano's centre), for the light it throws. */
+export const MORDOR_EYE_Y = EYE_Y * MORDOR.k - MORDOR.lift;
+export function drawMordor(c: Ctx, built: number, lit: boolean, look: number, t: number, erupting: boolean) {
+  if (built <= 0) return;
+  const prev = c.globalCompositeOperation;
+  const foot = FOOT * MORDOR.k - MORDOR.lift;
+  // its lava falls run on down the volcano's slopes below it, once the tiers are up
+  if (lit && built > 0.35) {
+    const a = Math.min(1, (built - 0.35) / 0.3);
+    for (const [x0, x1] of [[-150, -300], [-60, -110], [70, 140], [160, 310]]) {
+      const g = c.createLinearGradient(0, foot, 0, FOOT);
+      g.addColorStop(0, `rgba(255,190,80,${(0.95 * a).toFixed(3)})`);
+      g.addColorStop(0.7, `rgba(255,110,30,${(0.75 * a).toFixed(3)})`);
+      g.addColorStop(1, `rgba(200,60,20,${(0.3 * a).toFixed(3)})`);
+      c.strokeStyle = g;
+      c.lineWidth = 15;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(x0 * MORDOR.k, foot);
+      c.quadraticCurveTo((x0 + x1) * 0.5 * MORDOR.k + Math.sin(x0) * 20, (foot + FOOT) / 2, x1 * MORDOR.k * 1.4, FOOT - 10);
+      c.stroke();
+      c.globalCompositeOperation = "lighter";
+      c.strokeStyle = `rgba(255,236,160,${(0.5 * a).toFixed(3)})`;
+      c.lineWidth = 2.5;
+      c.setLineDash([6, 18]);
+      c.lineDashOffset = -t * 30;
+      c.stroke();
+      c.setLineDash([]);
+      c.globalCompositeOperation = prev;
+    }
+  }
+  c.save();
+  c.translate(0, -MORDOR.lift);
+  c.scale(MORDOR.k, MORDOR.k);
+  drawEyeTower(c, built, lit, look, t, erupting);
+  c.restore();
 }

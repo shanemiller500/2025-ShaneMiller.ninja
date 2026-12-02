@@ -15,12 +15,26 @@
 /*   • CHAT: green + burnt pair off and swap compliments + bad jokes.  */
 /*   • CAPTIVE FUN: they fuss over their captives: juggling, tickling, */
 /*     a hat, a snack, and the captives end up laughing along.         */
+/*   • BUILD: by day they lend the Lava Monsters a hand with whatever   */
+/*     they're putting up out over the lava lands (the river wall,     */
+/*     their villages: lavaLands.ts): two peoples, one land.           */
+/*   • THEIR OWN CAMP: with the Stone People's stone they build their */
+/*     camp up (orcSettlement.ts): idol, huts, a wall, a forge, posts. */
+/*     The home guard (one in three) is at it all day, never out on    */
+/*     the hunt; on "build" days the whole camp joins in first.        */
+/*   • STONE TOSS (orcGames.ts): rocks at a stack, mostly not.         */
+/*   • The camp grows: well fed, now and then a new orc joins it, up   */
+/*     to CAMP_MAX. And Lava Monsters drop by for the party.           */
 /*  The camp's activity changes every ACT_S seconds (on its own        */
 /*  clock). Nothing saved; no world dice (who + what from ids + time). */
 /* ------------------------------------------------------------------ */
+import { GAMES, playGame, type GameAct } from "./orcGames";
+import { orcWorkSpot } from "./lavaLands";
 import { moveBrute, setB, say } from "./rivals";
-import { orcCamp } from "./lavaOrcs";
-import type { Brute } from "./types";
+import { ORC_CAMPS, orcCamp } from "./lavaOrcs";
+import type { Brute, Dino } from "./types";
+import { setState } from "./dinos";
+import { campAttacked, campHasWork, campThreatened, homeGuard, settlementWork } from "./orcSettlement";
 import type { World } from "./world";
 
 /** Below this hunger an orc near home is content to stay there (after a meal it rests a while). */
@@ -31,8 +45,18 @@ export const NIGHT_HUNGER = 0.9;
 const HOME_R = 900;
 /** Seconds each activity lasts. */
 export const ACT_S = 24;
-export type CampAct = "party" | "brawl" | "chat" | "captives";
-const ACTS: CampAct[] = ["party", "brawl", "chat", "captives"];
+export type CampAct = "party" | "brawl" | "chat" | "captives" | "build" | GameAct;
+/** The camp's round of activities (the games, orcGames.ts, come round often: they're the most fun). */
+const ACTS: CampAct[] = ["party", "build", "race", "brawl", "piggy", "chat", "build", "highfive", "captives", "race", "piggy", "highfive", "toss", "build"];
+/** How far from camp they'll go to help build (px). */
+const BUILD_REACH = 2600;
+/** A new orc joins a camp every so often (s) when they're fed and home, up to this many to a camp. */
+export const ORC_BIRTH = 240;
+export const CAMP_MAX = 10;
+/** A camp never dies out: down to fewer than this, a new orc turns up every ORC_RECRUIT s whatever's going on. */
+export const CAMP_FLOOR = 3;
+export const ORC_RECRUIT = 90;
+const NEW_NAMES = ["Grub", "Skarr", "Ashbelly", "Moggo", "Krunk", "Tusky", "Emberjaw", "Gorb", "Sootfoot", "Blaze"];
 
 const CHANTS = ["HOO! HAA!", "FIRE KING! FIRE KING!", "Orcs! Orcs! ORCS!", "Stomp! Stomp!", "La la LAAA!"];
 const FIGHT_CHANT = ["FIGHT! FIGHT! FIGHT!", "Hit 'im!", "Get 'im, Gruk!", "Ooooh!", "Go green! Go burnt!"];
@@ -53,22 +77,48 @@ const TEASE: [string, string][] = [
 ];
 
 const campAct = (w: World, camp: number): CampAct => ACTS[Math.floor((w.elapsed + camp * 11) / ACT_S) % ACTS.length];
+/** What camp `camp` is up to right now. */
+export const campActNow = (w: World, camp: number): CampAct => campAct(w, camp);
 const actRound = (w: World, camp: number) => Math.floor((w.elapsed + camp * 11) / ACT_S);
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Where the captives' cage stands at a camp (as orcHunt locks a prisoner up). */
 export const cageOf = (home: { x: number; y: number }) => ({ x: home.x + 55, y: home.y + 28 });
 
+/** Seconds an orc that's been hit stops playing and fights (whatever's going for it: the hunt picks it up). */
+const HURT_S = 8;
+const hurt = new WeakMap<Brute, { hp: number; at: number }>();
+/** Track its health (once a frame, from orcCampLife): been hit lately? */
+function noteHurt(w: World, b: Brute) {
+  const h = hurt.get(b);
+  if (!h) hurt.set(b, { hp: b.hp, at: -1e9 });
+  else {
+    if (b.hp < h.hp - 1e-6) h.at = w.elapsed;
+    h.hp = b.hp;
+  }
+}
+const hitLately = (w: World, b: Brute) => w.elapsed - (hurt.get(b)?.at ?? -1e9) < HURT_S;
+
 /** Is this orc at home with nothing better to do (resting after a meal, or the night's party)? */
 export function atLeisure(w: World, b: Brute) {
   if (!b.orc || b.hp <= 0 || b.orcRecovering) return false;
+  // (hit, or the camp's under attack: no games, they fight)
+  if (hitLately(w, b) || campAttacked(w, b.orcCamp ?? 0, orcCamp(w, b.orcCamp ?? 0))) return false;
   const hunger = b.orcHunger ?? 0.6;
   const night = w.daylight < 0.25;
+  // (the home guard: never out hunting unless it's starving, or something's at the camp's door: it sees it off)
+  if (homeGuard(b)) return hunger < NIGHT_HUNGER && !campThreatened(w, b.orcCamp ?? 0, orcCamp(w, b.orcCamp ?? 0));
   return hunger < REST_HUNGER || (night && hunger < NIGHT_HUNGER);
 }
 
 /** The orcs at home at camp `camp` right now, by id (who does what comes from this order). */
 function campers(w: World, camp: number, home: { x: number; y: number }) {
-  return w.rivals.brutes.filter((o) => o.orc && (o.orcCamp ?? 0) === camp && o.hp > 0 && atLeisure(w, o) && dist(o, home) < 260).sort((a, z) => a.id - z.id);
+  return w.rivals.brutes.filter((o) => o.orc && (o.orcCamp ?? 0) === camp && o.hp > 0 && atLeisure(w, o) && dist(o, home) < 260 && !settling(w, o, camp, home)).sort((a, z) => a.id - z.id);
+}
+/** Busy building up its own camp (or hauling stone for it): out of the games. */
+function settling(w: World, b: Brute, camp: number, home: { x: number; y: number }) {
+  if (b.orcRock || b.orcFun === "haul") return true;
+  if (w.daylight <= 0.3 || !campHasWork(w, camp, home)) return false;
+  return homeGuard(b) || campAct(w, camp) === "build";
 }
 
 /** This camp's captives (locked up at the cage). */
@@ -90,19 +140,34 @@ function fighters(w: World, list: Brute[], round: number): [Brute, Brute] | null
  * still out; at home, does whatever the camp's doing.
  */
 export function orcCampLife(w: World, b: Brute, dt: number): boolean {
+  noteHurt(w, b);
   if (!atLeisure(w, b)) {
+    // (off out: down off anyone's shoulders, up off the ground)
+    if (b.orcFun === "ride" || b.orcFun === "tumble") b.z = 0;
     b.orcFun = undefined;
     return false;
   }
   const camp = b.orcCamp ?? 0;
   const home = orcCamp(w, camp);
+  // building up their own camp with stone (the home guard all day; everyone on a "build" day), hauling it home
+  if (settling(w, b, camp, home)) {
+    b.z = 0;
+    if (settlementWork(w, b, home, dt)) {
+      const t = (w.elapsed + camp * 11) % ACT_S;
+      if (b.orcFun === "build" && !b.bubble && (Math.floor(t) + b.id) % 9 === 0 && t % 1 < 0.04) say(b, ["Stone on stone!", "Orc-made! Orc-strong!", "Hold it STILL!", "Ow, my thumb!", "Biggest camp in the land!"][(b.id + Math.floor(w.elapsed / 9)) % 5], 1.6);
+      return true;
+    }
+    b.orcFun = undefined;
+  }
   const d = dist(b, home);
   // (too far off to bother: it carries on with whatever it was doing)
   if (d > HOME_R) {
     b.orcFun = undefined;
     return false;
   }
-  if (d > 230) {
+  // (out building for the day: it stays out at the works)
+  const building = campAct(w, camp) === "build" && w.daylight > 0.3 && !!orcWorkSpot(w, b, BUILD_REACH);
+  if (d > 230 && !building) {
     b.orcFun = undefined;
     setB(b, "home", home.x, home.y);
     moveBrute(w, b, dt, 95);
@@ -114,10 +179,18 @@ export function orcCampLife(w: World, b: Brute, dt: number): boolean {
   const cage = cageOf(home);
   let act = campAct(w, camp);
   const caps = captivesOf(w, b);
+  // (building is a daytime job, and only if something's going up in reach: else they party)
+  const work = act === "build" && w.daylight > 0.3 ? orcWorkSpot(w, b, BUILD_REACH) : null;
+  if (act === "build" && !work) act = "party";
   if (act === "captives" && !caps.length) act = "party";
   if (act === "brawl" && list.length < 3) act = "chat";
   if (act === "chat" && list.length < 2) act = "party";
   b.targetId = 0;
+  // the games: races, piggybacks, high fives + shoves (orcGames.ts)
+  if ((GAMES as readonly string[]).includes(act)) {
+    if (list.length >= 2) return playGame({ w, b, dt, list, round, camp, t: (w.elapsed + camp * 11) % ACT_S, home }, act as GameAct);
+    act = "party";
+  }
   const go = (x: number, y: number, speed = 70) => {
     if (Math.hypot(x - b.x, y - b.y) > 8) {
       setB(b, "walk", x, y);
@@ -131,6 +204,22 @@ export function orcCampLife(w: World, b: Brute, dt: number): boolean {
     if (!b.bubble && (Math.floor(w.elapsed / every) + b.id + offset) % 3 === 0 && (Math.floor(w.elapsed * 2) % 7) === b.id % 7) say(b, text, 2.2);
   };
   switch (act) {
+    case "build": {
+      // out to the works, hammering alongside the Lava Monsters
+      b.orcFun = "build";
+      b.z = 0;
+      if (!go(work!.x, work!.y, 95)) return true;
+      b.dir = work!.piece.x > b.x ? 1 : -1;
+      b.state = "fight";
+      b.cd = Math.max(0, b.cd - dt);
+      if (b.cd <= 0) {
+        b.cd = 1.1 + (b.id % 3) * 0.2;
+        b.anim += 1;
+        if (w.inView(b.x, b.y, 80)) w.sfx("thunk", work!.piece.x, work!.piece.y, 0.3, 1.4);
+      }
+      talk(["Heave!", "Build! Build!", "For the Fire King!", "Wall goes UP!", "Hot rocks! Hot rocks!"][(round + me) % 5], 4);
+      return true;
+    }
     case "party": {
       // round and round the cage, hopping and chanting
       const n = Math.max(1, list.length);
@@ -224,6 +313,73 @@ export function orcCampLife(w: World, b: Brute, dt: number): boolean {
       if (t > 8 && t < 8.2) say(b, LAUGHS[(b.id + round) % LAUGHS.length], 1.6);
       return true;
     }
+  }
+  return false;
+}
+
+/** Once a second-ish (from orcHostageTick): a camp that's fed and home now and then gains a new orc. */
+const births = new WeakMap<World, Map<number, number>>();
+export function orcBirthTick(w: World) {
+  let m = births.get(w);
+  if (!m) births.set(w, (m = new Map()));
+  const camps = new Set(w.rivals.brutes.filter((o) => o.orc).map((o) => o.orcCamp ?? 0));
+  // (the native camps count even when there's nobody left at one: it gets topped up)
+  if (w.flags.has("lavaOrcs:1")) ORC_CAMPS.forEach((_, i) => camps.add(i));
+  camps.forEach((camp) => {
+    const home = orcCamp(w, camp);
+    const all = w.rivals.brutes.filter((o) => o.orc && (o.orcCamp ?? 0) === camp && o.hp > 0);
+    // (nearly wiped out: topped up sooner, ORC_RECRUIT, whatever's going on: a camp never dies out)
+    const low = all.length < CAMP_FLOOR;
+    if (!m!.has(camp)) m!.set(camp, w.elapsed + (low ? ORC_RECRUIT : ORC_BIRTH));
+    if (low) m!.set(camp, Math.min(m!.get(camp)!, w.elapsed + ORC_RECRUIT));
+    if (w.elapsed < m!.get(camp)!) return;
+    m!.set(camp, w.elapsed + (low ? ORC_RECRUIT : ORC_BIRTH));
+    const here = campers(w, camp, home);
+    if (all.length >= CAMP_MAX || (here.length < 2 && !low)) return;
+    const kind = all.filter((o) => o.orc === "green").length <= all.length / 2 ? "green" : "burnt";
+    const id = w.nextId();
+    const x = home.x + ((id % 5) - 2) * 18;
+    const y = home.y + 30;
+    const pack = (here[0] ?? all[0])?.orcPack;
+    w.rivals.brutes.push({
+      id, kind: "brute", name: NEW_NAMES[id % NEW_NAMES.length], clan: -2, orc: kind, orcCamp: camp, ...(pack !== undefined ? { orcPack: pack } : {}),
+      x, y, z: 0, vx: 0, vy: 0, dir: -1, hp: 1, age: 240, weapon: id % 3 ? "spear" : "axe",
+      state: "idle", stateT: 0, think: 0, tx: x, ty: y, targetId: 0, cd: 0, anim: 0,
+      path: null, pathI: 0, pathKey: 0, stuckT: 0, raid: false, war: 0, captive: 0, loot: 0, bubble: null, tint: "#e06c27",
+      orcHunger: 0.2,
+    } as Brute);
+    for (const o of here) if (!o.bubble) say(o, "A new one for the camp! HOORAY!", 2);
+    if (low && !w.flags.has("orcRecruit")) {
+      w.flags.add("orcRecruit");
+      w.toast("🔥", "An orc camp nearly wiped out gets new orcs coming in from the burnt lands: the orc camps never die out.", x, y);
+    }
+    if (!w.flags.has("orcBorn") || w.inView(x, y, 200)) {
+      w.flags.add("orcBorn");
+      w.toast("🎉", `A new orc has joined the camp: ${NEW_NAMES[id % NEW_NAMES.length]}! Well fed and at home, the orc camps grow.`, x, y);
+    }
+  });
+}
+
+/**
+ * A Lava Monster's part (from lavaThink): when an orc camp near it is partying, a few of them (the idle ones,
+ * one in four) wander over and dance in the outer ring. True = handled.
+ */
+export function orcGuestThink(w: World, d: Dino & { lavaJoy?: number }): boolean {
+  if (d.targetId || d.id % 4 !== 1) return false;
+  for (const camp of Array.from(new Set(w.rivals.brutes.filter((o) => o.orc).map((o) => o.orcCamp ?? 0)))) {
+    if (campAct(w, camp) !== "party") continue;
+    const home = orcCamp(w, camp);
+    if (Math.hypot(d.x - home.x, d.y - home.y) > 1100) continue;
+    if (!campers(w, camp, home).length) continue;
+    const cage = cageOf(home);
+    const a = w.elapsed * 0.45 + d.id;
+    const x = cage.x + Math.cos(a) * 150;
+    const y = cage.y + Math.sin(a) * 80;
+    if (Math.hypot(d.x - x, d.y - y) > 20) {
+      if (d.state !== "wander" || Math.hypot(d.tx - x, d.ty - y) > 10) setState(d, "wander", x, y);
+    } else if (d.state !== "idle") setState(d, "idle", d.x, d.y);
+    d.lavaJoy = Math.max(d.lavaJoy ?? 0, 1);
+    return true;
   }
   return false;
 }

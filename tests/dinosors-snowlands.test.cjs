@@ -119,6 +119,10 @@ test('Sand Dragons really fly: perch → take off → patrol in the air → land
   const dr = w.dragons.list.find((d) => d.sandTribe);
   assert.ok(dr, 'a tribe with a Sand Dragon');
   assert.ok(dr.skills?.flight >= 1, 'it can use the shared flight');
+  // (where its roost is: noted now, in case the tribe is wiped out by something else in the 2½ minutes)
+  const tribe0 = w.sandFolk.tribes.find((x) => x.id === dr.sandTribe);
+  const roost0 = tribe0.tents.find((x) => x.kind === 'roost') ?? tribe0;
+  const home0 = { x: roost0.x, y: roost0.y };
   dr.skyT = 0.1;
   const seen = new Set();
   let top = 0;
@@ -135,9 +139,7 @@ test('Sand Dragons really fly: perch → take off → patrol in the air → land
   run(w, 60);
   assert.ok(['perch', 'sleep'].includes(dr.state), `back on its perch (${dr.state})`);
   assert.equal(dr.z, 0, 'on the ground (the art folds its wings at z ≤ 6)');
-  const t = w.sandFolk.tribes.find((x) => x.id === dr.sandTribe);
-  const roost = t.tents.find((x) => x.kind === 'roost') ?? t;
-  assert.ok(dist(dr, roost) < 60, 'at the roost');
+  assert.ok(dist(dr, home0) < 60, 'at the roost');
 });
 
 test('a Sand Dragon whose rider was knocked off flies back down to them and they climb back on', () => {

@@ -17,6 +17,8 @@
 import { MAP_W, TILE } from "./types";
 import type { World } from "./world";
 
+/** Where the lava lands start (tiles: as lavaLands.LANDS_X; kept here so this file needs no imports). */
+const LAVA_LANDS_X = 294;
 /** Each volcano's kingdom seat, in tiles (the middle of where the cone used to be: the castle centre is a little below). */
 export const KINGDOM_SEAT: Readonly<Record<number, { tx: number; ty: number }>> = { 1: { tx: 364, ty: 78 } };
 
@@ -39,6 +41,8 @@ export const kingdomMoved = (w: World, vi: number) => {
 export function inKingdomLand(w: World, vi: number, x: number, y: number, r = 900) {
   const v = w.volcanoes[vi];
   if (v && Math.hypot(x - v.x, y - v.y) < r) return true;
+  // (a kingdom out at its own seat has the whole lava lands: its villages + the river wall, lavaLands.ts)
+  if (KINGDOM_SEAT[vi] && x >= LAVA_LANDS_X * TILE) return true;
   const s = kingdomSeat(w, vi);
   return Math.hypot(x - s.x, y - s.y) < r;
 }

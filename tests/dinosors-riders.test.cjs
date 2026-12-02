@@ -67,6 +67,63 @@ test('Auto queues the best winter gear it can make in autumn, one at a time', ()
   assert.equal(w.colony.queue.length, 1, 'one at a time');
 });
 
+test('winter clothes for everyone: children counted, sewn at the camp fire before a hide rack, cheaper tier when hides are short', () => {
+  const { winterShort } = require(path.join(root, 'sim', 'gear.ts'));
+  const w = world(4406);
+  const adults = [0, 1, 2].map((i) => addHuman(w, w.camp.x + i * 10, w.camp.y, false, {}));
+  const kids = [0, 1].map((i) => addHuman(w, w.camp.x + i * 10, w.camp.y + 20, true, {}));
+  let day = 1;
+  while (seasonAt(day).def.id !== 'autumn') day++;
+  w.day = day;
+  w.colony.queue.length = 0;
+  assert.equal(winterShort(w, w.colony.armory), 5, 'the children need winter clothes too');
+  // no hide rack, no hides: nothing to make yet
+  w.tribe.planWinterGear(w);
+  assert.equal(w.colony.queue.length, 0);
+  // hides in: basic hide gear, sewn at the camp fire
+  w.camp.stock.hide = 15; w.camp.stock.grass = 5;
+  w.tribe.planWinterGear(w);
+  assert.deepEqual(w.colony.queue, ['hideGear']);
+  // made + handed out: the children pull it on as well
+  w.colony.queue.length = 0;
+  w.colony.armory.hideGear = 5;
+  w.weather.snow = 0.8; w.weather.temp = 0.1;
+  for (const h of [...adults, ...kids]) w.colony.dress(w, h);
+  assert.ok(kids.every((k) => k.gear.outfit === 'hideGear'), 'children in winter clothes');
+  assert.equal(winterShort(w, w.colony.armory), 0);
+  // a hide rack, but only hides for the cheapest set all round: that one, not the best
+  const w2 = world(4407);
+  for (let i = 0; i < 6; i++) addHuman(w2, w2.camp.x + i * 10, w2.camp.y, false, {});
+  w2.day = day;
+  done(w2, w2.colony.addBuilding(w2, 'tannery', w2.camp.x + 200, w2.camp.y + 120));
+  w2.colony.queue.length = 0;
+  w2.camp.stock.hide = 18; w2.camp.stock.bone = 10; w2.camp.stock.grass = 10;
+  w2.tribe.planWinterGear(w2);
+  assert.deepEqual(w2.colony.queue, ['hideGear'], '6 × 3 hides covers everyone; 6 × 4 would not');
+});
+
+test('the forge queue: an item the stores can\'t pay for doesn\'t hold up the winter clothes behind it; hides kept for winter', () => {
+  const w = world(4408);
+  for (let i = 0; i < 3; i++) addHuman(w, w.camp.x + i * 10, w.camp.y, false, {});
+  w.camp.learned.add('spear');
+  w.camp.stock.bone = 0; w.camp.stock.hide = 6; w.camp.stock.grass = 4; w.camp.stock.stick = 5;
+  w.colony.queue.length = 0;
+  w.colony.queue.push('spearB', 'hideGear');
+  assert.equal(w.colony.current(w), 'hideGear', 'the hide gear goes first');
+  w.colony.queue.length = 0;
+  // autumn, people without winter clothes: the auto forge won't spend hides on anything else
+  let day = 1;
+  while (seasonAt(day).def.id !== 'autumn') day++;
+  w.day = day;
+  done(w, w.colony.addBuilding(w, 'tannery', w.camp.x + 200, w.camp.y + 120));
+  w.camp.stock.hide = 40; w.camp.stock.tar = 5; w.camp.stock.bone = 10;
+  w.colony.planAutoCraft(w);
+  for (const id of w.colony.queue) {
+    const o = OUTFIT_BY_ID[id];
+    assert.ok(!o || o.winter, `no hides on ${id} before the winter clothes`);
+  }
+});
+
 test('shade seats: people rest under an awning, and only covered ones count in the rain', () => {
   const w = world(4403);
   const h = addHuman(w, w.camp.x + 40, w.camp.y + 40, false, { role: 'gatherer' });

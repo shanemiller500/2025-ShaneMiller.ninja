@@ -1,5 +1,5 @@
 import { huntOrcStep } from "./orcHunt";
-import { captiveDances } from "./orcCampLife";
+import { captiveDances, orcBirthTick } from "./orcCampLife";
 import { EASTERN_REALMS_FLAG } from "./easternRegions";
 import { warPose } from "./lavaWar";
 import { warRoute } from "./yetiClan";
@@ -115,6 +115,8 @@ export function freeOrcHostage(w: World, b: Brute) {
 }
 
 export function orcHostageTick(w: World) {
+  // the camps grow: now and then a new orc (orcCampLife.ts)
+  orcBirthTick(w);
   for (const b of w.rivals.brutes) {
     if (!b.orcCaptor) continue;
     const captor = w.rivals.byId(b.orcCaptor);

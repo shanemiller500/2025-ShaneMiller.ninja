@@ -16,6 +16,7 @@ import type { World } from "./world";
 import { lavaWalkable } from "./lavaFolk";
 import { blockedForDino } from "./dinoBounds";
 import { woodsSpeed } from "./deepWoods";
+import { onIceBridge } from "./iceBridges";
 
 export const scaleOf = (d: Dino) => 0.42 + 0.58 * d.growth;
 /** (the Lava King stands KING_SIZE, 1.35×, over his subjects: lavaKingdom.ts) */
@@ -241,7 +242,8 @@ export function walkable(w: World, d: Dino, x: number, y: number) {
   if (!isWalkTile(t) && !w.nav.passable(navClassOf(d), x, y)) return false;
   const i = tileOf(x, y);
   if (!w.nav.ok(navClassOf(d), i) && t !== T.Tar) return false;
-  if (w.lava.heat[i] > 0.15) return false;
+  // (a Yeti ice bridge over a lava river: the lava under it can't touch them: iceBridges.ts)
+  if (w.lava.heat[i] > 0.15 && !onIceBridge(w, i)) return false;
   if (d.state !== "flee" && w.fire.heat[i] > 0.2) return false;
   // the tribe's own animals stay outside the walls
   if (blockedForDino(w, d, x, y)) return false;
@@ -520,7 +522,7 @@ export function moveDino(w: World, d: Dino, dt: number) {
   }
   // (lava + fire burn every animal… except the Lava Monsters, who swim in it: lavaFolk.ts)
   // Stone People handle fire damage in stoneAct; lava still doesn't hurt them.
-  if (d.z < 4 && d.species !== "lavaFolk" && d.species !== "stoneFolk" && !isLavaBeast(d) && (w.lava.heatAt(tx, ty) > 0.15 || w.fire.at(tx, ty) > 0.3)) {
+  if (d.z < 4 && d.species !== "lavaFolk" && d.species !== "stoneFolk" && !isLavaBeast(d) && ((w.lava.heatAt(tx, ty) > 0.15 && !onIceBridge(w, tileOf(d.x, d.y))) || w.fire.at(tx, ty) > 0.3)) {
     d.health -= dt * 0.25;
     d.burn = 0;
     d.fear = 1;

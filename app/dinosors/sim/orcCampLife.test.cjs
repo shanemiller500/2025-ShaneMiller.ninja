@@ -41,12 +41,13 @@ test('well fed, they stay home and the camp goes through its fun: party, play-fi
   const seen = new Set();
   const said = [];
   tick(w, 1);
-  for (let s = 0; s < life.ACT_S * 4 + 4; s++) {
+  for (let s = 0; s < life.ACT_S * 12 + 4; s++) {
     tick(w, 1);
     for (const o of orcs) {
       if (o.orcFun) seen.add(o.orcFun);
       if (o.bubble && !said.includes(o.bubble.text)) said.push(o.bubble.text);
-      assert.ok(Math.hypot(o.x - at.x, o.y - at.y) < 400, 'they stay home');
+      // (bar fetching stone for the camp: orcSettlement.ts)
+      if (o.orcFun !== 'haul' && !o.orcRock) assert.ok(Math.hypot(o.x - at.x, o.y - at.y) < 400, 'they stay home');
     }
   }
   for (const f of ['dance', 'brawl', 'cheer', 'chat']) assert.ok(seen.has(f), `${f} (${[...seen].join(',')})`);
@@ -70,7 +71,7 @@ test('both kinds mingle: green and burnt orcs pair off to chat, and fight each o
   assert.ok(greens.length && burnts.length, 'both kinds at the camp');
   let mixedBrawl = false;
   let mixedChat = false;
-  for (let s = 0; s < life.ACT_S * 4 + 4; s++) {
+  for (let s = 0; s < life.ACT_S * 12 + 4; s++) {
     tick(w, 1);
     const brawlers = orcs.filter((o) => o.orcFun === 'brawl');
     if (brawlers.length === 2 && brawlers[0].orc !== brawlers[1].orc) mixedBrawl = true;
@@ -83,12 +84,46 @@ test('both kinds mingle: green and burnt orcs pair off to chat, and fight each o
 
 test('hungry, they go back to the hunt (wild as ever)', () => {
   const { w, orcs } = camp();
+  const { homeGuard } = require('./orcSettlement.ts');
   for (const o of orcs) o.orcHunger = 0.8;
   w.time = 12;
-  assert.ok(orcs.every((o) => !life.atLeisure(w, o)), 'no partying when hungry in the day');
+  assert.ok(orcs.some((o) => homeGuard(o)) && orcs.some((o) => !homeGuard(o)), 'a home guard + hunters');
+  assert.ok(orcs.filter((o) => !homeGuard(o)).every((o) => !life.atLeisure(w, o)), 'no partying when hungry in the day');
+  assert.ok(orcs.filter((o) => homeGuard(o)).every((o) => life.atLeisure(w, o)), 'but the home guard stays home: not all of them go out');
   w.daylight = 0.1;
   for (const o of orcs) o.orcHunger = 0.8;
   assert.ok(orcs.every((o) => life.atLeisure(w, o)), 'but at night they go home for the party (unless starving)');
   for (const o of orcs) o.orcHunger = 0.95;
   assert.ok(orcs.every((o) => !life.atLeisure(w, o)), 'starving: back out hunting even at night');
+});
+
+test('the games: races (all sorts of endings), piggybacks (some topple), high fives + shoves, and everybody laughs, nobody hurt', () => {
+  const games = require('./orcGames.ts');
+  const { w, orcs } = camp();
+  const hp0 = orcs.map((o) => o.hp);
+  const seen = new Set();
+  const said = [];
+  let rode = false;
+  // through two full rounds of everything
+  for (let s = 0; s < life.ACT_S * 24; s += 0.5) {
+    tick(w, 0.5);
+    for (const o of orcs) {
+      if (o.orcFun) seen.add(o.orcFun);
+      if (o.orcFun === 'ride' && o.z > 30) rode = true;
+      if (o.bubble && !said.includes(o.bubble.text)) said.push(o.bubble.text);
+    }
+  }
+  assert.ok(seen.has('tumble'), `someone falls over (${[...seen].join(',')})`);
+  assert.ok(rode, 'one up on another\'s shoulders');
+  assert.ok(said.some((t) => /GO!/.test(t)), 'a race starts');
+  assert.ok(said.some((t) => /WIN|TIE|Nobody wins/.test(t)), 'and someone wins (or nobody does)');
+  assert.ok(said.some((t) => /HIGH FI/.test(t)), 'high fives');
+  assert.ok(said.some((t) => /SHOVE/.test(t)), 'shoves');
+  assert.ok(said.some((t) => /Giddy-up|HEAVY/.test(t)), 'piggybacks');
+  assert.ok(said.some((t) => /HA/.test(t)), 'laughing');
+  orcs.forEach((o, k) => assert.ok(o.hp >= hp0[k] - 1e-9, 'nobody hurt'));
+  // races end all sorts of ways
+  const ends = new Set();
+  for (let r = 0; r < 10; r++) ends.add(games.raceEnd(r, 0));
+  assert.equal(ends.size, games.RACE_ENDS.length, 'every kind of ending comes round');
 });

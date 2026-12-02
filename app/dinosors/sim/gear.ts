@@ -15,8 +15,9 @@
 /*  Steel saddles + harness (a tribe kit) make every rider hit harder  */
 /*  from the saddle and take less up there.                            */
 /* ------------------------------------------------------------------ */
-import { ARMORS, ARMOR_BY_ID, HELMET_BY_ID, OUTFIT_BY_ID, SHIELDS, type ArmorDef } from "../data/colony";
+import { ARMORS, ARMOR_BY_ID, HELMET_BY_ID, OUTFITS, OUTFIT_BY_ID, SHIELDS, type ArmorDef } from "../data/colony";
 import type { HurtCause } from "./injury";
+import { season } from "./seasons";
 import type { Human } from "./types";
 import type { World } from "./world";
 
@@ -25,6 +26,23 @@ export const MIN_HARM = 0.12;
 /** Steel saddles: riders' hits from the saddle, and the harm they take up there. */
 export const SADDLE_DMG = 1.25;
 export const SADDLE_GUARD = 0.75;
+
+/** The cold months (autumn, winter, or any snow): when everyone of ours should have winter clothes. */
+export function coldMonths(w: World) {
+  const id = season(w).id;
+  return id === "autumn" || id === "winter" || w.weather.snow > 0.2;
+}
+
+/**
+ * How many of our people (children too) still have no winter clothes on and none spare on the rack, in the
+ * cold months (0 otherwise). While this is above 0 the hides are kept for winter gear.
+ */
+export function winterShort(w: World, armory: Record<string, number>) {
+  if (!coldMonths(w)) return 0;
+  const cold = w.humans.filter((h) => !h.stranger && !h.under && !(h.gear.outfit && OUTFIT_BY_ID[h.gear.outfit]?.winter)).length;
+  const spare = OUTFITS.reduce((n, o) => n + (o.winter ? armory[o.id] ?? 0 : 0), 0);
+  return Math.max(0, cold - spare);
+}
 
 const FIGHTERS = new Set(["guard", "hunter", "dragonSlayer", "eggRunner"]);
 

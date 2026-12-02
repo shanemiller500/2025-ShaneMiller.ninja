@@ -45,6 +45,8 @@ import { giveWorkers, canGive } from "./yetiTribute";
 import { say } from "./humans";
 import type { World } from "./world";
 import { yetiAmbushTick, yetiTucked } from "./yetiAmbush";
+import { routeThrough, spotWays } from "./passRoutes";
+import { layIce, lavaAcross, startBridge } from "./iceBridges";
 
 /** The clan's band number (every member's `yetiPack`): lower than any id, so other bands that meet it merge in. */
 export const CLAN_PACK = -7;
@@ -127,6 +129,10 @@ interface War {
   stealth: boolean;
   /** an envoy at our gates: what it wants, and till when it waits */
   demand?: { gold: number; workers: number; until: number };
+  /** a river of lava across the way: the ice bridge they've halted to lay over it, bank to bank (tiles) */
+  bridge?: { a: { tx: number; ty: number }; b: { tx: number; ty: number } };
+  /** an ice bridge they're going over now (bank to bank, tiles), and since when */
+  over?: { a: { tx: number; ty: number }; b: { tx: number; ty: number }; at: number };
 }
 /** What a war is against (picked before the party's made up). */
 type WarTarget = Pick<War, "kind" | "tribe" | "x" | "y" | "label">;
@@ -483,7 +489,9 @@ function warTick(w: World, c: Clan, wild: Dino[]) {
     const sx = next.x + Math.cos(a) * stop;
     const sy = next.y + Math.sin(a) * stop;
     const stealth = !envoy && c.tier >= 1;
-    c.war = { ...next, phase: "muster", since: w.elapsed, until: w.elapsed + WAR_LEN + 240, ids, leader: lead.id, sx, sy, best: Infinity, bestAt: w.elapsed, route: mountainRoute(w, gate, { x: sx, y: sy }), wp: 0, stealth };
+    c.war = { ...next, phase: "muster", since: w.elapsed, until: w.elapsed + WAR_LEN + 240, ids, leader: lead.id, sx, sy, best: Infinity, bestAt: w.elapsed, route: warPath(w, gate, { x: sx, y: sy }), wp: 0, stealth };
+    // (they know the ways through their own mountains, round the castle: passRoutes.ts)
+    spotWays(w, "yetis", gate.x, gate.y);
     for (const d of wild) if (ids.includes(d.id)) {
       jobs.delete(d);
       d.targetId = 0;
@@ -520,24 +528,10 @@ function warTick(w: World, c: Clan, wild: Dino[]) {
       w.sfx("drums", lead.x, lead.y, 0.7);
       if (Math.floor(t * 2) % 10 === 0) emote(lead, "🥁", 1.2);
     }
-    // over the mountains: waypoint by waypoint along the high ground (one it can't reach is passed by)
-    const wpt = war.route[war.wp];
-    if (wpt) {
-      const g = Math.hypot(lead.x - wpt.x, lead.y - wpt.y);
-      if (g < 80) {
-        war.wp++;
-        war.best = Infinity;
-        war.bestAt = w.elapsed;
-      } else if (g < war.best - 12) {
-        war.best = g;
-        war.bestAt = w.elapsed;
-      } else if (w.elapsed - war.bestAt > 8) {
-        war.wp++;
-        war.best = Infinity;
-        war.bestAt = w.elapsed;
-      }
-      if (war.wp < war.route.length && t < 260) return;
-    }
+    // a river of lava across the way: they halt and bridge it with ice (iceBridges.ts)
+    if (bridgeTick(w, war, lead, party, { x: war.sx, y: war.sy })) return;
+    // over the mountains: waypoint by waypoint, through the passes (one it can't reach is passed by)
+    if (followRoute(w, war, lead) && t < 260 + 25 * war.route.length) return;
     // the ambush spot keeps short of the enemy, on the side they're coming from
     if ((foes.length || war.kind === "town") && war.kind !== "envoy") {
       const a = Math.atan2(lead.y - war.y, lead.x - war.x);
@@ -598,10 +592,15 @@ function warTick(w: World, c: Clan, wild: Dino[]) {
     const left = foesOf(w, war, 1000);
     if (!left.length) return endWar(w, c, true);
     if (t > WAR_LEN || party.filter((d) => d.health > dinoFit(d)).length < 2) return endWar(w, c, false);
+    // the enemy over a river of lava from them: they bridge it with ice and go on over (iceBridges.ts)
+    const near = left.reduce((a, b) => (Math.hypot(a.x - lead.x, a.y - lead.y) < Math.hypot(b.x - lead.x, b.y - lead.y) ? a : b));
+    bridgeTick(w, war, lead, party, near);
     return;
   }
   if (war.phase === "home") {
-    if (party.every((d) => Math.hypot(d.x - gate.x, d.y - gate.y) < 220) || t > 150) {
+    // home the way they came: back through the passes (passRoutes.ts), over their ice bridges (or a new one)
+    if (!bridgeTick(w, war, lead, party, gate)) followRoute(w, war, lead);
+    if (party.every((d) => Math.hypot(d.x - gate.x, d.y - gate.y) < 220) || t > 150 + 25 * war.route.length) {
       c.war = null;
       for (const d of party) {
         d.hurry = false;
@@ -610,6 +609,51 @@ function warTick(w: World, c: Clan, wild: Dino[]) {
     }
   }
 }
+/** Yetis who've gone over the war's ice bridge (they're on with the war again). */
+const crossed = new WeakSet<Dino>();
+/**
+ * A war party Yeti while the war goes over an ice bridge: to its near end, then over to the far end (the lava's
+ * no place to cut a corner). False once it's across.
+ */
+function goOver(w: World, war: War, d: Dino) {
+  const o = war.over;
+  if (!o || crossed.has(d)) return false;
+  const a = { x: (o.a.tx + 0.5) * TILE, y: (o.a.ty + 0.5) * TILE };
+  const b = { x: (o.b.tx + 0.5) * TILE, y: (o.b.ty + 0.5) * TILE };
+  if (Math.hypot(d.x - b.x, d.y - b.y) < 40) {
+    crossed.add(d);
+    return false;
+  }
+  // (past halfway, or at the near end: on over; else to the near end first)
+  const past = (d.x - (a.x + b.x) / 2) * (b.x - a.x) + (d.y - (a.y + b.y) / 2) * (b.y - a.y) > 0;
+  const to = past || Math.hypot(d.x - a.x, d.y - a.y) < 30 ? b : a;
+  d.hurry = true;
+  if (d.state !== "wander" || Math.hypot(d.tx - to.x, d.ty - to.y) > 4) setState(d, "wander", to.x, to.y);
+  return true;
+}
+
+/** A war party Yeti while the ice bridge goes up: at the bank in a line, facing over the lava, breathing the cold into it. */
+function atTheBank(w: World, war: War, d: Dino) {
+  const br = war.bridge!;
+  const k = war.ids.indexOf(d.id);
+  const ax = (br.a.tx + 0.5) * TILE;
+  const ay = (br.a.ty + 0.5) * TILE;
+  const bx = (br.b.tx + 0.5) * TILE;
+  const by = (br.b.ty + 0.5) * TILE;
+  const len = Math.hypot(bx - ax, by - ay) || 1;
+  // (along the bank, either side of where the deck starts, a step back from the lava)
+  const along = ((k % 5) - 2) * 26;
+  const back = 18 + Math.floor(k / 5) * 26;
+  const p = { x: ax - ((by - ay) / len) * along - ((bx - ax) / len) * back, y: ay + ((bx - ax) / len) * along - ((by - ay) / len) * back };
+  if (Math.hypot(d.x - p.x, d.y - p.y) > 16) setState(d, "wander", p.x, p.y);
+  else {
+    if (d.state !== "idle") setState(d, "idle", d.x, d.y);
+    if ((Math.floor(w.elapsed) + d.id) % 4 === 0) emote(d, d.id % 2 ? "🧊" : "❄️", 1);
+  }
+  d.dir = bx > d.x ? 1 : -1;
+  return true;
+}
+
 /** Hurt worse than this, a Yeti sits a war out (and a war party that's mostly down pulls back). */
 const dinoFit = (_d: Dino) => 0.35;
 
@@ -633,6 +677,15 @@ function endWar(w: World, c: Clan, won: boolean) {
   }
   war.phase = "home";
   war.since = w.elapsed;
+  // the way home: back through the mountains by the ways through they know
+  const lead = w.dinos.find((d) => d.id === war.leader);
+  const site = castleSite(w);
+  if (lead && site) {
+    war.route = warPath(w, lead, gateOf(site));
+    war.wp = 0;
+    war.best = Infinity;
+    war.bestAt = w.elapsed;
+  }
   for (const d of w.dinos) if (war.ids.includes(d.id)) {
     d.targetId = 0;
     d.think = 0;
@@ -705,6 +758,8 @@ export function clanWarThink(w: World, d: Dino): boolean {
       return true;
     }
     case "march": {
+      if (war.bridge) return atTheBank(w, war, d);
+      if (goOver(w, war, d)) return true;
       const wpt = war.route[war.wp] ?? { x: war.sx, y: war.sy };
       if (isLead) {
         setState(d, "wander", wpt.x, wpt.y);
@@ -725,6 +780,8 @@ export function clanWarThink(w: World, d: Dino): boolean {
       return true;
     }
     case "attack": {
+      if (war.bridge) return atTheBank(w, war, d);
+      if (goOver(w, war, d)) return true;
       if (d.state === "chase" && d.targetId) return false;
       const foes = foesOf(w, war, 1000);
       if (!foes.length) return true;
@@ -736,11 +793,14 @@ export function clanWarThink(w: World, d: Dino): boolean {
       return true;
     }
     case "home": {
+      if (war.bridge) return atTheBank(w, war, d);
+      if (goOver(w, war, d)) return true;
       const k = war.ids.indexOf(d.id);
-      // home in a column behind the warlord
-      if (isLead) setState(d, "wander", gate.x, gate.y);
+      // home in a column behind the warlord (back through the mountains by the passes: passRoutes.ts)
+      const to = war.route[war.wp] ?? gate;
+      if (isLead) setState(d, "wander", to.x, to.y);
       else {
-        const p = slot(war, d, lead, gate.x, gate.y);
+        const p = slot(war, d, lead, to.x, to.y);
         setState(d, "wander", k % 2 ? p.x : lead.x - (p.x - lead.x) * 0.2, p.y);
       }
       return true;
@@ -1029,6 +1089,105 @@ function refuse(w: World, c: Clan, war: War, lead: Dino, why: string) {
  * A war party's way from (a) to (b): a waypoint every ROUTE_STEP px, each moved up onto the highest walkable
  * ground (snow best) within a few hundred px of the straight line. They keep to the ridges + snowfields.
  */
+/**
+ * A war party's whole way from a to b: through the mountains in the way by the passes + valleys (the ones the
+ * clan knows; else the nearest, to find: passRoutes.ts), and along the high ground on the open stretches between.
+ */
+function warPath(w: World, a: { x: number; y: number }, b: { x: number; y: number }) {
+  const via = routeThrough(w, "yetis", a, b);
+  const out: { x: number; y: number }[] = [];
+  // (the open stretch up to the first way through, and on from the last: along the high ground)
+  out.push(...mountainRoute(w, a, via[0] ?? b));
+  if (via.length) {
+    out.push(...via);
+    out.push(...mountainRoute(w, via[via.length - 1], b));
+  }
+  return out;
+}
+
+/**
+ * A river of lava across the warlord's way (toward the next waypoint, or `end`): the war party halts at the bank
+ * and lays an ice bridge over it, everyone at the bank working. True while they're at it.
+ */
+function bridgeTick(w: World, war: War, lead: Dino, party: Dino[], end: { x: number; y: number }) {
+  // going over one: till they're all across (or it's taken too long)
+  if (war.over) {
+    const far = { x: (war.over.b.tx + 0.5) * TILE, y: (war.over.b.ty + 0.5) * TILE };
+    if (party.every((d) => crossed.has(d) || Math.hypot(d.x - far.x, d.y - far.y) < 60) || w.elapsed - war.over.at > 60) {
+      war.over = undefined;
+      for (const d of party) crossed.delete(d);
+    }
+    return false;
+  }
+  if (!war.bridge) {
+    const to = war.phase === "attack" ? end : war.route[war.wp] ?? end;
+    const x = lavaAcross(w, lead.x, lead.y, to.x, to.y);
+    if (!x) return false;
+    // (one of their bridges is right there: over it they go)
+    if (x.existing) {
+      war.over = { a: x.a, b: x.b, at: w.elapsed };
+      return false;
+    }
+    war.bridge = { a: x.a, b: x.b };
+    w.sfx("roar", lead.x, lead.y, 1, 0.5);
+    emote(lead, "🧊", 2);
+    if (!w.flags.has("iceBridgeStart") && w.inView(lead.x, lead.y, 400)) {
+      w.flags.add("iceBridgeStart");
+      w.toast("🧊", "The Yeti war party has come to a river of LAVA... and they're not turning back: they're breathing the cold into it and laying an ICE BRIDGE across!", lead.x, lead.y);
+    }
+  }
+  const br = startBridge(w, war.bridge.a, war.bridge.b);
+  if (!br) {
+    war.bridge = undefined;
+    return false;
+  }
+  const bank = { x: (war.bridge.a.tx + 0.5) * TILE, y: (war.bridge.a.ty + 0.5) * TILE };
+  const crew = party.filter((d) => Math.hypot(d.x - bank.x, d.y - bank.y) < 170).length;
+  // frost blown over the lava, steam hissing up off it
+  if (crew && w.inView(bank.x, bank.y, 300)) {
+    const i = br.steps[Math.min(br.steps.length - 1, Math.floor(br.built * br.steps.length))][0];
+    const px = (i % MAP_W) * TILE + TILE / 2;
+    const py = Math.floor(i / MAP_W) * TILE + TILE / 2;
+    w.particles.burst(P.Steam, px, py, 4, 30, { z: 8, vz: 50, size: 12, max: 1.1, color: "rgba(230,240,250,0.7)" });
+  }
+  if (layIce(w, br, crew, 0.5)) {
+    war.over = { a: war.bridge.a, b: war.bridge.b, at: w.elapsed };
+    war.bridge = undefined;
+    war.best = Infinity;
+    war.bestAt = w.elapsed;
+    emote(lead, "💪", 1.6);
+    return false;
+  }
+  // (working at it: not stuck)
+  war.best = Infinity;
+  war.bestAt = w.elapsed;
+  return true;
+}
+
+/**
+ * On along the route (the march out, or home): true while there are waypoints left. One the warlord can't get any
+ * nearer to is passed by; it learns the ways through it comes near.
+ */
+function followRoute(w: World, war: War, lead: Dino) {
+  if (Math.floor(w.elapsed * 2) % 2 === 0) spotWays(w, "yetis", lead.x, lead.y);
+  const wpt = war.route[war.wp];
+  if (!wpt) return false;
+  const g = Math.hypot(lead.x - wpt.x, lead.y - wpt.y);
+  if (g < 80) {
+    war.wp++;
+    war.best = Infinity;
+    war.bestAt = w.elapsed;
+  } else if (g < war.best - 12) {
+    war.best = g;
+    war.bestAt = w.elapsed;
+  } else if (w.elapsed - war.bestAt > 8) {
+    war.wp++;
+    war.best = Infinity;
+    war.bestAt = w.elapsed;
+  }
+  return war.wp < war.route.length;
+}
+
 function mountainRoute(w: World, a: { x: number; y: number }, b: { x: number; y: number }) {
   const out: { x: number; y: number }[] = [];
   const len = Math.hypot(b.x - a.x, b.y - a.y);

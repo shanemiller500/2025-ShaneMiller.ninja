@@ -132,6 +132,8 @@ function nearestFoe(w: World, me: Dino, r: number, leash: number): Foe | null {
   }
   for (const b of w.rivals.brutes) {
     if (Math.abs(b.x - me.x) > bd || !okBrute(b) || !ok(b.x, b.y)) continue;
+    // (the lava snake leaves the orcs be: they share the lava lands in peace)
+    if (b.orc && me.species === "lavaSnake") continue;
     const dist = Math.hypot(b.x - me.x, b.y - me.y);
     if (dist < bd) {
       bd = dist;

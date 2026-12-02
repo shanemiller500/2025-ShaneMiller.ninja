@@ -56,6 +56,7 @@ import { keeperThink } from "./ourCatapults";
 import { researchShortages } from "./researchNeeds";
 import { OUTFIT_BY_ID } from "../data/colony";
 import { inDeepWoods, SMALL_SLOW } from "./deepWoods";
+import { noWayFound, passLeg } from "./passRoutes";
 
 /** How far someone will run to patch up a friend who's knocked out. */
 const RESCUE_R = 900;
@@ -225,7 +226,25 @@ function walkOk(w: World, h: Human, x: number, y: number) {
  * Walk toward (tx, ty) along a nav path (around walls, through gates,
  * up stairs onto walkways). Returns true on arrival.
  */
-export function moveHuman(w: World, h: Human, dt: number) {
+export function moveHuman(w: World, h: Human, dt: number): boolean {
+  // mountains in the way: walk the way through them they know (or go and look for one) first (passRoutes.ts)
+  const leg = h.level === 0 && !h.wantTop && !h.aloft ? passLeg(w, h, h.tx, h.ty) : null;
+  if (leg) {
+    const gx = h.tx;
+    const gy = h.ty;
+    h.tx = leg.x;
+    h.ty = leg.y;
+    try {
+      walkHuman(w, h, dt);
+    } finally {
+      h.tx = gx;
+      h.ty = gy;
+    }
+    return false;
+  }
+  return walkHuman(w, h, dt);
+}
+function walkHuman(w: World, h: Human, dt: number): boolean {
   const mount = h.riding ? w.dinoById(h.riding) : null;
   if (h.riding && !mount) h.riding = 0;
   const wantLevel = h.wantTop ? 1 : 0;
@@ -243,7 +262,10 @@ export function moveHuman(w: World, h: Human, dt: number) {
     if (!easy) {
       const path = w.nav.find(w, navClass(w, h), h.x, h.y, h.level, h.tx, h.ty, wantLevel);
       if (path === undefined) h.pathKey = 0; // out of budget: ask again next frame
-      else h.path = path;
+      else {
+        h.path = path;
+        if (path === null) noWayFound(w, h);
+      }
     }
   }
   // next waypoint: the path, then the exact goal

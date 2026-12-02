@@ -948,7 +948,9 @@ export interface Brute {
   orcFeast?: number;
   orcRecovering?: boolean;
   /** an orc at home having fun (orcCampLife.ts): dancing, cheering a play-fight, in one, chatting, fussing over a captive */
-  orcFun?: "dance" | "cheer" | "brawl" | "chat" | "tease";
+  orcFun?: "dance" | "cheer" | "brawl" | "chat" | "tease" | "build" | "tumble" | "ride" | "haul" | "toss";
+  /** an orc carrying a rock home over its head for the camp (orcSettlement.ts) */
+  orcRock?: boolean;
   orcTargetKind?: "human" | "brute" | "dino" | "monk";
   /** Lava Kingdom allies, with their own brain (lavaOrcs.ts). */
   orc?: "green" | "burnt";

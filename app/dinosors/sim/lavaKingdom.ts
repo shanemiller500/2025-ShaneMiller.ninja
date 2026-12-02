@@ -26,6 +26,7 @@
 /*  are saved (world flags). Only the throwers' aim uses dice (the     */
 /*  Lava Monsters' own): the rest of the world plays out the same.     */
 /* ------------------------------------------------------------------ */
+import { landsTick } from "./lavaLands";
 import { inKingdomLand, kingdomMoved, kingdomSeat } from "./kingdomSeat";
 import { emote, setState } from "./dinos";
 import { inTub, isLavaFolk, lavaLob, lavaTub, lavaWalkable, onCone } from "./lavaFolk";
@@ -161,6 +162,8 @@ export function lavaKingdomTick(w: World) {
   castleTick(w);
   // …and inside its walls, the realm: forge, fire fountain, fire pillars, ember garden, temple, statue (lavaRealm.ts)
   realmTick(w);
+  // …and out over the whole lava lands: the river wall + the villages (lavaLands.ts)
+  landsTick(w);
   // …and out from its gate, the fire road to the Yetis: lava bridges, fire beacons, fire marches (lavaRoads.ts)
   lavaRoadsTick(w);
   // home: spouts spread the land, ambushes spring, the sleepers wake (lavaHome.ts)

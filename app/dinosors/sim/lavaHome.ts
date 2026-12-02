@@ -18,7 +18,7 @@
 /*                                                                     */
 /*  Saved: how many spouts each kingdom has opened (a world flag).     */
 /* ------------------------------------------------------------------ */
-import { kingdomSeat } from "./kingdomSeat";
+import { kingdomMoved, kingdomSeat } from "./kingdomSeat";
 import { emote, setState } from "./dinos";
 import { hideoutOf, isTucked, tuck, tucked, untuck } from "./hideouts";
 import { goHome, isLavaFolk, lavaRain, lavaWalkable, march, nearestFoe, onCone, posOf } from "./lavaFolk";
@@ -183,8 +183,9 @@ function builtThings(w: World): { x: number; y: number; r: number }[] {
   // the castle ring itself (towers + walls), and the fortress of the Eye round the cone
   for (const c of lavaCastles(w)) for (const pc of c.pieces) list.push({ x: pc.x, y: pc.y, r: pc.kind === "tower" ? 60 : 40 });
   for (const e of lavaEyes(w)) {
-    const v = kingdomSeat(w, e.vi);
-    if (w.volcanoes[e.vi] && e.built > 0) list.push({ x: v.x, y: v.y + 80, r: 470 });
+    // (the Eye on its volcano: the whole fortress round the cone, or, a kingdom out at its own seat, its dark tower perched up on it)
+    const v = w.volcanoes[e.vi];
+    if (v && e.built > 0) list.push({ x: v.x, y: v.y + 80, r: kingdomMoved(w, e.vi) ? 340 : 470 });
   }
   for (const r of lavaRealms(w)) for (const pc of r.pieces) list.push({ x: pc.x, y: pc.y, r: 90 });
   for (const k of lavaKingdoms(w)) list.push({ x: k.throne.x, y: k.throne.y, r: 80 });

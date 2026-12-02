@@ -89,7 +89,11 @@ import { warArrows, warPose } from "../sim/lavaWar";
 /** The Lava King's throne is drawn this much bigger, and lifts him this high when he sits on it (px). */
 const THRONE_SCALE = 1.25;
 const THRONE_SEAT = 34 * THRONE_SCALE + 14 - 6;
-import { drawLavaTower, drawLavaWall } from "./lavaCastleArt";
+import { drawLavaGate, drawLavaTower, drawLavaWall } from "./lavaCastleArt";
+import { landBuilt, lavaLandsOf } from "../sim/lavaLands";
+import { campOf, hasTools, pieceBuilt as orcPieceBuilt, pieceFits as orcPieceFits, PLAN as ORC_PLAN } from "../sim/orcSettlement";
+import { tossedRocks } from "../sim/orcGames";
+import { drawOrcPiece, drawRockHeap, drawTossedRock } from "./orcSettlementArt";
 import { drawIcicle, drawIcicleLance, drawStuckIcicle } from "./iceSiegeArt";
 import { iceSiege, icicleAt, icicles, stuckIcicles } from "../sim/iceSiege";
 import { shieldPose } from "../sim/lavaShield";
@@ -101,7 +105,7 @@ import { drawLavaSpout, drawPostFrost, drawTreeLurker } from "./hideoutArt";
 import { drawFieldCone, drawLavaRiver } from "./volcanoFieldArt";
 import { CONE, conePhase, fieldCones, greatRivers, isFord, isLoneFord } from "../sim/volcanoField";
 import { kingdomMoved, kingdomSeat } from "../sim/kingdomSeat";
-import { coversVolcano, drawEyeTower, EYE_Y } from "./lavaEyeArt";
+import { coversVolcano, drawEyeTower, EYE_Y, SEAT_EYE_Y, TOWER_SCALE } from "./lavaEyeArt";
 import { lavaEyes } from "../sim/lavaEye";
 import { drawRealmPiece } from "./lavaRealmArt";
 import { DECK_E, DECK_N, DECK_S, DECK_W, drawBeacon, drawCatapult as drawLavaCatapult, drawDeckTile, drawHearth, drawLavaBoulder, drawLavaLance } from "./lavaRoadsArt";
@@ -135,6 +139,8 @@ import { estates, type Estate } from "../sim/estate";
 import { drawAwningLink, drawCastleSite, drawCastleWing, drawCastleKeep, drawCompoundGrounds, drawCompoundWing, drawCourtyard, drawGallery } from "./castleArt";
 import { compoundOf, keepHeight, wingUnits } from "../sim/castleCompound";
 import { seasonAt } from "../sim/seasons";
+import { iceBridges } from "../sim/iceBridges";
+import { drawIceDeck } from "./iceBridgeArt";
 
 export interface Camera {
   x: number;
@@ -249,16 +255,23 @@ const K_SPOUT = 196;
 const K_FIELDCONE = 200;
 /** the Eye of the Volcano's tower, out at a kingdom's own seat (sim/kingdomSeat.ts) */
 const K_EYESEAT = 201;
+/** the Lava Kingdom's works out over the lava lands: the river wall + its gates, the villages (sim/lavaLands.ts) */
+const K_LANDS = 202;
 /** the frost round a Yeti ambush tree (sim/yetiAmbush.ts) */
 const K_YPOST = 197;
 /** the fire road (lavaRoads.ts): a lava bridge's deck tile, a fire beacon, a fire march's hearth */
 const K_LDECK = 180;
+/** a Yeti ice bridge's deck tile over a lava river (iceBridges.ts) */
+const K_IDECK = 214;
 const K_LBEACON = 181;
 const K_LHEARTH = 182;
 /** a Yeti clan lookout tower (yetiTowers.ts) */
 const K_YTOWER = 183;
 const K_REALM_MONUMENT = 198;
 const K_ORC_CAMP = 199;
+/** the orcs' stone camp (orcSettlement.ts): a piece (camp*1000 + k), its rock pile (k = 999); a tossed rock */
+const K_ORC_BUILD = 203;
+const K_ORC_TOSS = 204;
 const K_LODGE = 74;
 const K_CARAVAN = 60;
 const K_GALLERY = 61;
@@ -785,6 +798,13 @@ export class Renderer {
       // (a giant grows as big as a volcano: wider margins so it never pops in at the edge)
       if (sp.x > x0 - 480 && sp.x < x1 + 480 && sp.y > y0 - 80 && sp.y < y1 + 1300) add(sp.y, K_SPOUT, i);
     });
+    // the Lava Kingdom's works out over the lava lands (lavaLands.ts): every piece that's started
+    lavaLandsOf(w).forEach((ll, li) => {
+      for (let pi = 0; pi <= Math.min(ll.done, ll.pieces.length - 1); pi++) {
+        const p = ll.pieces[pi];
+        if (p.x > x0 - 120 && p.x < x1 + 120 && p.y > y0 - 20 && p.y < y1 + 200 && landBuilt(ll, pi) > 0) add(p.y, K_LANDS, li * 10000 + pi);
+      }
+    });
     // the volcano field's tall volcanoes (volcanoField.ts): tall, so wide margins below the view
     fieldCones(w).forEach((fc, i) => {
       const fw = CONE.w * fc.s * 1.5;
@@ -838,6 +858,20 @@ export class Renderer {
         }
       }
     }
+    // the Yetis' ice bridges over the lava rivers (iceBridges.ts): deck tile by tile, as far as it's laid
+    this.iceDeckList.length = 0;
+    for (const br of iceBridges(w)) {
+      const shown = Math.min(br.steps.length, Math.ceil(br.built * br.steps.length - 1e-6));
+      for (let k = 0; k < shown; k++) {
+        for (const i of br.steps[k]) {
+          const px = (i % MAP_W) * TILE;
+          const py = Math.floor(i / MAP_W) * TILE;
+          if (px < x0 - TILE || px > x1 || py < y0 - TILE || py > y1 + TILE) continue;
+          add(py - 2, K_IDECK, this.iceDeckList.length);
+          this.iceDeckList.push({ i, fresh: br.built < 1 ? 1 : 0, post: k % 3 === 1 });
+        }
+      }
+    }
     // the Yeti clan's lookout towers (yetiTowers.ts)
     yetiTowers(w).forEach((tw, i) => {
       if (tw.built > 0 && tw.x > x0 - 120 && tw.x < x1 + 120 && tw.y > y0 - 10 && tw.y < y1 + 340) add(tw.y, K_YTOWER, i);
@@ -850,6 +884,15 @@ export class Renderer {
     if (w.flags.has(EASTERN_REALMS_FLAG)) ORC_CAMPS.forEach((_, i) => {
       const p = orcCamp(w, i);
       if (p.x > x0 - 170 && p.x < x1 + 170 && p.y > y0 - 60 && p.y < y1 + 160) add(p.y + 45, K_ORC_CAMP, i);
+      // their stone camp round it, and the camp's rock pile
+      if (p.x < x0 - 420 || p.x > x1 + 420 || p.y < y0 - 300 || p.y > y1 + 360) return;
+      ORC_PLAN.forEach((pc, k) => {
+        if (orcPieceBuilt(w, i, k) > 0 && orcPieceFits(w, p, k)) add(p.y + pc.dy, K_ORC_BUILD, i * 1000 + k);
+      });
+      if (campOf(w, i).stone > 0) add(p.y + 62, K_ORC_BUILD, i * 1000 + 999);
+    });
+    tossedRocks(w).forEach((r, i) => {
+      if (r.x0 > x0 - 200 && r.x0 < x1 + 200 && r.y0 > y0 - 200 && r.y0 < y1 + 200) add(Math.max(r.y0, r.y1) + 40, K_ORC_TOSS, i);
     });
     // inside the Lava Kingdoms: forge, fire fountain, fire pillars, ember garden, temple, statue (lavaRealm.ts)
     lavaRealms(w).forEach((lr, ri) => {
@@ -1030,10 +1073,10 @@ export class Renderer {
       const moved = kingdomMoved(w, vi);
       const tall = !moved && lavaEyes(w).some((e) => e.vi === vi && e.built > 0) ? 900 : 0;
       if (vo.x + 450 > x0 && vo.x - 450 < x1 && vo.y - 400 - tall < y1 && vo.y + 200 > y0) add(vo.y + 150, K_VOLCANO, vi);
-      // (a kingdom out at its own seat: the Eye's tower stands there, the volcano clear behind it)
+      // (a kingdom out at its own seat: its great tower stands at the heart of its castle, the volcano whole behind it)
       if (moved && lavaEyes(w).some((e) => e.vi === vi && e.built > 0)) {
         const st = kingdomSeat(w, vi);
-        if (st.x + 450 > x0 && st.x - 450 < x1 && st.y - 1300 < y1 && st.y + 200 > y0) add(st.y + 150, K_EYESEAT, vi);
+        if (st.x + 700 > x0 && st.x - 700 < x1 && st.y - 1400 < y1 && st.y + 260 > y0) add(st.y + 150, K_EYESEAT, vi);
       }
     }
     for (let i = 0; i < this.peaks.length; i++) {
@@ -1381,7 +1424,7 @@ export class Renderer {
           c.translate(b.x, b.y - b.z);
           const bc = w.rivals.clan(b.clan);
           // after dark, a Tree Person nobody has spotted is only a shadow with glinting eyes
-          if (b.orc) drawOrc(c, b, this.t);
+          if (b.orc) drawOrc(c, b, this.t, hasTools(w, b.orcCamp ?? 0));
           else if (b.tree) drawTreeFolk(c, b, this.t, b.tint ?? "#d94f2a", w.daylight < 0.3 && !((b.spotT ?? 0) > 0));
           // a Sand Person: faint out on the dunes until someone spots them
           else if (b.sand) drawSandFolk(c, b, this.t, b.tint ?? "#c0392b", !w.sandFolk.seen(w, b) ? 2 : isSandTile(w.terrain.tileAt(b.x, b.y)) ? 1 : 0);
@@ -1424,6 +1467,15 @@ export class Renderer {
           c.scale(st.dir, 1);
           this.statuePose.t = 1.3 + (st.id % 7);
           paintLava(c, st.L, this.statuePose, true);
+          c.restore();
+          break;
+        }
+        case K_IDECK: {
+          const d = this.iceDeckList[it.i];
+          if (!d) break;
+          c.save();
+          c.translate((d.i % MAP_W) * TILE, Math.floor(d.i / MAP_W) * TILE);
+          drawIceDeck(c, TILE, d.i, this.t, d.fresh, d.post);
           c.restore();
           break;
         }
@@ -1489,6 +1541,22 @@ export class Renderer {
           if (m) drawRealmMonument(c, m, this.t);
           break;
         }
+        case K_ORC_BUILD: {
+          const ci = Math.floor(it.i / 1000);
+          const k = it.i % 1000;
+          const p = orcCamp(w, ci);
+          if (k === 999) drawRockHeap(c, p.x - 60, p.y + 62, campOf(w, ci).stone);
+          else {
+            const pc = ORC_PLAN[k];
+            if (pc) drawOrcPiece(c, pc.kind, p.x + pc.dx, p.y + pc.dy, orcPieceBuilt(w, ci, k), this.t, k, pc.hx, pc.hy);
+          }
+          break;
+        }
+        case K_ORC_TOSS: {
+          const r = tossedRocks(w)[it.i];
+          if (r) drawTossedRock(c, r, w.elapsed);
+          break;
+        }
         case K_ORC_CAMP: {
           const p = orcCamp(w, it.i);
           const n = w.rivals.brutes.filter((b) => b.orcPrison && Math.hypot(b.x - p.x, b.y - p.y) < 180).length;
@@ -1516,6 +1584,22 @@ export class Renderer {
           c.translate(sp.x + (gr.swell ? Math.sin(this.t * 60) * 2.5 * gr.swell : 0), sp.y);
           c.scale(gr.scale, gr.scale);
           drawLavaSpout(c, this.t, sp.vi * 7 + sp.i * 1.7, spoutLurker(w, sp), gr.swell, gr.blown, gr.giant ? 5 : 1);
+          c.restore();
+          break;
+        }
+        case K_LANDS: {
+          const ll = lavaLandsOf(w)[Math.floor(it.i / 10000)];
+          const pi = it.i % 10000;
+          const p = ll?.pieces[pi];
+          if (!ll || !p) break;
+          const lit = w.flags.has(`lavaKingdom:${ll.vi}`);
+          const b = landBuilt(ll, pi);
+          c.save();
+          c.translate(p.x, p.y);
+          if (p.kind === "wall") drawLavaWall(c, b, lit, this.t, pi);
+          else if (p.kind === "tower") drawLavaTower(c, b, lit, this.t, pi, 99);
+          else if (p.kind === "gate") drawLavaGate(c, b, lit, this.t, pi);
+          else drawRealmPiece(c, p.kind, b, lit, this.t, pi, 1);
           c.restore();
           break;
         }
@@ -1946,7 +2030,7 @@ export class Renderer {
           // the Lava Kingdom's Eye of the Volcano: a fortress raised right round the cone, a tower into the
           // sky, a great eye at the top looking about (sim/lavaEye.ts). Once it's risen past the crater, the
           // volcano is inside it (not drawn)
-          // (a kingdom out at its own seat draws its Eye there: K_EYESEAT)
+          // (a kingdom out at its own seat draws its great tower there: K_EYESEAT)
           const eye = kingdomMoved(w, it.i) ? undefined : lavaEyes(w).find((e) => e.vi === it.i);
           if (!eye || !coversVolcano(eye.built)) {
             drawVolcano(c, vo.glow, vo.phase === "erupt" || vo.phase === "ash", this.t, vo.extinct);
@@ -1973,7 +2057,10 @@ export class Renderer {
           const dl = Math.atan2(Math.sin(eye.look - was.a), Math.cos(eye.look - was.a));
           const look = was.a + dl * Math.min(1, Math.max(0, this.t - was.t) * 2.5);
           this.eyeLook.set(it.i, { a: look, t: this.t });
-          drawEyeTower(c, eye.built, eye.lit, look, this.t, eye.erupting);
+          // (the great tower: bigger than the old fortress round a cone, standing on its own foot)
+          c.translate(0, 150 * (1 - TOWER_SCALE));
+          c.scale(TOWER_SCALE, TOWER_SCALE);
+          drawEyeTower(c, eye.built, eye.lit, look, this.t, eye.erupting, false, true);
           c.restore();
           break;
         }
@@ -3123,6 +3210,7 @@ export class Renderer {
   private damList: DamSite[] = [];
   /** the fire road's deck tiles + beacons + hearths in view this frame */
   private deckList: { wk: LavaWork; i: number; heat: number; mask: number; post: boolean }[] = [];
+  private iceDeckList: { i: number; fresh: number; post: boolean }[] = [];
   private beaconList: LavaWork[] = [];
   private hearthList: Hearth[] = [];
   private statuePose: DinoPose = { ...restPose(), stone: true, heat: 0 };
@@ -4999,7 +5087,7 @@ export class Renderer {
     // the Eye of the Volcano, burning at the top of its tower (lavaEye.ts)
     for (const e of lavaEyes(w)) {
       const vo = kingdomSeat(w, e.vi);
-      if (e.lit && e.built >= 0.9) add(vo.x, vo.y + EYE_Y, 520 * flick(e.vi + 7), 0.95, 2);
+      if (e.lit && e.built >= 0.9) add(vo.x, vo.y + SEAT_EYE_Y, 520 * flick(e.vi + 7), 0.95, 2);
     }
     for (const b of lavaBalls(w)) add(b.x, b.y - b.z, 80, 0.6, 2);
     const burning = aflameNow(w);

@@ -1,5 +1,7 @@
 import { sp } from "../data/species";
-import { orcCampLife } from "./orcCampLife";
+import { isLavaBeast } from "./lavaBeastKinds";
+import { atLeisure, NIGHT_HUNGER, orcCampLife } from "./orcCampLife";
+import { addStone, GUARD_R, hasTools, homeGuard, settlementWork, TOOL_HIT } from "./orcSettlement";
 import { dies } from "./death";
 import { sizeOf } from "./dinos";
 import { hurtHuman } from "./injury";
@@ -13,7 +15,52 @@ import { MAP_W, MAP_H, T, TILE, type Brute, type Dino, type Human } from "./type
 import type { World } from "./world";
 
 type Prey = Human | Brute | Dino | Monk;
-interface Pack { id: number; target: number; kind: Prey["kind"]; thinkAt: number; x: number; y: number }
+interface Pack { id: number; target: number; kind: Prey["kind"]; thinkAt: number; x: number; y: number; banned?: Map<number, number> }
+
+/**
+ * Not getting stuck in the mountains: an orc that's barely moved in STUCK_S while it's meant to be going somewhere
+ * makes its pack give up on what it was after (that one's out of reach: BAN_S) and go for something else; stuck for
+ * UNSTICK_S it steps out onto the nearest open ground and heads home.
+ */
+export const STUCK_S = 5;
+const UNSTICK_S = 9;
+const BAN_S = 90;
+/** It counts as getting somewhere if it's moved this far (px). */
+const PROGRESS = 40;
+const progress = new WeakMap<Brute, { x: number; y: number; at: number }>();
+
+/** How long this orc's been getting nowhere (s), while it's meant to be on the move. */
+export function stuckFor(w: World, b: Brute) {
+  const p = progress.get(b);
+  if (!p || w.elapsed < p.at) {
+    progress.set(b, { x: b.x, y: b.y, at: w.elapsed });
+    return 0;
+  }
+  if (Math.hypot(b.x - p.x, b.y - p.y) > PROGRESS) {
+    p.x = b.x;
+    p.y = b.y;
+    p.at = w.elapsed;
+    return 0;
+  }
+  return w.elapsed - p.at;
+}
+
+/** The nearest open ground a pack can walk on (px), from (x, y), or null. */
+function openGround(w: World, x: number, y: number, r = 6) {
+  const tx = Math.floor(x / TILE);
+  const ty = Math.floor(y / TILE);
+  for (let d = 1; d <= r; d++) for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const px = (tx + Math.round(Math.cos(a) * d) + 0.5) * TILE;
+    const py = (ty + Math.round(Math.sin(a) * d) + 0.5) * TILE;
+    if (w.nav.passable("dino", px, py) && w.nav.passable("dino", px + TILE, py) && w.nav.passable("dino", px - TILE, py) && w.nav.passable("dino", px, py + TILE) && w.nav.passable("dino", px, py - TILE)) return { x: px, y: py };
+  }
+  return null;
+}
+/** Has this orc's progress been reset (it's got out, or it's been given a new start)? */
+function resetProgress(w: World, b: Brute) {
+  progress.set(b, { x: b.x, y: b.y, at: w.elapsed });
+}
 const packs = new WeakMap<World, Map<number, Pack>>();
 const burnAt = new WeakMap<Brute, number>();
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -24,7 +71,9 @@ function edible(e: Prey) {
   if (e.kind === "monk") return (e.hp ?? 1) > 0 && e.glow <= 0 && e.z < 8;
   if (e.kind === "human") return !e.under && !e.aloft && !e.chariot && !e.riding && !e.captive && !e.hung && !e.yetiHeld && !e.snatched && e.level === 0;
   if (e.kind === "brute") return !e.orc && !e.orcCaptor && e.hp > 0 && !e.snatched && !e.falling && !e.boat && !e.onDragon && e.z < 12;
-  return e.species !== "lavaFolk" && e.species !== "stoneFolk" && !e.under && !e.caged && !e.netted && e.health > 0 && e.state !== "carried" && e.state !== "faint" && e.z < 12 && sp(e.species).move !== "swim";
+  // (never the Lava Monsters nor the lava lands' beasts: the orcs share the lava lands with them in peace. The Stone
+  //  People though: smashed up for their stone, orcSettlement.ts)
+  return e.species !== "lavaFolk" && !isLavaBeast(e) && !e.under && !e.caged && !e.netted && e.health > 0 && e.state !== "carried" && e.state !== "faint" && e.z < 12 && sp(e.species).move !== "swim";
 }
 
 /** Three-orc hunting packs share a quarry and travel as a group instead of milling separately at camp. */
@@ -38,10 +87,15 @@ export function orcPack(w: World, b: Brute): Pack {
   pack.thinkAt = w.elapsed + 2;
   const war = lavaWarActive(w);
   let best = Infinity, prey: Prey | null = null;
+  const banned = pack.banned;
   const consider = (e: Prey) => {
     if (!edible(e)) return;
+    // (one they couldn't get at, up in the mountains: left alone a while)
+    if (banned && (banned.get(e.id) ?? 0) > w.elapsed) return;
     const snow = e.kind === "brute" && e.snow || e.kind === "dino" && e.species === "yeti";
-    const score = dist(b, e) * (war && snow ? 0.45 : 1) + (e.kind === "dino" && sizeOf(e) > 110 ? 180 : 0);
+    // (the Stone People: the orcs go for them first, they want the stone)
+    const rock = e.kind === "dino" && e.species === "stoneFolk";
+    const score = dist(b, e) * (war && snow ? 0.45 : rock ? 0.5 : 1) + (e.kind === "dino" && sizeOf(e) > 110 && !rock ? 180 : 0);
     if (score < best) { best = score; prey = e; }
   };
   for (const h of w.humans) consider(h);
@@ -63,9 +117,20 @@ export function orcPack(w: World, b: Brute): Pack {
   else {
     pack.target = 0;
     const home = orcCamp(w, b.orcCamp ?? 0);
-    const a = id * 2.3 + Math.floor(w.elapsed / 15) * 1.7;
-    pack.x = Math.max(2 * TILE, Math.min((MAP_W - 3) * TILE, home.x + Math.cos(a) * 900));
-    pack.y = Math.max(3 * TILE, Math.min((MAP_H - 6) * TILE, home.y + Math.sin(a) * 650));
+    // roaming: somewhere round home they can actually get to (open ground, a clear walk from home), never up in the peaks
+    pack.x = home.x;
+    pack.y = home.y;
+    for (let k = 0; k < 8; k++) {
+      const a = id * 2.3 + Math.floor(w.elapsed / 15) * 1.7 + k * 0.8;
+      const r = 900 - k * 80;
+      const x = Math.max(2 * TILE, Math.min((MAP_W - 3) * TILE, home.x + Math.cos(a) * r));
+      const y = Math.max(3 * TILE, Math.min((MAP_H - 6) * TILE, home.y + Math.sin(a) * r * 0.72));
+      if (openGround(w, x, y, 0) || (w.nav.passable("dino", x, y) && w.nav.lineClear("dino", home.x, home.y, x, y))) {
+        pack.x = x;
+        pack.y = y;
+        break;
+      }
+    }
   }
   return pack;
 }
@@ -85,11 +150,54 @@ function meal(w: World, b: Brute, prey: Prey) {
   }
 }
 
+/** A Stone Person smashed apart: no meal in it, but rocks: some carried home now, the pile left to haul. */
+function rocks(w: World, b: Brute) {
+  addStone(w, b.orcCamp ?? 0, 1);
+  b.orcRock = true;
+  say(b, ["Rocks for the camp!", "SMASHED! Mine now!", "Good rocks! Big rocks!"][b.id % 3], 2);
+  if (!w.flags.has("orcStoneHunt")) {
+    w.flags.add("orcStoneHunt");
+    w.toast("🪨", "The orcs smash the Stone People apart for their stone: tools, buildings and games back at their camps!", b.x, b.y);
+  }
+}
+
 export function huntOrcStep(w: World, b: Brute, dt: number) {
   if (!b.orc || b.hp <= 0) return;
   b.orcHunger = Math.min(1, (b.orcHunger ?? 0.6) + dt * 0.004);
   razeByOrc(w, b);
   const home = orcCamp(w, b.orcCamp ?? 0);
+  // stuck (wedged against the mountains, or no way through): give up what it was after; stuck long, out + home
+  // (only out hunting or heading home: at camp they stand about on purpose; and stood at its prey, it's fighting)
+  const atPrey = (() => {
+    const pk = packs.get(w)?.get(orcPackId(b));
+    const prey = pk ? preyById(w, pk.target, pk.kind) : null;
+    return !!prey && dist(b, prey) < 90 + (prey.kind === "dino" ? sizeOf(prey) * 0.4 : 0);
+  })();
+  const moving = !atLeisure(w, b) && !atPrey && (b.state === "walk" || b.state === "wander" || b.state === "fight" || b.state === "home" || b.state === "carry");
+  const stuck = moving ? stuckFor(w, b) : (resetProgress(w, b), 0);
+  if (stuck > STUCK_S) {
+    const pack = orcPack(w, b);
+    if (pack.target) {
+      if (!pack.banned) pack.banned = new Map();
+      pack.banned.set(pack.target, w.elapsed + BAN_S);
+      pack.target = 0;
+      pack.thinkAt = 0;
+    }
+    b.path = null;
+    b.pathKey = 0;
+    if (stuck > UNSTICK_S) {
+      const out = openGround(w, b.x, b.y, 8);
+      if (out) {
+        b.x = out.x;
+        b.y = out.y;
+      }
+      resetProgress(w, b);
+      b.orcRecovering = false;
+      setB(b, "home", home.x, home.y);
+      if (!b.bubble) say(b, "Bah! Too many rocks. Home!", 1.6);
+      return;
+    }
+  }
   if (b.hp < 0.3) b.orcRecovering = true;
   if (b.orcRecovering) {
     setB(b, "home", home.x, home.y);
@@ -106,11 +214,21 @@ export function huntOrcStep(w: World, b: Brute, dt: number) {
     if (dist(b, home) < 45) { prisoner.orcPrison = true; prisoner.z = 0; prisoner.x = home.x + 55; prisoner.y = home.y + 28; say(b, "A prisoner for the Fire King!", 2); }
     return;
   }
+  // a rock from a smashed Stone Person: carried home first (orcSettlement.ts)
+  if (b.orcRock && settlementWork(w, b, home, dt)) return;
   // at home (fed, or the night's party): camp life, the dancing + play-fights + jokes (orcCampLife.ts)
   if (orcCampLife(w, b, dt)) return;
+  // the home guard sees things off round the camp but doesn't go chasing far (unless it's starving)
+  if (homeGuard(b) && (b.orcHunger ?? 0) < NIGHT_HUNGER && dist(b, home) > GUARD_R * 1.6) {
+    setB(b, "home", home.x, home.y);
+    moveBrute(w, b, dt, 100);
+    return;
+  }
   const pack = orcPack(w, b);
   const prey = preyById(w, pack.target, pack.kind);
-  const members = w.rivals.brutes.filter((o) => o.orc && o.hp > 0 && !o.orcRecovering && orcPackId(o) === pack.id).sort((a, z) => a.id - z.id);
+  // (one carrying a prisoner home is off on its own: the rest don't wait for it)
+  const carrying = (o: Brute) => w.rivals.brutes.some((p) => p.orcCaptor === o.id && !p.orcPrison);
+  const members = w.rivals.brutes.filter((o) => o.orc && o.hp > 0 && !o.orcRecovering && orcPackId(o) === pack.id && !carrying(o)).sort((a, z) => a.id - z.id);
   const leader = members[0] ?? b;
   b.targetId = prey?.id ?? 0; b.orcTargetKind = prey?.kind;
   const straggler = members.some((o) => o !== leader && dist(o, leader) > 260);
@@ -127,19 +245,26 @@ export function huntOrcStep(w: World, b: Brute, dt: number) {
   if (b.cd > 0) return;
   b.cd = 1.15; b.anim += 1;
   w.sfx("thunk", prey.x, prey.y, 0.65, 0.7);
+  // (stone tools, once the camp's forge is up: they hit harder)
+  const tool = hasTools(w, b.orcCamp ?? 0) ? TOOL_HIT : 1;
   if (prey.kind === "monk") {
-    if (w.monks.hitByOrc(w, prey, b, 0.2)) meal(w, b, prey);
+    if (w.monks.hitByOrc(w, prey, b, 0.2 * tool)) meal(w, b, prey);
   } else if (prey.kind === "human") {
     rememberAttack(w, prey, b.x, b.y, b);
-    hurtHuman(w, prey, 0.19, b.x, b.y, "bite", b);
+    hurtHuman(w, prey, 0.19 * tool, b.x, b.y, "bite", b);
     if (prey.state === "down" && w.humans.includes(prey)) meal(w, b, prey);
   } else if (prey.kind === "brute") {
     rememberAttack(w, prey, b.x, b.y, b);
-    if (prey.snow && prey.hp <= 0.3 && b.id % 5 === 0 && !prey.mount && !w.rivals.brutes.some((o) => o.orcCaptor === b.id)) captureSnow(w, b, prey);
-    else { w.rivals.hit(w, prey, 0.17, b.x, b.y, true, "melee", b); if (!w.rivals.brutes.includes(prey)) meal(w, b, prey); }
+    // (any orc can carry one off: one each, so a pack of several can take several at once)
+    if (prey.snow && prey.hp <= 0.3 && !prey.mount && !w.rivals.brutes.some((o) => o.orcCaptor === b.id)) captureSnow(w, b, prey);
+    else { w.rivals.hit(w, prey, 0.17 * tool, b.x, b.y, true, "melee", b); if (!w.rivals.brutes.includes(prey)) meal(w, b, prey); }
   } else {
-    hitDino(w, prey, 27, b.x, b.y, b);
-    if (!w.dinos.includes(prey) || prey.health <= 0) meal(w, b, prey);
+    const stone = prey.species === "stoneFolk";
+    hitDino(w, prey, 27 * tool, b.x, b.y, b);
+    if (!w.dinos.includes(prey) || prey.health <= 0) {
+      if (stone) rocks(w, b);
+      else meal(w, b, prey);
+    }
   }
 }
 

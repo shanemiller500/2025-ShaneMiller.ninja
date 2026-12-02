@@ -1,7 +1,7 @@
 import type { Brute } from "../sim/types";
 
 /** Orcs have their own silhouette and face: long pointed ears, heavy green brows, red eyes and huge tusks. */
-export function drawOrc(c: CanvasRenderingContext2D, b: Brute, t: number) {
+export function drawOrc(c: CanvasRenderingContext2D, b: Brute, t: number, stoneTools = false) {
   const burnt = b.orc === "burnt";
   const skin = burnt ? "#53603a" : "#72883f";
   const dark = burnt ? "#283322" : "#3a5026";
@@ -14,6 +14,11 @@ export function drawOrc(c: CanvasRenderingContext2D, b: Brute, t: number) {
   c.save();
   c.fillStyle = "rgba(0,0,0,0.3)"; c.beginPath(); c.ellipse(1, 1, 21, 7, 0, 0, Math.PI * 2); c.fill();
   c.scale(b.dir, 1);
+  // knocked over in a game (sim/orcGames.ts): flat on its back, legs in the air
+  if (b.orcFun === "tumble") {
+    c.translate(-6, -8);
+    c.rotate(-1.35);
+  }
   c.translate(0, -Math.abs(gait) * 2 + (feast ? 7 : 0));
   const limb = (x1: number, y1: number, x2: number, y2: number, width: number, color: string) => {
     c.lineCap = "round"; c.strokeStyle = ink; c.lineWidth = width + 3;
@@ -35,13 +40,28 @@ export function drawOrc(c: CanvasRenderingContext2D, b: Brute, t: number) {
   c.fillStyle = "#c5af76"; c.fillRect(1, -30, 8, 9); c.fillStyle = ink; c.fillRect(3, -28, 4, 5);
   // Shoulders and fists are exaggerated; the weapon arm sweeps during a blow.
   // (at home having fun: both fists up, cheering or dancing: sim/orcCampLife.ts)
-  const up = b.orcFun === "cheer" || b.orcFun === "dance" ? 0.6 + Math.sin(t * 8 + b.id) * 0.4 : 0;
+  // (carrying a rock home over its head, sim/orcSettlement.ts: both arms up, holding it there)
+  const up = b.orcRock ? 1 : b.orcFun === "cheer" || b.orcFun === "dance" || b.orcFun === "ride" ? 0.6 + Math.sin(t * 8 + b.id) * 0.4 : 0;
   limb(-16, -52, -23 - gait * 3 - up * 4, -29 - up * 50, 12, dark);
   c.save(); c.translate(18, -53); c.rotate(-0.2 - attack * 1.5 + gait * 0.12 - up * 2.4);
   limb(0, 0, 6, 26, 13, skin);
   c.fillStyle = "#627064"; c.fillRect(-5, 17, 20, 9);
   c.fillStyle = lit; c.beginPath(); c.ellipse(7, 29, 8, 7, 0, 0, Math.PI * 2); c.fill();
-  if (b.weapon === "spear") {
+  if (b.orcRock) {
+    // (no weapon while its hands are full)
+  } else if (stoneTools && b.weapon === "spear") {
+    // a stone-headed spear from the camp forge: a big knapped flint point, lashed on
+    c.strokeStyle = "#543c29"; c.lineWidth = 4; c.beginPath(); c.moveTo(9, 51); c.lineTo(9, -39); c.stroke();
+    c.fillStyle = "#7d776d"; c.strokeStyle = ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(9, -66); c.lineTo(20, -40); c.lineTo(15, -33); c.lineTo(3, -33); c.lineTo(-2, -40); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = "#a99a78"; c.lineWidth = 1; c.beginPath(); c.moveTo(5, -48); c.lineTo(9, -58); c.moveTo(13, -48); c.lineTo(10, -56); c.stroke();
+    c.strokeStyle = "#c8b48a"; c.lineWidth = 2; for (const y of [-31, -28]) { c.beginPath(); c.moveTo(5, y); c.lineTo(13, y); c.stroke(); }
+  } else if (stoneTools) {
+    // a stone axe: a great chunk of rock lashed to the haft
+    c.strokeStyle = "#5d4230"; c.lineWidth = 5; c.beginPath(); c.moveTo(9, 37); c.lineTo(9, -14); c.stroke();
+    c.fillStyle = "#7d776d"; c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); c.moveTo(5, -22); c.lineTo(28, -30); c.lineTo(34, -14); c.lineTo(28, 2); c.lineTo(5, -4); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "rgba(255,255,255,0.15)"; c.fillRect(10, -24, 14, 3);
+    c.strokeStyle = "#c8b48a"; c.lineWidth = 2; c.beginPath(); c.moveTo(4, -18); c.lineTo(14, -8); c.moveTo(4, -9); c.lineTo(14, -19); c.stroke();
+  } else if (b.weapon === "spear") {
     c.strokeStyle = "#543c29"; c.lineWidth = 4; c.beginPath(); c.moveTo(9, 51); c.lineTo(9, -39); c.stroke();
     c.fillStyle = "#8e9690"; c.strokeStyle = ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(9, -57); c.lineTo(17, -33); c.lineTo(9, -39); c.lineTo(1, -33); c.closePath(); c.fill(); c.stroke();
   } else {
@@ -80,5 +100,13 @@ export function drawOrc(c: CanvasRenderingContext2D, b: Brute, t: number) {
   c.strokeStyle = burnt ? "#d08546" : "#a58869"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(12, -84); c.lineTo(8, -73); c.lineTo(13, -62); c.stroke();
   c.strokeStyle = "#adb5a2"; c.lineWidth = 1;
   for (const y of [-79, -76]) { c.beginPath(); c.moveTo(7, y); c.lineTo(13, y + 1); c.stroke(); }
+  if (b.orcRock) {
+    // the rock, held up over its head
+    const bob = Math.abs(gait) * 2;
+    c.fillStyle = "#8a857d"; c.strokeStyle = ink; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-22, -98 - bob); c.lineTo(-14, -116 - bob); c.lineTo(8, -121 - bob); c.lineTo(24, -110 - bob); c.lineTo(22, -94 - bob); c.lineTo(-4, -90 - bob); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "rgba(255,255,255,0.14)"; c.beginPath(); c.moveTo(-14, -113 - bob); c.lineTo(8, -118 - bob); c.lineTo(6, -112 - bob); c.lineTo(-12, -108 - bob); c.closePath(); c.fill();
+    c.fillStyle = lit; for (const x of [-20, 21]) { c.beginPath(); c.ellipse(x, -95 - bob, 6, 5, 0, 0, Math.PI * 2); c.fill(); }
+  }
   c.restore();
 }

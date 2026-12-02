@@ -22,6 +22,7 @@ import { findSpawnSpot, isBaby, sizeOf } from "./dinos";
 import { go } from "./humans";
 import { hurtHuman } from "./injury";
 import { goalKey, nodePos, tileOf } from "./nav";
+import { noWayFound, passLeg } from "./passRoutes";
 import { P } from "./particles";
 import { pick } from "./rng";
 import { REGION, isWalkTile, isWaterTile } from "./terrain";
@@ -1679,7 +1680,25 @@ function wallAhead(w: World, b: Brute, a: number): Wall | null {
 }
 
 /** Walk toward (tx, ty) like a ground dino: around obstacles if there's a way, never through walls. */
-export function moveBrute(w: World, b: Brute, dt: number, speed: number) {
+export function moveBrute(w: World, b: Brute, dt: number, speed: number): boolean {
+  // mountains in the way: walk the way through them they know (or go and look for one) first (passRoutes.ts)
+  const leg = b.z < 4 ? passLeg(w, b, b.tx, b.ty) : null;
+  if (leg) {
+    const gx = b.tx;
+    const gy = b.ty;
+    b.tx = leg.x;
+    b.ty = leg.y;
+    try {
+      walkBrute(w, b, dt, speed);
+    } finally {
+      b.tx = gx;
+      b.ty = gy;
+    }
+    return false;
+  }
+  return walkBrute(w, b, dt, speed);
+}
+function walkBrute(w: World, b: Brute, dt: number, speed: number): boolean {
   const key = goalKey(b.tx, b.ty);
   if (b.pathKey !== key) {
     b.pathKey = key;
@@ -1688,7 +1707,10 @@ export function moveBrute(w: World, b: Brute, dt: number, speed: number) {
     if (!w.nav.lineClear("dino", b.x, b.y, b.tx, b.ty)) {
       const p = w.nav.find(w, "dino", b.x, b.y, 0, b.tx, b.ty, 0, 6000);
       if (p === undefined) b.pathKey = 0;
-      else b.path = p;
+      else {
+        b.path = p;
+        if (p === null) noWayFound(w, b);
+      }
     }
   }
   let wx = b.tx;
@@ -1709,7 +1731,9 @@ export function moveBrute(w: World, b: Brute, dt: number, speed: number) {
     b.vx = b.vy = 0;
     return true;
   }
-  const ok = (x: number, y: number) => w.nav.passable("dino", x, y) && w.lava.heat[tileOf(x, y)] < 0.15;
+  // (lava burns everyone else, so they won't step in it; an orc of the Lava Kingdom walks straight through:
+  // the nav grid doesn't know about lava, so a path can cross a lava stream, and an orc halted at one stood there forever)
+  const ok = (x: number, y: number) => w.nav.passable("dino", x, y) && (!!b.orc || w.lava.heat[tileOf(x, y)] < 0.15);
   let a = Math.atan2(dy, dx);
   const look = 14;
   if (!ok(b.x + Math.cos(a) * look, b.y + Math.sin(a) * look) && ok(b.x, b.y)) {

@@ -114,3 +114,31 @@ test('no kingdom, no Eye: it goes dark and there\'s no lava rain', () => {
   king.lavaKingdomTick(w);
   assert.equal(lava.lavaBalls(w).length, before);
 });
+
+test('a kingdom out at its own seat raises its great tower THERE: the builders are counted where they stand, the gate + throne at its foot', () => {
+  const seatMod = require('./kingdomSeat.ts');
+  const home = require('./lavaHome.ts');
+  const w = new BaseWorld(4411, false);
+  w.dinos.length = 0;
+  w.weather.auto = false; w.time = 12; w.timePaused = true;
+  const s = seatMod.kingdomSeat(w, 1);
+  assert.ok(seatMod.kingdomMoved(w, 1), 'the far east kingdom stands away from its volcano');
+  const folk = [];
+  for (let k = 0; k < 10; k++) folk.push(lava.spawnLavaFolk(w, s.x - 160 + (k % 5) * 70, s.y + 200 + Math.floor(k / 5) * 40));
+  w.update(1 / 30);
+  king.lavaKingdomTick(w);
+  const eye = eyeMod.lavaEyes(w).find((e) => e.vi === 1);
+  assert.ok(eye && eye.lit, 'an Eye for the kingdom');
+  const builders = folk.filter((d) => !d.lavaKing && eyeMod.eyeThink(w, d));
+  assert.equal(builders.length, eyeMod.EYE_CREW);
+  for (const d of builders) {
+    assert.ok(Math.hypot(d.tx - s.x, d.ty - s.y) < 300, 'sent to work at the seat, not the volcano');
+    d.x = d.tx; d.y = d.ty;
+  }
+  const was = eye.built;
+  for (let k = 0; k < 5; k++) { w.elapsed += 1; for (const d of builders) eyeMod.eyeThink(w, d); king.lavaKingdomTick(w); }
+  assert.ok(eye.built > was, `it rises (${was} -> ${eye.built.toFixed(3)})`);
+  eye.built = 1;
+  const gate = home.fortressGate(w, 1);
+  assert.ok(gate && Math.hypot(gate.x - s.x, gate.y - s.y) < 300, 'the fortress gate (their home) is at the tower\'s foot');
+});

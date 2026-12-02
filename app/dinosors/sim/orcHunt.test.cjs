@@ -252,3 +252,34 @@ test('the world ticks an interrupted animal body once per frame and lava still c
   w.update(0.1);
   assert.ok(!w.dinos.includes(lava), 'an interrupted Lava Monster can still freeze solid');
 });
+
+test('orcs never get stuck in the mountains: prey they can\'t reach is given up, and a wedged orc gets out and goes home', () => {
+  const hunt = require('./orcHunt.ts');
+  const { w, b, at } = fixture();
+  w.rivals.brutes = [b];
+  b.orcHunger = 0.9;
+  // a person shut in by a ring of mountains, out where the orc will see it
+  const px = at.x + 700, py = at.y;
+  const ptx = Math.floor(px / TILE), pty = Math.floor(py / TILE);
+  for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+    const r = Math.max(Math.abs(dx), Math.abs(dy));
+    w.terrain.setTile(ptx + dx, pty + dy, r >= 4 ? T.Mountain : T.Dirt);
+  }
+  w.nav.sync(w);
+  const h = addHuman(w, px, py, false);
+  b.x = at.x + 300; b.y = at.y; b.think = 0;
+  let wasAfter = false;
+  let gaveUp = false;
+  let stuckMax = 0;
+  for (let k = 0; k < 40 * 30; k++) {
+    w.elapsed += 1 / 30;
+    w.rivals.update(w, 1 / 30);
+    h.x = px; h.y = py;
+    const pack = orcPack(w, b);
+    if (pack.target === h.id) wasAfter = true;
+    else if (wasAfter) gaveUp = true;
+    stuckMax = Math.max(stuckMax, hunt.stuckFor(w, b));
+  }
+  if (wasAfter) assert.ok(gaveUp, 'it gives up on prey it can\'t reach');
+  assert.ok(stuckMax < 11, `never wedged for long (${stuckMax.toFixed(1)}s)`);
+});

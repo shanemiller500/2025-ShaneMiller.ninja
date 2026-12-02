@@ -10,7 +10,7 @@ import { feastTick } from "./feast";
 import { CHARIOT_HP, chariotsUpdate } from "./chariots";
 import { loadWagon, serializeWagon, wagonsUpdate } from "./waterWagons";
 import { CHARIOT_TIERS } from "./chariotTiers";
-import { armorWanted, isRider } from "./gear";
+import { armorWanted, isRider, winterShort } from "./gear";
 import { sidearmWanted } from "./territory";
 import { ARMORS, ARTIFACTS, BUILDINGS, FORGE_ITEMS, HELMETS, HELMET_BY_ID, KITS, KIT_BY_ID, NODES, OUTFITS, OUTFIT_BY_ID, RES_INFO, SCORPION_TIERS, SHIELDS, SHIELD_BY_ID, WEAPONS, WEAPON_BY_ID, type Cost } from "../data/colony";
 import { TECH } from "../data/facts";
@@ -574,7 +574,10 @@ export class Colony {
 
   /** Next queued item a station can make right now (others wait for their building / invention). */
   private nextCraftable(w: World) {
-    return this.queue.findIndex((id) => this.canCraft(w, id));
+    // something the stores can pay for goes first: one item short of bone mustn't hold up the furs behind it
+    // (the waiting one comes back to the front once nothing affordable is left, and gatherers fetch for it then)
+    const paid = this.craftT <= 0 ? this.queue.findIndex((id) => this.canCraft(w, id) && this.affordable(w, this.craftCost(id))) : -1;
+    return paid >= 0 ? paid : this.queue.findIndex((id) => this.canCraft(w, id));
   }
 
   /** Bring the first makeable item to the front of the queue. Returns its id (or null). */
@@ -617,7 +620,10 @@ export class Colony {
     if (!people.length || !people.some((h) => h.role === "auto")) return;
     const goal = w.camp.goal && !w.camp.learned.has(w.camp.goal) ? TECH[w.camp.goal].needs : {};
     const civGoal = w.civ.current && !w.civ.paid ? w.civ.costOf(w.civ.current) : {};
-    const canMake = (id: string, cost: Cost) => this.canCraft(w, id) && (Object.entries(cost) as [Resource, number][]).every(([r, n]) => w.camp.stock[r] - n >= Math.min(w.camp.stock[r], (goal[r] ?? 0) + (civGoal[r] ?? 0)));
+    // in the cold months the hides go on winter clothes first, till everyone of ours has some (tribe.planWinterGear)
+    const hidesForWinter = winterShort(w, this.armory) > 0;
+    const canMake = (id: string, cost: Cost) => this.canCraft(w, id) && !(hidesForWinter && cost.hide && !OUTFIT_BY_ID[id]?.winter)
+      && (Object.entries(cost) as [Resource, number][]).every(([r, n]) => w.camp.stock[r] - n >= Math.min(w.camp.stock[r], (goal[r] ?? 0) + (civGoal[r] ?? 0)));
     const queue = (id: string) => { this.queue.push(id); this.version++; };
     const owned = (id: string, equipped: (h: Human) => boolean) => (this.armory[id] ?? 0) + people.filter(equipped).length;
 

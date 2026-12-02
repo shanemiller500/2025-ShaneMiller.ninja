@@ -36,6 +36,8 @@
 /*  their own brain here, with their own dice, so the rest of the      */
 /*  world plays out the same. Heat, lava balls + speech aren't saved.  */
 /* ------------------------------------------------------------------ */
+import { orcGuestThink } from "./orcCampLife";
+import { keepBonus, landsThink } from "./lavaLands";
 import { isLavaBeast } from "./lavaBeastKinds";
 import { inKingdomLand } from "./kingdomSeat";
 import { addDino, emote, setState, sizeOf } from "./dinos";
@@ -702,6 +704,10 @@ export function lavaThink(w: World, d: Dino): boolean {
   if (castleThink(w, d)) return true;
   // building + living in the realm inside the walls (lavaRealm.ts)
   if (realmThink(w, d)) return true;
+  // out over the lava lands: the river wall + the villages (lavaLands.ts)
+  if (landsThink(w, d)) return true;
+  // an orc camp nearby having its party: over to join in (orcCampLife.ts)
+  if (orcGuestThink(w, d)) return true;
   // otherwise: a swim in the lava pool, or a shuffle about its lava fields
   if (d.state === "wander" && Math.hypot(d.tx - d.x, d.ty - d.y) > 12 && d.stateT < 25) return true;
   const soaking = inTub(w, d.x, d.y);
@@ -1731,7 +1737,8 @@ export function lavaTick(w: World, dt: number) {
     // (a kingdom with Yetis about keeps a couple more under arms: they're at war)
     // (and a fallen kingdom whose castle still stands fills back up till it can crown a new king)
     const castle = lavaCastles(w).some((c) => c.vi === vi && c.built > 0);
-    const keep = (kingdomAt(w, vi) ? KINGDOM_KEEP + (yetisAbout ? 2 : 0) : castle ? KINGDOM_MIN : LAVA_KEEP) + (isErupting(v) ? 3 : 0);
+    // (a kingdom with villages out over the lava lands keeps more: lavaLands.ts)
+    const keep = (kingdomAt(w, vi) ? KINGDOM_KEEP + (yetisAbout ? 2 : 0) + keepBonus(w, vi) : castle ? KINGDOM_MIN : LAVA_KEEP) + (isErupting(v) ? 3 : 0);
     if (keep - counts[vi] > need) {
       need = keep - counts[vi];
       pick = vi;

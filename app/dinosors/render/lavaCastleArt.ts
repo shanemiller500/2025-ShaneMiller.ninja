@@ -200,3 +200,71 @@ export function drawLavaTower(c: Ctx, built: number, lit: boolean, t: number, se
     flame(c, W / 2 - 1, -H - 15, 4.5, 15, t * 1.1 + seed + 2);
   }
 }
+
+/**
+ * A gatehouse of the river wall (sim/lavaLands.ts): two squat basalt towers either side of a great arch of
+ * black glass, a glowing grille in it, a lava-fire burning over the keystone. `built` 0..1 raises it.
+ */
+export function drawLavaGate(c: Ctx, built: number, lit: boolean, t: number, seed: number) {
+  if (built <= 0) return;
+  const prev = c.globalCompositeOperation;
+  const H = 70 * built;
+  c.fillStyle = "rgba(20,10,8,0.4)";
+  c.beginPath();
+  c.ellipse(0, 3, 70, 12, 0, 0, Math.PI * 2);
+  c.fill();
+  // the arch between: black glass, a glowing grille across the opening
+  c.fillStyle = STONE_LO;
+  c.beginPath();
+  c.moveTo(-26, 0);
+  c.lineTo(-26, -H * 0.62);
+  c.quadraticCurveTo(0, -H * 1.05, 26, -H * 0.62);
+  c.lineTo(26, 0);
+  c.closePath();
+  c.fill();
+  if (built >= 1) {
+    c.fillStyle = lit ? "rgba(255,120,40,0.55)" : "rgba(60,40,40,0.8)";
+    c.beginPath();
+    c.moveTo(-17, 0);
+    c.lineTo(-17, -H * 0.55);
+    c.quadraticCurveTo(0, -H * 0.88, 17, -H * 0.55);
+    c.lineTo(17, 0);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = STONE_LO;
+    c.lineWidth = 3;
+    c.beginPath();
+    for (let x = -12; x <= 12; x += 8) {
+      c.moveTo(x, 0);
+      c.lineTo(x, -H * 0.7);
+    }
+    for (let y = -10; y > -H * 0.6; y -= 12) {
+      c.moveTo(-17, y);
+      c.lineTo(17, y);
+    }
+    c.stroke();
+  }
+  // the two towers either side
+  for (const side of [-1, 1]) {
+    c.save();
+    c.translate(side * 40, 0);
+    blocks(c, -16, -H, 32, H, lit, t, seed + side * 7);
+    c.fillStyle = STONE_HI;
+    if (built >= 1) for (let k = 0; k < 2; k++) c.fillRect(-16 + k * 20, -H - 8, 12, 8);
+    c.restore();
+  }
+  // a lava-fire burning over the keystone
+  if (built >= 1 && lit) {
+    c.globalCompositeOperation = "lighter";
+    const fl = 0.85 + Math.sin(t * 9 + seed) * 0.15;
+    const g = c.createRadialGradient(0, -H * 0.95, 1, 0, -H * 0.95, 22 * fl);
+    g.addColorStop(0, "rgba(255,240,170,0.95)");
+    g.addColorStop(0.5, "rgba(255,140,40,0.6)");
+    g.addColorStop(1, "rgba(255,60,20,0)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, -H * 0.95, 22 * fl, 0, Math.PI * 2);
+    c.fill();
+    c.globalCompositeOperation = prev;
+  }
+}

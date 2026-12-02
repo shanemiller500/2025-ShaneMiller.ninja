@@ -6,6 +6,7 @@
 /*  "gobbled" cave people vanish in a dust cloud.                      */
 /* ------------------------------------------------------------------ */
 import { closeGaps } from "./wallLinks";
+import { growWalls } from "./wallGrowth";
 import { lookoutAlert } from "./lookout";
 import { clanStruck, inClan } from "./yetiClan";
 import { clanArmor } from "./yetiArms";
@@ -13,7 +14,7 @@ import { tendVines, vinesReady, wineThink } from "./vineyard";
 import { berryCropVariant } from "../data/berries";
 import { peopleCap } from "./population";
 import { bucketBrigade, crewWanted, fireThreats, PRI_LABEL } from "./firefight";
-import { mountedDamage, wearArmor } from "./gear";
+import { mountedDamage, wearArmor, coldMonths, winterShort } from "./gear";
 import { carrySidearm, repelHit, repelsHere } from "./territory";
 import { removeHuman } from "./death";
 import { occupy } from "./clanHolds";
@@ -1574,6 +1575,8 @@ export class Tribe {
         w.toast("🪵", "The tribe planned a protective palisade around the camp.", c.x, c.y);
       }
     }
+    // as the camp fills up, the walls grow outward a ring at a time, with new towers (wallGrowth.ts)
+    if (f.has("planRing") || this.walls.length) growWalls(w);
     if (c.learned.has("tower") && this.towers.filter((t) => Math.hypot(t.x - c.x, t.y - c.y) < 420).length < 2) {
       // Two spaced watchtowers cover the approaches; older saves with one tower get a second.
       const spots = [[150, 130], [-150, 130], [190, 35], [-190, 35], [0, 185]];
@@ -1706,17 +1709,29 @@ export class Tribe {
    */
   private planWinterGear(w: World) {
     const c = w.colony;
-    const cold = season(w).id === "autumn" || season(w).id === "winter" || w.weather.snow > 0.2;
-    if (!cold || !c.finished("tannery")) return;
+    if (!coldMonths(w)) return;
     const winterIds = OUTFITS.filter((o) => o.winter).map((o) => o.id);
     if (c.queue.some((id) => winterIds.includes(id))) return;
-    const warm = (id?: string | null) => (id ? (OUTFIT_BY_ID[id]?.winter ?? 0) : 0);
-    const cold_ = w.humans.filter((h) => !h.child && !h.stranger && !h.under && !warm(h.gear.outfit)).length;
-    const spare = winterIds.reduce((n, id) => n + (c.armory[id] ?? 0), 0);
-    if (cold_ <= spare) return;
-    // the best tier the camp can make and afford; else the best it can make at all (gatherers fetch the rest)
+    // everyone of ours, the children too
+    const need = winterShort(w, c.armory);
+    if (need <= 0) {
+      // everyone has something: with hides to spare, the next warmer tier, one at a time (dress() swaps it on and
+      // the old set goes back on the rack for whoever turns up next)
+      const tierOf = (h: Human) => (h.gear.outfit ? OUTFIT_BY_ID[h.gear.outfit]?.winter ?? 0 : 0);
+      const ours = w.humans.filter((h) => !h.stranger && !h.under && tierOf(h) > 0);
+      const best = OUTFITS.filter((o) => o.winter && c.canCraft(w, o.id) && (o.cost.hide ?? 0) * 2 <= w.camp.stock.hide && c.affordable(w, o.cost)).sort((a, b) => b.winter! - a.winter!)[0];
+      if (!best || !ours.some((h) => tierOf(h) < best.winter!)) return;
+      if (winterIds.reduce((n, id) => n + (OUTFIT_BY_ID[id].winter! >= best.winter! ? c.armory[id] ?? 0 : 0), 0) > 0) return;
+      c.queue.push(best.id);
+      return;
+    }
+    // the best tier the camp can make and afford; else (with a hide rack) the best it can make at all, and the
+    // gatherers fetch the rest. Before the rack: basic hide gear sewn at the camp fire, once there are hides.
     const makeable = OUTFITS.filter((o) => o.winter && c.canCraft(w, o.id)).sort((a, b) => b.winter! - a.winter!);
-    const pickO = makeable.find((o) => c.affordable(w, o.cost)) ?? makeable[makeable.length - 1];
+    // (when the hides won't stretch to the best for everyone still cold, a cheaper tier, so nobody goes without)
+    const affordable = makeable.filter((o) => c.affordable(w, o.cost));
+    const pickO = affordable.find((o) => (o.cost.hide ?? 0) * need <= w.camp.stock.hide) ?? affordable[affordable.length - 1]
+      ?? (c.finished("tannery") ? makeable[makeable.length - 1] : undefined);
     if (!pickO) return;
     c.queue.push(pickO.id);
     if (!this.winterToast || w.day - this.winterToast > 6) {
@@ -1904,7 +1919,6 @@ export class Tribe {
       }
     }
     if (this.planZone(w)) return;
-    this.planWinterGear(w);
     for (const kind of ["tannery", "workshop", "blacksmith"] as const) {
       if (!c.learned.has(BUILDINGS[kind].tech!) || w.colony.buildings.some((b) => b.kind === kind)) continue;
       const placed = this.placeNear(w, kind, c.x, c.y, [150, 205, 265]);
@@ -1982,6 +1996,8 @@ export class Tribe {
       try {
         this.autoPlan(w);
         this.autoImprove(w);
+        // winter clothes on their own clock (not waiting on the slower improvement round)
+        if (w.humans.some((h) => h.role === "auto" && !h.child && !h.under && !h.stranger)) this.planWinterGear(w);
       } finally {
         this.planning = false;
       }

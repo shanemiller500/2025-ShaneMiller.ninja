@@ -145,32 +145,33 @@ export function eyeTick(w: World) {
     eye.erupting = false;
     if (!lit) return;
     const folk = w.dinos.filter((d) => isLavaFolk(d) && !d.under && d.health > 0 && inKingdomLand(w, vi, d.homeX, d.homeY));
-    // (the Eye's tower stands at the kingdom's seat: kingdomSeat.ts)
+    // (the Eye's great tower stands at the heart of the kingdom's castle: its seat, kingdomSeat.ts. The fortress
+    // home is in its foot and the King's throne at its gate: lavaHome.ts)
     const at = kingdomSeat(w, vi);
     // going up: the builders at the foot of the cone raise it
     if (eye.built < 1) {
-      eye.crew.forEach((at, id) => {
+      eye.crew.forEach((last, id) => {
         const d = w.dinoById(id);
-        if (!d || !isLavaFolk(d) || d.lavaKing || w.elapsed - at > CREW_STALE) eye.crew.delete(id);
+        if (!d || !isLavaFolk(d) || d.lavaKing || w.elapsed - last > CREW_STALE) eye.crew.delete(id);
       });
       let n = 0;
       let slot = 0;
       eye.crew.forEach((_, id) => {
         const d = w.dinoById(id)!;
-        const s = workSpot(v, slot++);
+        const s = workSpot(at, slot++);
         if (Math.hypot(d.x - s.x, d.y - s.y) < 40) n++;
       });
       if (n) {
         if (eye.built === 0 && !w.flags.has("lavaEyeSeen")) {
           w.flags.add("lavaEyeSeen");
-          w.toast("👁️", "The Lava Kingdom is making the volcano its own: a spire of black glass is rising out of the crater, with a great burning EYE at the top...", v.x, v.y);
+          w.toast("👁️", "The Lava Kingdom has begun its GREAT TOWER, at the heart of its castle: a fortress of black glass, tier on tier with lava falls, their home inside it, the King's throne at its gate, and a spire rising out of it to hold a great burning EYE...", at.x, at.y);
         }
         eye.built = Math.min(1, eye.built + EYE_RATE * n);
         save(w, eye);
         if (eye.built >= 1) {
-          w.toast("👁️", "THE EYE OF THE VOLCANO opens! It looks all round the land, and whatever it sees, the Lava Monsters come for. When the volcano erupts now, the fire shoots straight up out of it and lava rains down all round, and the Lava Monsters LOVE it.", v.x, v.y);
-          w.particles.burst(P.Ember, v.x, v.y - 150, 40, 160, { z: 300, vz: 160, g: 140, size: 4, max: 1.6, color: "#ffc23a" });
-          w.sfx("roar", v.x, v.y, 1, 0.4);
+          w.toast("👁️", "The great tower is finished, and THE EYE opens! It sweeps the land with its fiery gaze, and whatever it sees, the Lava Monsters come for. The King sits at the tower's gate, his people sleep in the fortress beneath it, and when the volcano erupts the fire shoots straight up out of the Eye and lava rains down all round: the Lava Monsters LOVE it.", at.x, at.y);
+          w.particles.burst(P.Ember, at.x, at.y - 560, 40, 160, { z: 300, vz: 160, g: 140, size: 4, max: 1.6, color: "#ffc23a" });
+          w.sfx("roar", at.x, at.y, 1, 0.4);
         }
       }
       return;

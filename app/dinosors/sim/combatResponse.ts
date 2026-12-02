@@ -55,7 +55,8 @@ function capable(u: CombatUnit, againstOrc = false) {
 function opponents(w: World, a: CombatUnit, b: CombatUnit) {
   if (a === b || !available(b)) return false;
   // Hunting orcs share a synthetic clan id, not the peaceful peoples' treaties.
-  if (b.kind === "brute" && b.orc) return !(a.kind === "brute" && a.orc || a.kind === "dino" && isLavaFolk(a));
+  // (nor the Lava Monsters nor the lava lands' beasts: the orcs share the lava lands with them in peace, both ways)
+  if (b.kind === "brute" && b.orc) return !(a.kind === "brute" && a.orc || a.kind === "dino" && (isLavaFolk(a) || isLavaBeast(a)));
   if (a.kind === "human" && b.kind === "human") return false;
   if (a.kind === "brute" && b.kind === "brute") return w.diplomacy.hostile(nationOf(a), nationOf(b));
   if (a.kind === "human" && b.kind === "brute") return w.diplomacy.hostileUnit(b);
@@ -63,7 +64,7 @@ function opponents(w: World, a: CombatUnit, b: CombatUnit) {
   if (a.kind === "dino" && b.kind === "dino") return !(a.owner && b.owner) && a.species !== b.species;
   const d = a.kind === "dino" ? a : b.kind === "dino" ? b : null;
   const other = a.kind === "dino" ? b : a;
-  if (d && other.kind === "brute" && other.orc && d.species === "lavaFolk") return false;
+  if (d && other.kind === "brute" && other.orc && (d.species === "lavaFolk" || isLavaBeast(d))) return false;
   return !d?.owner || other.kind === "brute" && w.diplomacy.hostileUnit(other);
 }
 
@@ -190,6 +191,8 @@ export function combatStep(w: World, u: CombatUnit, dt: number, body = true): bo
   // a lava snake's bite sets whatever it bites on fire, fighting back too (riverBeasts.ts)
   // (and the lava lands' hunters: lavaBeasts.ts)
   if (u.kind === "dino" && isLavaBeast(u) && sp(u.species).diet !== "herbivore") setAflame(w, foe, foe.kind);
+  // and a giant snake's bite is poison, fighting back too: dizzy + slow for a while (riverBeasts.ts)
+  if (u.kind === "dino" && u.species === "snake") foe.slowT = Math.max(foe.slowT ?? 0, 5);
   return true;
 }
 
