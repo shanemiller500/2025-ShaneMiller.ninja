@@ -1,5 +1,6 @@
 import { huntOrcStep } from "./orcHunt";
 import { captiveDances, orcBirthTick } from "./orcCampLife";
+import { captiveInAntic, orcAnticsTick } from "./orcAntics";
 import { EASTERN_REALMS_FLAG } from "./easternRegions";
 import { warPose } from "./lavaWar";
 import { warRoute } from "./yetiClan";
@@ -114,14 +115,18 @@ export function freeOrcHostage(w: World, b: Brute) {
   w.toast("❄️", `${b.name} is free and heading home to the Snow People.`, b.x, b.y);
 }
 
-export function orcHostageTick(w: World) {
+export function orcHostageTick(w: World, dt = 0) {
   // the camps grow: now and then a new orc (orcCampLife.ts)
   orcBirthTick(w);
+  // the tapped orcs' antics: captives let out to "escape", flaming arrows (orcAntics.ts)
+  orcAnticsTick(w, dt);
   for (const b of w.rivals.brutes) {
     if (!b.orcCaptor) continue;
     const captor = w.rivals.byId(b.orcCaptor);
     const guarded = b.orcPrison && w.rivals.brutes.some((o) => o.orc && o.hp > 0 && DIST(o, b) < 240);
     if ((!captor || captor.hp <= 0) && !guarded) { freeOrcHostage(w, b); continue; }
+    // (being played with: let out to run for it, tossed about; orcAntics.ts moves it)
+    if (captiveInAntic(w, b)) continue;
     // The prisoner rests at the cage; native Snow People AI cannot move it away.
     b.vx = b.vy = 0; b.state = "idle";
     // (at the camp's party they can't help dancing too: orcCampLife.ts)

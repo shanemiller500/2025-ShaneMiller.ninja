@@ -866,6 +866,8 @@ export interface Chariot {
   stuck?: boolean;
   /** upgrade tier (chariotTiers.ts; 0 = the plain war chariot) */
   tier?: number;
+  /** on duty (chariotDuty.ts): the foe it went out for, shot at first (not saved) */
+  focus?: number;
   /** an upgrade ordered: builders bring `have` up to the next tier's cost, then fit it */
   up?: boolean;
   have?: Partial<Record<Resource, number>>;

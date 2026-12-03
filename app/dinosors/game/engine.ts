@@ -3,6 +3,9 @@
 /*  World, Renderer and AudioManager and talks to React only through   */
 /*  a tiny event emitter and a polled snapshot (never per-frame state). */
 /* ------------------------------------------------------------------ */
+import { lavaSpring, smokeSpringInfo, startRitual, tapSmokeSpring } from "../sim/smokeMonsters";
+import { restartWallGrowth, stopWallGrowth } from "../sim/wallGrowth";
+import { tapEyeVolcano } from "../sim/eyeVolcano";
 import { startClearJob, type ClearRect } from "../sim/clearArea";
 import { ownedBuildCounts } from "./buildCounts";
 import { BERRIES } from "../data/berries";
@@ -14,6 +17,7 @@ import { startSweep } from "../sim/territory";
 import { raiseRanges } from "../sim/raiseRanges";
 import { widenWaters } from "../sim/widenWaters";
 import { prepareEasternRealms } from "../sim/easternRealms";
+import { chariotDuty, DUTY_LABEL } from "../sim/chariotDuty";
 import { chariotParked, chariotTier, chariotUpgradeProblem, nextChariotTier, orderChariotUpgrade } from "../sim/chariotTiers";
 import { HEALER_TIERS, upgradeHealer, wardView } from "../sim/hospital";
 import { zooView } from "../sim/zoo";
@@ -81,12 +85,21 @@ import type { BuildingKind, DragonEgg, DragonNest, ShelterPlan } from "../sim/ty
 import { SAVE_VERSION } from "../sim/world";
 import { evolveWorld, speciesStats, traitsOf, type Mutation } from "../sim/genetics";
 import { World, type SaveData } from "../sim/world";
+import { orcAntic } from "../sim/orcAntics";
+import { ORC_CAMPS, orcCamp } from "../sim/lavaOrcs";
+import { addCampOrcs } from "../sim/orcCampLife";
+import { campOf, PLAN as ORC_PLAN } from "../sim/orcSettlement";
+import { EASTERN_REALMS_FLAG } from "../sim/easternRegions";
+import { bringWarTrikes, driverOf, warTrikesTick } from "../sim/warTrikes";
 import { Renderer, type Camera, type Overlay } from "../render/renderer";
 import { Q, pickedQuality, setQuality, stepQualityDown, type QualityId, type QualityLevel } from "../render/quality";
 import { loadWorld, saveWorld } from "./save";
 import { newId, putSlot, type Slot, type SlotKind } from "./slots";
 import { DEFAULT_TOOL, TOOL_BY_ID, applyTool, toolCursor, type ToolState } from "./tools";
 
+
+/** The orc camps by ORC_CAMPS index, for the camp panel. */
+const ORC_CAMP_NAMES = ["North Orc Camp", "East Orc Camp", "South Orc Camp"];
 export type UIEvent =
   | { type: "toast"; icon: string; text: string; x?: number; y?: number; fact?: string }
   | { type: "discover"; id: string }
@@ -233,7 +246,7 @@ export type InspectInfo =
   | { kind: "tower"; id: number; stage: number; hp: number; maxHp: number; guards: number; stone: boolean; lava: boolean; up: boolean; watch: boolean; lookout: string | null; canUpgrade: boolean; upCost: number; upTo: "stone" | "lava" | null; upNeed: string; locked: string | null }
   | { kind: "carcass"; id: number; name: string; stage: string; left: { r: string; n: number; max: number }[]; working: number; burnt: boolean; fresh: number }
   | { kind: "wagon"; id: number; hp: number; tank: number; tankMax: number; mode: string; auto: boolean; crew: string[]; crewNeed: number; stoned: number; lava: number; water: number; target: string | null }
-  | { kind: "chariot"; id: number; hp: number; trike: boolean; crew: number; name: string; icon: string; parked: boolean; repairKey: string;
+  | { kind: "chariot"; id: number; hp: number; trike: boolean; warTrikes: boolean; driver: string | null; crew: number; duty: string | null; name: string; icon: string; parked: boolean; repairKey: string;
       /** why this chariot can't ride out (null = it can) */
       why: string | null;
       next: { name: string; icon: string; tip: string; cost: Cost; hp: number } | null; up: boolean; have: Cost; upProblem: string | null;
@@ -243,7 +256,12 @@ export type InspectInfo =
   // the Mountain Monks (tap one, or their huts / shrine)
   | { kind: "monks"; id: number; n: number; pilgrims: number; activity: string; rite: string | null; daysToRite: number; names: string[]; found: boolean }
   // a Sand People camp (tap its tents)
-  | { kind: "sandCamp"; id: number; name: string; color: string; folk: number; young: number; roles: { icon: string; name: string; n: number }[]; camels: number; dragons: string[]; raiding: boolean; tier: number };
+  | { kind: "sandCamp"; id: number; name: string; color: string; folk: number; young: number; roles: { icon: string; name: string; n: number }[]; camels: number; dragons: string[]; raiding: boolean; tier: number }
+  // the lava lands' hot spring: summon the Smoke Monsters (sim/smokeMonsters.ts)
+  | { kind: "smokeSpring"; id: number; out: number; clouds: number; ritual: string | null; lava: number; why: string | null }
+  // an orc camp (tap inside its ring): a little map of all three camps + how many orcs, and add more
+  | { kind: "orcCamp"; id: number; name: string; n: number; home: number; out: number; green: number; burnt: number; captives: number; built: number; of: number;
+      camps: { i: number; name: string; x: number; y: number; n: number }[]; dots: { x: number; y: number; camp: number; home: boolean }[] };
 
 export interface Snapshot {
   shifts: { mode: "all" | "split"; auto: boolean; day: number; night: number; draw: number; required: number; powered: number; pyramid: boolean; people: { id: number; name: string; job: string; shift: "day" | "night"; manual: boolean; outfit: string | null; powered: boolean }[] };
@@ -524,7 +542,7 @@ export class Engine {
   /** last command + its alternatives (for the "instead…" chip) */
   private lastCmd: { cmd: Command; people: number[]; at: number; weapon: WeaponKind | null } | null = null;
   /** tapped building being looked at */
-  inspectRef: { kind: "shelter" | "building" | "scorpion" | "gate" | "wall" | "farm" | "tower" | "carcass" | "chariot" | "wagon" | "nest" | "monks" | "sandCamp"; id: number } | null = null;
+  inspectRef: { kind: "shelter" | "building" | "scorpion" | "gate" | "wall" | "farm" | "tower" | "carcass" | "chariot" | "wagon" | "nest" | "monks" | "sandCamp" | "smokeSpring" | "orcCamp"; id: number } | null = null;
   /** shift-drag selection box (screen px) */
   private box: { x0: number; y0: number; x1: number; y1: number } | null = null;
   private hoverHint: { x: number; y: number; icon: string; label: string } | null = null;
@@ -731,6 +749,9 @@ export class Engine {
     const t0 = performance.now();
     const steps = Math.max(1, Math.ceil(dt / MAX_SIM_STEP - 1e-6));
     for (let i = 0; i < steps; i++) w.update(dt / steps);
+    // the war trikes come by themselves, once, as soon as there's a war chariot to put them on
+    if (!w.flags.has("warTrikes") && w.colony.chariots.length) this.bringWarTrikes();
+    warTrikesTick(w, dt);
     this.perf.sim = this.perf.sim * 0.9 + (performance.now() - t0) * 0.1;
     this.drainEvents();
     this.musicT -= dt;
@@ -1847,7 +1868,11 @@ export class Engine {
 
     const br = this.pickBrute(x, y);
     if (br?.orc) {
-      w.toast("🪓", `${w.rivals.label(w, br)}. Fast hunting packs kill and eat people, animals and monks, and burn conquered homes and stores. They also join the Lava Monsters' wars. Defeat a carrier or clear prison guards to rescue captives.`, br.x, br.y);
+      // a tap sets it (and every orc close by) off on something daft (sim/orcAntics.ts)
+      const fun = orcAntic(w, br);
+      const about = w.flags.has("orcAnticTip") ? "" : " Fast hunting packs kill and eat people, animals and monks, and burn conquered homes and stores. Defeat a carrier or clear prison guards to rescue captives. Tap an orc for mischief: every orc close by joins in.";
+      w.flags.add("orcAnticTip");
+      w.toast(fun ? "😂" : "🪓", `${w.rivals.label(w, br)}. ${fun ? `${fun.title}${fun.n > 1 ? ` (${fun.n} orcs in on it)` : ""}!` : ""}${about}`, br.x, br.y);
       return;
     }
     if (br?.snow) {
@@ -2022,6 +2047,10 @@ export class Engine {
 
   private tapProp(x: number, y: number) {
     const w = this.world;
+    // the lava lands' hot spring: its card offers the ritual (six robed Lava Monsters → Smoke Monsters: smokeMonsters.ts)
+    if (tapSmokeSpring(w, x, y)) return this.inspect({ kind: "smokeSpring", id: 0 });
+    // the great Eye tower: tap it a few times and the volcano hidden under it erupts (eyeVolcano.ts)
+    if (tapEyeVolcano(w, x, y)) return true;
     // the humming chamber: go look, or open the civilization panel
     const civ = w.civ;
     if (civ.chamberX && Math.hypot(x - civ.chamberX, y - (civ.chamberY - 14)) < 42) {
@@ -2101,6 +2130,11 @@ export class Engine {
     // a Sand People camp
     const sand = w.sandFolk.tribes.find((t) => t.found && t.tents.some((s) => Math.abs(s.x - x) < 50 && y < s.y + 10 && y > s.y - 60));
     if (sand) return this.inspect({ kind: "sandCamp", id: sand.id });
+    // an orc camp: anywhere inside its stone ring
+    if (w.flags.has(EASTERN_REALMS_FLAG)) {
+      const oc = ORC_CAMPS.findIndex((_, i) => { const p = orcCamp(w, i); return ((x - p.x) / 330) ** 2 + ((y - p.y - 20) / 225) ** 2 < 1; });
+      if (oc >= 0) return this.inspect({ kind: "orcCamp", id: oc });
+    }
     const tower = w.tribe.towers.find((t) => x > t.tx * TILE - 6 && x < (t.tx + 2) * TILE + 6 && y > t.ty * TILE - (t.watch ? 190 : 140) && y < (t.ty + 2) * TILE + 4);
     if (tower) return this.inspect({ kind: "tower", id: tower.id });
     const wl = w.tribe.wallAt(tx, ty) ?? w.tribe.wallAt(tx, Math.floor((y + 14) / TILE));
@@ -2493,6 +2527,34 @@ export class Engine {
   }
 
   /** From a chariot's card: order its next upgrade (builders bring the materials, then fit it at home). */
+  /** Orc camp panel: n more orcs for this camp. */
+  addOrcsToCamp(camp: number, n = 3) {
+    const w = this.world;
+    const made = addCampOrcs(w, camp, n);
+    const p = orcCamp(w, camp);
+    w.toast("🪓", `${made.length} new orc${made.length === 1 ? "" : "s"} for ${ORC_CAMP_NAMES[camp] ?? "the camp"}: ${made.map((o) => o.name).join(", ")}!`, p.x, p.y);
+    w.sfx("roar", p.x, p.y, 0.5, 1.3);
+    this.audio.play("click", 0, 0, 0.35);
+    this.emit({ type: "select" });
+  }
+
+  /** Orc camp panel's map: look at (and inspect) another camp. */
+  viewOrcCamp(camp: number) {
+    const p = orcCamp(this.world, camp);
+    this.flyTo(p.x, p.y);
+    this.inspect({ kind: "orcCamp", id: camp });
+  }
+
+  /** The chariot panel's one-off: six full-grown, fully trained war Triceratops, in the traces, each with a driver. */
+  bringWarTrikes() {
+    const w = this.world;
+    if (w.flags.has("warTrikes")) return;
+    w.flags.add("warTrikes");
+    w.toast("🦏", bringWarTrikes(w));
+    this.audio.play("click", 0, 0, 0.35);
+    this.emit({ type: "select" });
+  }
+
   upgradeChariot(id: number) {
     const w = this.world;
     const c = w.colony.chariots.find((x) => x.id === id);
@@ -3159,6 +3221,20 @@ export class Engine {
   /** Keep the walls whole by themselves (a gap-closing pass every 20 seconds). Saved with the world. */
   get autoSealWalls() {
     return this.world.flags.has("autoSealWalls");
+  }
+
+  /** 🌫️ The Smoke Spring's card: hold the ritual (six robed Lava Monsters; one steams into Smoke Monsters). */
+  summonSmoke() {
+    const sp = lavaSpring(this.world);
+    if (sp) startRitual(this.world, sp);
+    this.emit({ type: "inspect" });
+  }
+
+  /** 🛑 Stop the walls growing outward (or, STOP_DAYS on, set them growing again: wallGrowth.ts). */
+  setWallGrowth(on: boolean) {
+    if (on) restartWallGrowth(this.world);
+    else stopWallGrowth(this.world);
+    this.emit({ type: "inspect" });
   }
 
   setAutoSealWalls(on: boolean) {
@@ -4645,6 +4721,29 @@ export class Engine {
         const RITE: Record<string, string> = { gather: "Gathering at the shrine", climb: "Walking up to the high ledge", call: "Calling the dragon down", offer: "Walking into the light", depart: "The dragon is leaving", return: "Walking home" };
         return { kind: "monks", id: 0, n: settled.length, pilgrims: mk.list.length - settled.length, activity: ACT[mk.activity] ?? mk.activity, rite: mk.rite ? RITE[mk.rite.phase] ?? mk.rite.phase : null, daysToRite: YEAR_DAYS - 1 - dayInYear, names: settled.map((m) => m.name), found: mk.found };
       }
+      case "smokeSpring":
+        return { kind: "smokeSpring", id: 0, ...smokeSpringInfo(w) };
+      case "orcCamp": {
+        const i = r.id;
+        const all = w.rivals.brutes.filter((o) => o.orc && o.hp > 0);
+        const at = (c: number) => orcCamp(w, c);
+        const isHome = (o: Brute) => Math.hypot(o.x - at(o.orcCamp ?? 0).x, o.y - at(o.orcCamp ?? 0).y) < 420;
+        const mine = all.filter((o) => (o.orcCamp ?? 0) === i);
+        const home = mine.filter(isHome).length;
+        // the little map: the burnt lands, east of the ash line
+        const x0 = 285 * TILE, w0 = WORLD_W - x0;
+        const nx = (x: number) => Math.max(0, Math.min(1, (x - x0) / w0));
+        const ny = (y: number) => Math.max(0, Math.min(1, y / WORLD_H));
+        const st = campOf(w, i);
+        return {
+          kind: "orcCamp", id: i, name: ORC_CAMP_NAMES[i] ?? `Orc Camp ${i + 1}`, n: mine.length, home, out: mine.length - home,
+          green: mine.filter((o) => o.orc === "green").length, burnt: mine.filter((o) => o.orc === "burnt").length,
+          captives: w.rivals.brutes.filter((b) => b.orcPrison && b.orcCaptor && Math.hypot(b.x - at(i).x, b.y - at(i).y) < 500).length,
+          built: st.done, of: ORC_PLAN.length,
+          camps: ORC_CAMPS.map((_, c) => ({ i: c, name: ORC_CAMP_NAMES[c] ?? `Camp ${c + 1}`, x: nx(at(c).x), y: ny(at(c).y), n: all.filter((o) => (o.orcCamp ?? 0) === c).length })),
+          dots: all.map((o) => ({ x: nx(o.x), y: ny(o.y), camp: o.orcCamp ?? 0, home: isHome(o) })),
+        };
+      }
       case "sandCamp": {
         const t = w.sandFolk.tribe(r.id);
         if (!t) return null;
@@ -4809,7 +4908,8 @@ export class Engine {
         if (!c) return null;
         const pool = raidPool(w);
         return {
-          kind: "chariot", id: c.id, hp: Math.round((c.hp / c.maxHp) * 100), trike: !!c.trike, crew: w.humans.filter((h) => h.chariot === c.id).length,
+          kind: "chariot", id: c.id, hp: Math.round((c.hp / c.maxHp) * 100), trike: !!c.trike, warTrikes: !w.flags.has("warTrikes"), driver: driverOf(w, c)?.name ?? null, crew: w.humans.filter((h) => h.chariot === c.id).length,
+          duty: w.colony.hunt ? null : DUTY_LABEL[chariotDuty(c)],
           name: chariotTier(c).name, icon: chariotTier(c).icon, parked: chariotParked(w, c), repairKey: `chariot:${c.id}`,
           why: !c.trike ? "No Triceratops to pull it: tame one and it's harnessed by itself." : c.hp <= c.maxHp * 0.3 ? "Too badly damaged to ride out (it needs over 30%): repair it first." : null,
           next: (() => {

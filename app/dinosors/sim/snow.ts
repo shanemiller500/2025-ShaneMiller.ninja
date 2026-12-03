@@ -4,6 +4,7 @@
 /*  peaks. Updated a strip of rows at a time so it costs ~nothing.     */
 /*  Deep snow slows walkers (via nav cost + ground speed) and chills.  */
 /* ------------------------------------------------------------------ */
+import { springWarmth } from "./hotSprings";
 import { FROST_RIDGE, REGION } from "./terrain";
 import { MAP_H, MAP_W, T, TILE } from "./types";
 import type { World } from "./world";
@@ -84,8 +85,14 @@ export class Snow {
     return this.depth[ty * MAP_W + tx];
   }
 
-  /** How cold it feels at a spot (0 = fine, 1 = freezing). High up it's colder, whatever the weather. */
+  /** How cold it feels at a spot (0 = fine, 1 = freezing). High up it's colder, whatever the weather. By a hot spring it's warm. */
   chill(w: World, x: number, y: number) {
+    const raw = this.rawChill(w, x, y);
+    return raw > 0 ? Math.max(0, raw - springWarmth(w, x, y)) : raw;
+  }
+
+  /** The cold at a spot, before any hot spring's warmth (hotSprings.ts: what sends the cold looking for one). */
+  rawChill(w: World, x: number, y: number) {
     const air = Math.max(0, 0.42 - w.weather.temp) * 2.2 + w.weather.snow * 0.35 + w.weather.wind * w.weather.snow * 0.3;
     return Math.min(1, air + this.at(x, y) * 0.4 + altitudeCold(w, x, y) + (w.daylight < 0.3 ? 0.08 : 0));
   }

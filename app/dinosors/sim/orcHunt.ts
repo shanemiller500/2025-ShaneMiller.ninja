@@ -6,6 +6,8 @@ import { dies } from "./death";
 import { sizeOf } from "./dinos";
 import { hurtHuman } from "./injury";
 import { orcCamp, lavaWarActive, captureSnow } from "./lavaOrcs";
+import { orcAnticStep } from "./orcAntics";
+import { peaceAt } from "./hotSprings";
 import { type Monk } from "./monks";
 import { P } from "./particles";
 import { moveBrute, setB, say } from "./rivals";
@@ -15,7 +17,18 @@ import { MAP_W, MAP_H, T, TILE, type Brute, type Dino, type Human } from "./type
 import type { World } from "./world";
 
 type Prey = Human | Brute | Dino | Monk;
-interface Pack { id: number; target: number; kind: Prey["kind"]; thinkAt: number; x: number; y: number; banned?: Map<number, number> }
+interface Pack { id: number; target: number; kind: Prey["kind"]; thinkAt: number; x: number; y: number; banned?: Map<number, number>; rallySince?: number }
+
+/** When each orc last landed a blow (it's only "fighting", stood still at its prey, if it really is hitting it). */
+const hitAt = new WeakMap<Brute, number>();
+const FIGHTING_S = 3;
+/** The pack's leader waits this long at most for a straggler (one wedged in the rocks would keep it stood forever). */
+const RALLY_MAX = 6;
+/** Within this of its camp, an orc at leisure is at the games (stood about on purpose: not stuck). */
+const CAMP_STILL_R = 260;
+/** When each orc was last got out of the rocks; stuck again within AGAIN_S, it's put back at its camp. */
+const unstuckAt = new WeakMap<Brute, number>();
+const AGAIN_S = 60;
 
 /**
  * Not getting stuck in the mountains: an orc that's barely moved in STUCK_S while it's meant to be going somewhere
@@ -92,6 +105,8 @@ export function orcPack(w: World, b: Brute): Pack {
     if (!edible(e)) return;
     // (one they couldn't get at, up in the mountains: left alone a while)
     if (banned && (banned.get(e.id) ?? 0) > w.elapsed) return;
+    // (nor one soaking at a hot spring: no harm can be done there, they'd only stand there swinging at it)
+    if (peaceAt(w, e.x, e.y)) return;
     const snow = e.kind === "brute" && e.snow || e.kind === "dino" && e.species === "yeti";
     // (the Stone People: the orcs go for them first, they want the stone)
     const rock = e.kind === "dino" && e.species === "stoneFolk";
@@ -164,6 +179,8 @@ function rocks(w: World, b: Brute) {
 export function huntOrcStep(w: World, b: Brute, dt: number) {
   if (!b.orc || b.hp <= 0) return;
   b.orcHunger = Math.min(1, (b.orcHunger ?? 0.6) + dt * 0.004);
+  // tapped: up to something daft with the orcs round it (orcAntics.ts)
+  if (orcAnticStep(w, b, dt)) return;
   razeByOrc(w, b);
   const home = orcCamp(w, b.orcCamp ?? 0);
   // stuck (wedged against the mountains, or no way through): give up what it was after; stuck long, out + home
@@ -171,9 +188,13 @@ export function huntOrcStep(w: World, b: Brute, dt: number) {
   const atPrey = (() => {
     const pk = packs.get(w)?.get(orcPackId(b));
     const prey = pk ? preyById(w, pk.target, pk.kind) : null;
-    return !!prey && dist(b, prey) < 90 + (prey.kind === "dino" ? sizeOf(prey) * 0.4 : 0);
+    // (only if it's really landing blows: prey just the other side of a rock face doesn't count)
+    return !!prey && dist(b, prey) < 90 + (prey.kind === "dino" ? sizeOf(prey) * 0.4 : 0) && w.elapsed - (hitAt.get(b) ?? -99) < FIGHTING_S;
   })();
-  const moving = !atLeisure(w, b) && !atPrey && (b.state === "walk" || b.state === "wander" || b.state === "fight" || b.state === "home" || b.state === "carry");
+  // (at leisure means the camp's games, where they stand about on purpose: but only AT camp. One at leisure out in
+  //  the hills, heading home for the night or hauling stone, can be wedged in the rocks like any other)
+  const atCamp = atLeisure(w, b) && dist(b, home) < CAMP_STILL_R;
+  const moving = !atCamp && !atPrey && (b.state === "walk" || b.state === "wander" || b.state === "fight" || b.state === "home" || b.state === "carry");
   const stuck = moving ? stuckFor(w, b) : (resetProgress(w, b), 0);
   if (stuck > STUCK_S) {
     const pack = orcPack(w, b);
@@ -186,11 +207,19 @@ export function huntOrcStep(w: World, b: Brute, dt: number) {
     b.path = null;
     b.pathKey = 0;
     if (stuck > UNSTICK_S) {
-      const out = openGround(w, b.x, b.y, 8);
+      // (out onto open ground; wedged AGAIN soon after, or no open ground near: back to its camp, it never stays stuck)
+      const again = w.elapsed - (unstuckAt.get(b) ?? -999) < AGAIN_S;
+      const out = again ? null : openGround(w, b.x, b.y, 8);
       if (out) {
         b.x = out.x;
         b.y = out.y;
+      } else {
+        b.x = home.x + ((b.id % 5) - 2) * 26;
+        b.y = home.y + 40 + (b.id % 3) * 14;
+        b.vx = b.vy = 0;
+        w.particles.burst(P.Dust, b.x, b.y, 6, 30, { size: 7, max: 0.7, color: "rgba(200,200,210,0.6)" });
       }
+      unstuckAt.set(b, w.elapsed);
       resetProgress(w, b);
       b.orcRecovering = false;
       setB(b, "home", home.x, home.y);
@@ -235,8 +264,23 @@ export function huntOrcStep(w: World, b: Brute, dt: number) {
   if (b !== leader && dist(b, leader) > 160) {
     setB(b, "walk", leader.x - (b.id % 3) * 18, leader.y + (b.id % 2 ? 18 : -18)); moveBrute(w, b, dt, 115); return;
   }
-  if (b === leader && straggler) { b.vx = b.vy = 0; b.state = "rally"; return; }
+  // (the leader waits for a straggler, but not forever: after RALLY_MAX it carries on, till they're together again)
+  if (b === leader) {
+    if (!straggler) pack.rallySince = undefined;
+    else if (pack.rallySince === undefined || w.elapsed < pack.rallySince) pack.rallySince = w.elapsed;
+  }
+  if (b === leader && straggler && w.elapsed - (pack.rallySince ?? w.elapsed) < RALLY_MAX) { b.vx = b.vy = 0; b.state = "rally"; return; }
   if (!prey || !edible(prey)) { setB(b, "wander", pack.x, pack.y); moveBrute(w, b, dt, 80); return; }
+  // gone to a hot spring (or they've wandered into one's peace): no fighting there, so off after something else
+  if (peaceAt(w, prey.x, prey.y) || peaceAt(w, b.x, b.y)) {
+    if (!pack.banned) pack.banned = new Map();
+    pack.banned.set(pack.target, w.elapsed + 30);
+    pack.target = 0;
+    pack.thinkAt = 0;
+    setB(b, "wander", pack.x, pack.y);
+    moveBrute(w, b, dt, 80);
+    return;
+  }
   pack.x = prey.x; pack.y = prey.y;
   const reach = 35 + (prey.kind === "dino" ? sizeOf(prey) * 0.3 : 0);
   setB(b, "fight", prey.x, prey.y);
@@ -244,6 +288,7 @@ export function huntOrcStep(w: World, b: Brute, dt: number) {
   b.vx = b.vy = 0; b.dir = prey.x > b.x ? 1 : -1;
   if (b.cd > 0) return;
   b.cd = 1.15; b.anim += 1;
+  hitAt.set(b, w.elapsed);
   w.sfx("thunk", prey.x, prey.y, 0.65, 0.7);
   // (stone tools, once the camp's forge is up: they hit harder)
   const tool = hasTools(w, b.orcCamp ?? 0) ? TOOL_HIT : 1;

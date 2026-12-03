@@ -72,3 +72,24 @@ test('a growth step under way carries on after a reload', () => {
   const back = World.deserialize(JSON.parse(JSON.stringify(w.serialize())));
   assert.deepEqual(grow.wallGrowth(back), g);
 });
+
+test('stopped by the player, a crowded camp lays out no new ring; it can only be started again after 100 days (saved)', () => {
+  const w = walledCamp(60);
+  w.day = 12;
+  grow.stopWallGrowth(w);
+  assert.equal(grow.growthStoppedOn(w), 12);
+  assert.equal(grow.growWalls(w), false, 'no new ring while stopped');
+  assert.equal(grow.wallGrowth(w), null);
+  // kept through a save
+  const back = World.deserialize(JSON.parse(JSON.stringify(w.serialize())));
+  assert.equal(grow.growthStoppedOn(back), 12, 'still stopped after a reload');
+  w.day = 12 + grow.STOP_DAYS - 1;
+  assert.equal(grow.daysTillRestart(w), 1);
+  assert.equal(grow.restartWallGrowth(w), false, 'not before the 100 days are up');
+  assert.equal(grow.growWalls(w), false);
+  w.day = 12 + grow.STOP_DAYS;
+  assert.equal(grow.restartWallGrowth(w), true, 'after 100 days it can be started again');
+  assert.equal(grow.growthStoppedOn(w), null);
+  w.elapsed += grow.GROW_GAP + 1;
+  assert.equal(grow.growWalls(w), true, 'and the walls grow again');
+});

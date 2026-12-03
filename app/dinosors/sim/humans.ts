@@ -7,6 +7,8 @@ import { roomOf } from "./riderHall";
 import { shieldedAt } from "./dragonShield";
 import { answersFire, bucketBrigade, douseAim, dropClaim } from "./firefight";
 import { huntThink } from "./chariots";
+import { chariotDutyThink } from "./chariotDuty";
+import { peaceAt, springFor, springWarmth } from "./hotSprings";
 import { wagonCrewTick } from "./waterWagons";
 import { isLavaFolk } from "./lavaFolk";
 import { feastThink } from "./feast";
@@ -426,6 +428,8 @@ function dangerNear(w: World, h: Human): Dino | null {
   let best = Infinity;
   // up on the wall, ground dinos can't reach us (unless the wall gets smashed)
   if (h.level === 1) return null;
+  // at a hot spring nobody hunts anybody (hotSprings.ts)
+  if (peaceAt(w, h.x, h.y)) return null;
   const reach = h.child || h.hp < 0.45 ? 320 : 230;
   w.creatureHash.each(h.x, h.y, reach, (e, d2) => {
     if (e.kind !== "dino") return;
@@ -434,6 +438,8 @@ function dangerNear(w: World, h: Human): Dino | null {
     if (def.move === "swim" || (def.move === "fly" && e.z > 10)) return;
     if (e.owner || e.state === "ridden") return;
     if (e.state === "sleep" || e.state === "carried" || e.state === "knocked") return;
+    // soaking at a hot spring: it's not hunting
+    if (peaceAt(w, e.x, e.y)) return;
     const scary = (def.diet !== "herbivore" && sizeOf(e) > 30) || (sizeOf(e) > 70 && (e.state === "flee" || e.state === "defend" || e.state === "annoyed"));
     const r = (def.diet !== "herbivore" ? 230 : 120) + (reach - 230) + (e.raider ? 90 : 0);
     // stuck in tar, or on the other side of a wall: can't get us
@@ -768,8 +774,24 @@ export function pickFire(w: World, h: Human, from: { x: number; y: number } = ho
   return { fire: best.fire, ...seatAt(best.fire, best.seat) };
 }
 
-/** Somewhere warm: a fire with room (nearest to where they are), or home if it has a hearth / is cosy. */
+/**
+ * Somewhere warm: a fire with room (nearest to where they are), or home if it has a hearth / is cosy. A hot spring
+ * nearer than either (out working in the hills, up in the snow) wins: a soak by the steaming pool (hotSprings.ts).
+ */
 function warmSpot(w: World, h: Human): { x: number; y: number; home: boolean } | null {
+  const spot = warmSpotNoSpring(w, h);
+  const far = spot ? Math.hypot(spot.x - h.x, spot.y - h.y) : Infinity;
+  const spring = springFor(w, h, Math.min(1500, far - 60));
+  if (spring) {
+    // (not at a fire: a soak in the steam)
+    h.fireId = undefined;
+    h.seat = undefined;
+    return { x: spring.x, y: spring.y, home: false };
+  }
+  return spot;
+}
+
+function warmSpotNoSpring(w: World, h: Human): { x: number; y: number; home: boolean } | null {
   const home = h.home ? w.shelters.find((s) => s.id === h.home && shelterDone(s)) : undefined;
   if (home && (HOUSING[home.tier].warmth >= 0.55 || w.weather.snow > 0.6)) return { x: home.x, y: home.y + 6, home: true };
   const fire = pickFire(w, h, h);
@@ -950,6 +972,8 @@ function think(w: World, h: Human) {
   }
   // on a chariot hunt: boarding, marching beside the chariots, fighting, fetching eggs (chariots.ts)
   if (w.colony.hunt && huntThink(w, h)) return;
+  // on a war chariot's security team: out to it and aboard (chariotDuty.ts)
+  if (chariotDutyThink(w, h)) return;
   // nobody with nothing to do there goes near a Yeti's cave or a Dinosaur Scorpion's den (beasts.ts)
   if (dreadThink(w, h)) return;
   const tribe = w.tribe;
@@ -1221,6 +1245,8 @@ function think(w: World, h: Human) {
     }
   }
   if ((h.state === "sitFire" || h.state === "hide") && h.warmth < 0.7 && w.snow.chill(w, h.x, h.y) > 0.3) return;
+  // soaking at a hot spring: there till they're warmed through (it takes the chill off, so the line above lets go)
+  if (h.state === "sitFire" && h.warmth < 0.75 && springWarmth(w, h.x, h.y) > 0.3 && w.snow.rawChill(w, h.x, h.y) > 0.3) return;
 
   // Shift change: an ongoing action finishes its current beat; its task stays on
   // the board for the incoming crew. Workers peel off at different clock times.
@@ -2153,6 +2179,8 @@ function updateWarmth(w: World, h: Human, dt: number) {
     if (s && shelterDone(s)) warm = Math.max(warm, HOUSING[s.tier].warmth + (HOUSING[s.tier].hearth ? 0.3 : 0) + (w.colony.kits.has("hideCovers") ? 0.15 : 0));
   } else if (h.state === "hide" || h.state === "sleep") warm = Math.max(warm, 0.5);
   if (h.riding) warm = Math.max(warm, 0.2);
+  // in the steam by a hot spring
+  warm = Math.max(warm, springWarmth(w, h.x, h.y));
   h.warmth = clamp(h.warmth + dt * (warm * 0.05 - chill * 0.012 * (1 - warm) + (chill < 0.05 ? 0.02 : 0)), 0, 1);
   // frostbite: good winter gear keeps most of it off
   if (h.warmth < 0.06 && w.rng() < dt * 0.2 && h.hp > 0.25) hurtHuman(w, h, 0.03 * (1 - coatWarmth(h) * 0.7), h.x, h.y, "cold");

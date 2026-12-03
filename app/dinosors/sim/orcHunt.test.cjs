@@ -283,3 +283,26 @@ test('orcs never get stuck in the mountains: prey they can\'t reach is given up,
   if (wasAfter) assert.ok(gaveUp, 'it gives up on prey it can\'t reach');
   assert.ok(stuckMax < 11, `never wedged for long (${stuckMax.toFixed(1)}s)`);
 });
+
+test('a pack with its prey just the other side of a rock face (close, but no way at it) doesn\'t stand there for ever', () => {
+  const { w, b, at } = fixture();
+  const hunt = require('./orcHunt.ts');
+  for (const o of w.rivals.brutes) o.orcHunger = 0.95;
+  // a rock wall right between them and a person barely 70 px off
+  const px = at.x + 400, py = at.y;
+  const wtx = Math.floor((px - 36) / TILE), pty = Math.floor(py / TILE);
+  for (let dy = -8; dy <= 8; dy++) for (const dx of [0, 1]) w.terrain.setTile(wtx + dx, pty + dy, T.Mountain);
+  w.nav.sync(w);
+  const h = addHuman(w, px, py, false);
+  for (const o of w.rivals.brutes) { o.x = px - 75 - (o.id % 3) * 6; o.y = py + (o.id % 2) * 8; o.think = 0; }
+  let stuckMax = 0, gaveUp = false;
+  for (let k = 0; k < 30 * 30; k++) {
+    w.elapsed += 1 / 30;
+    w.rivals.update(w, 1 / 30);
+    h.x = px; h.y = py; h.hp = 1;
+    stuckMax = Math.max(stuckMax, hunt.stuckFor(w, b));
+    if (orcPack(w, b).target !== h.id) gaveUp = true;
+  }
+  assert.ok(gaveUp, 'it gives up on the one it can\'t get at');
+  assert.ok(stuckMax < 11, `never stood stuck for long (${stuckMax.toFixed(1)}s)`);
+});

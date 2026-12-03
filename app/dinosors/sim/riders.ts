@@ -258,7 +258,7 @@ function feed(w: World, h: Human, d: Dino) {
 export function riderCanFight(w: World, h: Human) {
   if (h.child || h.hp < 0.35) return false;
   const d = partnerOf(w, h);
-  return !!d && !isFlyer(d) && (d.warTraining ?? 0) >= 0.35 && d.health > 0.35 && !d.under;
+  return !!d && !d.chariot && !isFlyer(d) && (d.warTraining ?? 0) >= 0.35 && d.health > 0.35 && !d.under;
 }
 
 /** Danger close by and a fighting partner: mount up (or call it over) and charge. */
@@ -428,6 +428,8 @@ export function riderThink(w: World, h: Human): boolean {
     if (h.partner) h.partner = undefined;
     return false;
   }
+  // their partner's in the traces of a war chariot: they drive it (aboard when it rolls out: chariotDuty.ts), not ride it
+  if (d.chariot) return false;
   const work = workOf(d);
   // the player sent them somewhere: get on, ride there, then back to the day's work (still mounted)
   if (work.rideTo) {

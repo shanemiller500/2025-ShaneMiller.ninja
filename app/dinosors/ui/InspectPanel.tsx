@@ -1,5 +1,6 @@
 "use client";
 
+import { daysTillRestart, growthStoppedOn, STOP_DAYS } from "../sim/wallGrowth";
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
@@ -80,6 +81,26 @@ function WallsSeal({ engine }: { engine: Engine }) {
         <span><span className="font-bold">Auto</span> <span className="text-white/60">· keep closing holes + fixing walls by itself</span></span>
         <input type="checkbox" checked={engine.autoSealWalls} onChange={(e) => engine.setAutoSealWalls(e.target.checked)} className="h-4 w-4 accent-emerald-400" />
       </label>
+      <WallsGrowthStop engine={engine} />
+    </div>
+  );
+}
+
+/** "🛑 Stop auto expansion": the walls stop growing outward; they can be set growing again after STOP_DAYS days. */
+function WallsGrowthStop({ engine }: { engine: Engine }) {
+  const w = engine.world;
+  const stopped = growthStoppedOn(w) !== null;
+  const wait = daysTillRestart(w);
+  const click = () => engine.setWallGrowth(stopped);
+  return (
+    <div className="mt-2">
+      <button type="button" disabled={stopped && wait > 0} onClick={click}
+        className={`w-full rounded-xl py-2 text-sm font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/60 ${stopped ? "bg-sky-500 text-white hover:bg-sky-400" : "bg-rose-500 text-white hover:bg-rose-400"}`}>
+        {!stopped ? "🛑 Stop auto expansion" : wait > 0 ? `🛑 Expansion stopped · can restart in ${wait} day${wait === 1 ? "" : "s"}` : "▶️ Start auto expansion again"}
+      </button>
+      <p className="mt-1 px-1 text-[11px] text-white/55">
+        {!stopped ? `The walls stop growing outward as the camp fills up. Once stopped, it can't be turned back on for ${STOP_DAYS} days.` : wait > 0 ? "No new, bigger rings of walls get laid out (one already going up is finished)." : "The walls can grow outward again as the camp fills up."}
+      </p>
     </div>
   );
 }
@@ -553,6 +574,13 @@ export default function InspectPanel({ info, snap, engine }: { info: InspectInfo
       )}
       {info.kind === "chariot" && (
         <ChariotRaidCard info={info} snap={snap} engine={engine}>
+          {info.duty && <p className="mb-2 rounded-xl bg-white/5 px-3 py-2 text-xs"><span className="font-bold">🛡️ On duty:</span> {info.duty}{info.crew ? ` (${info.crew} aboard)` : ""}. Between expeditions it patrols, rescues, fights off threats and guards people out working, with a small security team.</p>}
+          {info.driver && <p className="mb-2 text-xs text-white/70">🧑 Driver: <span className="font-bold">{info.driver}</span> (aboard first whenever it rolls out)</p>}
+          {info.warTrikes && (
+            <button type="button" onClick={() => engine.bringWarTrikes()} className="mb-2 w-full rounded-xl bg-gradient-to-r from-emerald-500 to-lime-500 py-2 text-sm font-bold text-white transition hover:brightness-110 active:scale-95">
+              🦏 Bring 6 war trikes (fully trained, with drivers)
+            </button>
+          )}
           <RepairButton info={info} engine={engine} />
           {info.hp < 100 && !info.parked && <p className="mt-1 text-[11px] text-white/55">It's repaired once it's back home.</p>}
           {info.next ? (
@@ -673,6 +701,82 @@ export default function InspectPanel({ info, snap, engine }: { info: InspectInfo
           </div>
           {info.dragons.length > 0 && <p className="mt-2 text-[12.5px] font-semibold text-amber-200">🐉 Sand Dragon{info.dragons.length > 1 ? "s" : ""}: {info.dragons.join(", ")} (hot sand breath!)</p>}
           <p className="mt-2 text-[12px] text-white/70">Hostile to everyone. Out on the open sand their robes hide them: guards only notice them up close or once they strike. They ride out in groups (patrols, caravans, raiding parties), never alone.</p>
+        </>
+      )}
+      {info.kind === "orcCamp" && (
+        <>
+          <div className="flex items-center gap-3 pr-8">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-orange-600/50 to-stone-800/50 text-3xl">🪓</span>
+            <div>
+              <div className="text-lg font-bold leading-tight">{info.name}</div>
+              <div className="text-xs text-white/60">
+                {info.n} orc{info.n === 1 ? "" : "s"} · {info.home} at home{info.out ? ` · ${info.out} out` : ""}
+                {info.captives ? ` · ${info.captives} captive${info.captives === 1 ? "" : "s"}` : ""}
+              </div>
+            </div>
+          </div>
+          {/* the little map: every orc camp in the burnt lands, how many each has, and where they all are */}
+          <div className="relative mt-3 overflow-hidden rounded-xl border border-orange-400/20 bg-gradient-to-br from-stone-900 via-[#2a1a14] to-stone-950" style={{ aspectRatio: "11 / 12", maxHeight: 220 }}>
+            {info.dots.map((d, k) => (
+              <span
+                key={k}
+                className={`absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${d.camp === info.id ? "bg-orange-400" : "bg-white/40"} ${d.home ? "" : "ring-1 ring-red-400/70"}`}
+                style={{ left: `${d.x * 100}%`, top: `${d.y * 100}%` }}
+              />
+            ))}
+            {info.camps.map((c) => (
+              <button
+                key={c.i}
+                type="button"
+                onClick={() => engine.viewOrcCamp(c.i)}
+                title={`Go to ${c.name}`}
+                className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-lg px-1.5 py-0.5 text-[11px] font-bold leading-tight transition hover:scale-105 ${c.i === info.id ? "bg-orange-500 text-white shadow-lg shadow-orange-500/40" : "bg-black/60 text-white/85 hover:bg-black/80"}`}
+                style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%` }}
+              >
+                <span className="text-sm leading-none">{c.n}</span>
+                <span className="whitespace-nowrap text-[9.5px] font-semibold opacity-80">{c.name.replace(" Orc Camp", "")}</span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-1 text-[11px] text-white/50">
+            {info.camps.reduce((s, c) => s + c.n, 0)} orcs in all · tap a camp to go there · ringed dots are out hunting
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1">
+            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[12px] font-bold">🟢 {info.green} green</span>
+            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[12px] font-bold">🟤 {info.burnt} burnt</span>
+            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[12px] font-bold">🪨 {info.built}/{info.of} built</span>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => engine.addOrcsToCamp(info.id, 1)} className="rounded-xl bg-white/10 py-2 text-sm font-bold text-white transition hover:bg-white/20 active:scale-95">
+              + 1 orc
+            </button>
+            <button type="button" onClick={() => engine.addOrcsToCamp(info.id, 3)} className="rounded-xl bg-gradient-to-r from-orange-500 to-red-500 py-2 text-sm font-bold text-white transition hover:brightness-110 active:scale-95">
+              + 3 orcs
+            </button>
+          </div>
+        </>
+      )}
+      {info.kind === "smokeSpring" && (
+        <>
+          <div className="flex items-center gap-3 pr-8">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-orange-500/40 to-slate-700/40 text-3xl">🌫️</span>
+            <div>
+              <div className="text-lg font-bold leading-tight">The Smoke Spring</div>
+              <div className="text-xs text-white/60">
+                {info.out} Smoke Monster{info.out === 1 ? "" : "s"} out{info.clouds ? ` · ${info.clouds} turned to clouds` : ""} · {info.lava} Lava Monster{info.lava === 1 ? "" : "s"} near
+              </div>
+            </div>
+          </div>
+          <p className="mt-3 text-[12.5px] text-white/75">
+            Six Lava Monsters, charged full of fire, put on dark robes and chant round the pool. Then one walks down into the hot water and bursts into steam: a swarm of Smoke Monsters. Long, fast and mean, with forked claws: they haunt the hot lands (further out in summer) and go after people and Yetis with their jaws wide open. Nothing can hit smoke, but the cold turns them into fluffy white clouds.
+          </p>
+          {info.ritual && <p className="mt-2 text-[12.5px] font-semibold text-orange-300">🔥 {info.ritual}</p>}
+          <button type="button" disabled={!!info.why} onClick={() => engine.summonSmoke()}
+            className="mt-3 w-full rounded-xl bg-orange-500 py-2.5 text-sm font-bold text-white transition hover:bg-orange-400 active:scale-95 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/60">
+            🌫️ Summon the Smoke Monsters
+          </button>
+          {info.why && <p className="mt-1 px-1 text-[11.5px] text-white/55">{info.why}</p>}
+          <p className="mt-1 px-1 text-[11px] text-white/45">The Lava Monster who goes into the spring is gone for good: it becomes the smoke.</p>
         </>
       )}
       {snap.inspectPrio && (

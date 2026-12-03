@@ -393,7 +393,8 @@ export class MountainLife {
     const herd = pack || (def.herd > 0.3 && n > 1 ? w.nextId() : 0);
     for (let i = 0; i < n; i++) {
       let spot: { x: number; y: number } | null = null;
-      for (let tries = 0; tries < 8 && !spot; tries++) {
+      // (enough goes that a newcomer always finds its footing somewhere on its own range)
+      for (let tries = 0; tries < 20 && !spot; tries++) {
         const p = findSpawnSpot(w, def, base.x + (this.rng() - 0.5) * 70, base.y + (this.rng() - 0.5) * 50, 110);
         if (p && w.nav.passable("dino", p.x, p.y) && rangeAt(w, p.x, p.y) === k + 1 && (tries > 4 || !w.inView(p.x, p.y, 80))) spot = p;
       }

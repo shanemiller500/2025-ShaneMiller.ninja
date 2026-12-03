@@ -400,3 +400,30 @@ export function captiveDances(w: World, cap: Brute): boolean {
   if (!cap.bubble && (Math.floor(w.elapsed * 2) + cap.id) % 23 === 0) say(cap, cap.id % 2 ? "Hee hee! This is fun!" : "Fire King! ...wait, what am I saying?", 2.2);
   return true;
 }
+
+/** Camp panel: n new grown orcs for camp `camp`, standing at its middle (beyond CAMP_MAX if the player wants). */
+export function addCampOrcs(w: World, camp: number, n = 3): Brute[] {
+  const home = orcCamp(w, camp);
+  const all = w.rivals.brutes.filter((o) => o.orc && (o.orcCamp ?? 0) === camp && o.hp > 0);
+  const pack = all.find((o) => o.orcPack !== undefined)?.orcPack;
+  let green = all.filter((o) => o.orc === "green").length;
+  const out: Brute[] = [];
+  for (let k = 0; k < n; k++) {
+    const id = w.nextId();
+    const kind = green <= (all.length + out.length) / 2 ? "green" : "burnt";
+    if (kind === "green") green++;
+    const x = home.x + ((k % 5) - 2) * 22;
+    const y = home.y + 30 + Math.floor(k / 5) * 22;
+    out.push({
+      id, kind: "brute", name: NEW_NAMES[id % NEW_NAMES.length], clan: -2, orc: kind, orcCamp: camp, ...(pack !== undefined ? { orcPack: pack } : {}),
+      x, y, z: 0, vx: 0, vy: 0, dir: -1, hp: 1, age: 240, weapon: id % 3 ? "spear" : "axe",
+      state: "idle", stateT: 0, think: 0, tx: x, ty: y, targetId: 0, cd: 0, anim: k,
+      path: null, pathI: 0, pathKey: 0, stuckT: 0, raid: false, war: 0, captive: 0, loot: 0, bubble: null, tint: "#e06c27",
+      orcHunger: 0.2,
+    } as Brute);
+  }
+  w.rivals.brutes.push(...out);
+  if (out[0]) say(out[0], "NEW HERE! WHERE'S THE FOOD?", 2.5);
+  for (const o of campers(w, camp, home)) if (!o.bubble && !out.includes(o)) say(o, "More of us! HOORAY!", 2);
+  return out;
+}

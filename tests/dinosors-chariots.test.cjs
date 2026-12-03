@@ -236,6 +236,8 @@ test('a battered chariot is repaired at home by builders, can be upgraded tier b
 
 test('a war chariot never drives through our walls: walled in, it waits; open a gap and it goes round through it', () => {
   const w = world(9109, 4);
+  // (the bare vehicle: no patrols steering it)
+  w.flags.add('chariotDutyOff');
   w.camp.learned.add('stonewall');
   const c = chariot(w, w.camp.x + 600, w.camp.y + 200);
   trike(w, c.x + 80, c.y);

@@ -36,7 +36,9 @@
 /*  their own brain here, with their own dice, so the rest of the      */
 /*  world plays out the same. Heat, lava balls + speech aren't saved.  */
 /* ------------------------------------------------------------------ */
+import { ritualThink, smokeTick } from "./smokeMonsters";
 import { orcGuestThink } from "./orcCampLife";
+import { eyePartyThink, eyeVolcanoTick } from "./eyeVolcano";
 import { keepBonus, landsThink } from "./lavaLands";
 import { isLavaBeast } from "./lavaBeastKinds";
 import { inKingdomLand } from "./kingdomSeat";
@@ -51,7 +53,7 @@ import { isWaterTile, LM, VEG_TILES } from "./terrain";
 import { roadThink, roadWarm } from "./lavaRoads";
 import { downDino, hitDino } from "./tribe";
 import { lavaFell } from "./armsRace";
-import { nearestRiverTile, volcanoFieldTick } from "./volcanoField";
+import { nearestRiverTile, riverSpotFor, volcanoFieldTick } from "./volcanoField";
 import { eyeThink } from "./lavaEye";
 import { iceSiegeTick } from "./iceSiege";
 import { castleThink, KING_COLD, KINGDOM_KEEP, KINGDOM_MIN, kingdomAt, lavaCastles, lavaKingdomTick, rallyToKing } from "./lavaKingdom";
@@ -542,6 +544,29 @@ export const CHARGE_S = 7;
 const DIP_R = 650;
 const DIP_MAX = 25;
 const dips = new WeakMap<Dino, { x: number; y: number; until: number; why: "idle" | "war" }>();
+/** How far one goes for a soak (px): anywhere along the rivers round about, not just the nearest bend. */
+const SOAK_R = 1100;
+/** Who's off dipping, world by world (to keep their spots apart). */
+const dippersOf = new WeakMap<World, Set<Dino>>();
+const dippersIn = (w: World) => {
+  let s = dippersOf.get(w);
+  if (!s) dippersOf.set(w, (s = new Set()));
+  return s;
+};
+/** The spots the others dipping are at (dropping any that have finished). */
+function dipSpots(w: World, me: Dino): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  const dippers = dippersIn(w);
+  for (const o of Array.from(dippers)) {
+    const dip = dips.get(o);
+    if (!dip || o.health <= 0 || !w.dinoById(o.id)) {
+      dippers.delete(o);
+      continue;
+    }
+    if (o !== me) out.push(dip);
+  }
+  return out;
+}
 /** Sitting in a lava river charging up right now (tests + the art). */
 export const dipping = (d: Dino) => dips.has(d);
 
@@ -581,9 +606,11 @@ function dipThink(w: World, d: Dino): boolean {
   // nothing doing: now and then (not all at once) it wanders over for a soak
   else if (!cur && (Math.floor(w.elapsed / 30) + d.id) % 3 === 0) why = "idle";
   if (!why) return false;
-  const at = nearestRiverTile(w, d.x, d.y, DIP_R);
+  // (a quick one before a fight: the nearest bend; a soak: their own spot somewhere along the rivers, all spread out)
+  const at = why === "war" ? nearestRiverTile(w, d.x, d.y, DIP_R) : riverSpotFor(w, d.x, d.y, SOAK_R, d.id, dipSpots(w, d));
   if (!at) return false;
   dips.set(d, { x: at.x, y: at.y, until: w.elapsed + DIP_MAX + Math.hypot(at.x - d.x, at.y - d.y) / 15, why });
+  dippersIn(w).add(d);
   d.targetId = 0;
   march(d, at.x, at.y);
   emote(d, "♨️", 1.4);
@@ -603,6 +630,11 @@ export function lavaThink(w: World, d: Dino): boolean {
   if (homewardThink(w, d)) return true;
   // off to a lava river to dip in and charge up (or sitting in it, charging)
   if (dipThink(w, d)) return true;
+  // the hidden volcano under the great tower is going off (you set it off): everyone round about drops what
+  // they're doing and goes to dance round its foot for a while (eyeVolcano.ts)
+  if (eyePartyThink(w, d)) return true;
+  // robed up for the ritual at the lava lands' hot spring: to its place round the pool (smokeMonsters.ts)
+  if (ritualThink(w, d)) return true;
   // the Lava King rules from his throne: orders, lava arrows, the flame sword, his court (lavaKing.ts)
   if (d.lavaKing && kingRule(w, d)) return true;
   const home = { x: d.homeX, y: d.homeY };
@@ -1180,6 +1212,10 @@ export function lavaLob(w: World, x: number, y: number, z: number, r: number): {
 export function lavaBallsTick(w: World, dt: number) {
   // the ground burns where they walk (lavaHome.ts)
   lavaFootprintsTick(w, dt);
+  // the hidden volcano under the great tower, set off by tapping it (eyeVolcano.ts)
+  eyeVolcanoTick(w, dt);
+  // the Smoke Monsters: the ritual at the hot spring, and the swarm drifting, scaring, cooling into clouds
+  smokeTick(w, dt);
   const l = lives.get(w);
   if (!l) return;
   cheerTick(w, l);

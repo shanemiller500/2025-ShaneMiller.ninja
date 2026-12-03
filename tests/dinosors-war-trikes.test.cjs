@@ -1,0 +1,135 @@
+// War trikes (warTrikes.ts): six full-grown, fully trained Triceratops, harnessed to the war chariots, each with a
+// driver who's first aboard whenever their chariot rolls out (and who never rides the trike off out of the traces).
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('typescript');
+require.extensions['.ts'] = (module, filename) => {
+  const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true }, fileName: filename,
+  });
+  module._compile(outputText, filename);
+};
+const root = path.join(__dirname, '..', 'app', 'dinosors');
+const { World } = require(path.join(root, 'sim', 'world.ts'));
+const { addHuman } = require(path.join(root, 'sim', 'humans.ts'));
+const { addDino } = require(path.join(root, 'sim', 'dinos.ts'));
+const { T, TILE } = require(path.join(root, 'sim', 'types.ts'));
+const duty = require(path.join(root, 'sim', 'chariotDuty.ts'));
+
+const DT = 1 / 30;
+function world(seed, people = 12) {
+  const w = new World(seed, false);
+  w.dinos.length = 0;
+  w.randomEvents.enabled = false;
+  w.weather.auto = false;
+  w.weather.rain = 0;
+  w.weather.storm = 0;
+  w.timePaused = true;
+  w.time = 12;
+  w.tribe.planT = Infinity;
+  w.dragons.timer = Infinity;
+  w.rivals['arriveT'] = Infinity;
+  w.rivals.started = false;
+  for (const t of ['tools', 'spear', 'bow', 'taming']) w.camp.learned.add(t);
+  const cx = Math.floor(w.camp.x / TILE), cy = Math.floor(w.camp.y / TILE);
+  for (let y = cy - 40; y <= cy + 40; y++) for (let x = cx - 45; x <= cx + 60; x++) if (w.terrain.inBounds(x, y)) w.terrain.setTile(x, y, T.Grass);
+  w.nav.sync(w);
+  while (w.humans.filter((h) => !h.child).length < people) addHuman(w, w.camp.x + (w.humans.length % 6) * 18, w.camp.y + 30 + Math.floor(w.humans.length / 6) * 18);
+  w.humans.forEach((h, i) => { h.role = i < 3 ? 'guard' : 'gatherer'; h.hunger = 0; h.energy = 1; });
+  return w;
+}
+function run(w, seconds, each) {
+  for (let i = 0; i < Math.round(seconds / DT); i++) {
+    w.update(DT);
+    w.events.length = 0;
+    w.rivals.brutes.length = 0;
+    if (each && each(w) === true) return true;
+  }
+  return false;
+}
+function chariot(w, x, y) {
+  const b = w.colony.addBuilding(w, 'warChariot', x, y);
+  assert.ok(b && typeof b === 'object', 'placed');
+  b.built = 1;
+  run(w, 0.1);
+  const c = w.colony.chariots[w.colony.chariots.length - 1];
+  addDino(w, 'trike', c.x + 80, c.y, { owner: true, tame: 1, age: 9999, hunger: 0, thirst: 0 });
+  run(w, 1.2);
+  assert.ok(c.trike, 'harnessed');
+  return c;
+}
+const aboard = (w, c) => w.humans.filter((h) => h.chariot === c.id);
+const dino = addDino;
+const ch = require(path.join(root, 'sim', 'chariots.ts'));
+
+
+const wt = require(path.join(root, 'sim', 'warTrikes.ts'));
+const riders = require(path.join(root, 'sim', 'riders.ts'));
+
+function bare(w, x, y) {
+  const b = w.colony.addBuilding(w, 'warChariot', x, y);
+  assert.ok(b && typeof b === 'object', 'placed');
+  b.built = 1;
+  run(w, 0.1);
+  return w.colony.chariots[w.colony.chariots.length - 1];
+}
+
+test('six war trikes: grown, fully trained, one in each chariot, each with a driver; they stay in the traces', () => {
+  const w = world(9301, 14);
+  const cars = [];
+  for (let k = 0; k < 6; k++) cars.push(bare(w, w.camp.x - 300 + (k % 3) * 260, w.camp.y + 200 + Math.floor(k / 3) * 160));
+  assert.ok(cars.every((c) => !c.trike), 'nothing pulling them yet');
+  const msg = wt.bringWarTrikes(w);
+  assert.match(msg, /6 harnessed/);
+  const trikes = w.dinos.filter((d) => d.species === 'trike');
+  assert.equal(trikes.length, 6);
+  for (const d of trikes) {
+    assert.ok(d.owner && d.growth >= 1, 'ours, full-grown');
+    assert.equal(riders.nextLesson(d), null, `${d.name} fully trained`);
+    assert.equal(d.warTraining, 1, 'battle-trained');
+  }
+  const drivers = new Set();
+  for (const c of cars) {
+    assert.ok(c.trike, 'harnessed');
+    const h = wt.driverOf(w, c);
+    assert.ok(h && !h.child, 'a grown-up driver');
+    drivers.add(h.id);
+  }
+  assert.equal(drivers.size, 6, 'six different people');
+  run(w, 40);
+  for (const c of cars) {
+    assert.ok(c.trike && w.dinos.find((d) => d.id === c.trike)?.chariot === c.id, 'still in the traces');
+    const d = w.dinos.find((x) => x.id === c.trike);
+    assert.ok(!d.rider, 'nobody has ridden it off');
+    assert.ok(wt.driverOf(w, c), 'still has its driver');
+  }
+  // the ones out on patrol have their own driver aboard
+  const out = cars.filter((c) => aboard(w, c).length);
+  assert.ok(out.length >= 1, 'some are out on duty');
+  for (const c of out) assert.ok(aboard(w, c).some((h) => h.id === wt.driverOf(w, c).id) || aboard(w, c).length === 0, 'the driver is aboard their own chariot');
+});
+
+test('fewer chariots than trikes: the rest wait at the camp and are harnessed when the next chariot rolls out', () => {
+  const w = world(9302, 12);
+  const c = bare(w, w.camp.x + 150, w.camp.y + 150);
+  wt.bringWarTrikes(w);
+  assert.ok(c.trike, 'the one chariot harnessed');
+  assert.equal(w.dinos.filter((d) => d.species === 'trike' && !d.chariot).length, 5, 'five waiting');
+  const c2 = bare(w, w.camp.x - 150, w.camp.y + 150);
+  run(w, 1.5);
+  assert.ok(c2.trike, 'the next one gets one');
+});
+
+test('a spare harnessed later gets a driver of its own too', () => {
+  const w = world(9303, 12);
+  bare(w, w.camp.x + 150, w.camp.y + 150);
+  wt.bringWarTrikes(w);
+  const c2 = bare(w, w.camp.x - 150, w.camp.y + 150);
+  run(w, 1.5);
+  assert.ok(c2.trike, 'harnessed');
+  wt.warTrikesTick(w, 5);
+  const h = wt.driverOf(w, c2);
+  assert.ok(h && !h.child, 'and has a driver');
+});

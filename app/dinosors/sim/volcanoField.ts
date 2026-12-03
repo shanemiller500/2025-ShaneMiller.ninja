@@ -396,20 +396,140 @@ function build(w: World, f: Field) {
     });
     f.rivers.push({ vi: r.vi, center, tiles: Array.from(tiles), fords });
   }
-  // the lone volcanoes, each with its own stream running off downhill
+  // the lone volcanoes, each with its own stream winding off downhill to JOIN the great river (or another stream
+  // that does): one river network. (One too far from it all runs off on its own, as before.)
   const taken = new Set<number>();
   for (const r of f.rivers) for (const i of r.tiles) taken.add(i);
-  for (const l of f.lones) {
+  const lones = f.lones.map((l) => {
     const s = 0.9 + hashN(l.vi * 31 + l.i * 7, w.seed + 5) * 0.35;
     const c: FieldCone = { vi: l.vi, i: l.i, x: l.x, y: l.y, s, river: [], lone: true, wd: LONE_WD, hs: LONE_HS };
     const d = downhill(w, l.x, l.y, w.volcanoes[l.vi]);
     const fx = Math.floor(l.x / TILE) + (Math.abs(d.x) > 0.5 ? Math.sign(d.x) * 2 : 0);
     const fy = Math.floor(l.y / TILE) + 2;
-    c.river = traceMiddle(w, fx, fy, { x: d.x, y: Math.max(0.3, d.y) }, taken, LONE_RIVER);
-    for (const i of c.river) taken.add(i);
+    return { c, d, fx, fy };
+  });
+  const net = f.rivers.length ? towardRivers(w, f, lones.map((o) => o.c)) : null;
+  // (nearest the great river first: the further ones then join the streams already laid, as branches do)
+  // (its stream starts just below its foot: a step or two further down if that's still under the cone)
+  if (net) for (const o of lones) for (let k = 0; k < 3 && !(net.g[o.fy * MAP_W + o.fx] < Infinity); k++) o.fy++;
+  const order = lones.map((o) => ({ o, g: net ? net.g[o.fy * MAP_W + o.fx] : Infinity })).sort((p, q) => p.g - q.g);
+  const streams = new Set<number>();
+  for (const { o, g } of order) {
+    const { c, d, fx, fy } = o;
+    let path: number[] | null = null;
+    if (net && g <= JOIN_MAX) {
+      path = [];
+      let i = fy * MAP_W + fx;
+      for (let n = 0; n < JOIN_MAX * 2 && i >= 0; n++) {
+        path.push(i);
+        // (it meets the great river, or a stream already running into it: that's where it joins)
+        if (net.g[i] === 0 || streams.has(i)) break;
+        i = net.next[i];
+      }
+      if (i < 0) path = null;
+    }
+    c.river = path ?? traceMiddle(w, fx, fy, { x: d.x, y: Math.max(0.3, d.y) }, taken, LONE_RIVER);
+    for (const i of c.river) {
+      taken.add(i);
+      streams.add(i);
+    }
     f.cones.push(c);
   }
   f.traced = w.elapsed;
+}
+
+/** The longest a lone volcano's stream winds to join the great river (cost, about tiles). */
+export const JOIN_MAX = 150;
+/** How much a stream hates running uphill (× the rise, per tile). */
+const UPHILL = 90;
+
+/**
+ * Every tile's way down to the great river: one search out from the river over the land, cheapest = shortest
+ * with the least climbing (lava runs downhill), round mountains, cliffs, water, cones + anything built.
+ * `g` = how far (cost) to the river, `next` = the next tile on the way there (-1: none / the river itself).
+ */
+function towardRivers(w: World, f: Field, lones: FieldCone[]): { g: Float64Array; next: Int32Array } {
+  const N = MAP_W * MAP_H;
+  const H = w.terrain.height;
+  const g = new Float64Array(N).fill(Infinity);
+  const next = new Int32Array(N).fill(-1);
+  // (each tile's "can lava run here" worked out once, when first reached)
+  const ok = new Int8Array(N);
+  const feet = [...f.cones, ...lones];
+  const can = (x: number, y: number) => {
+    const i = y * MAP_W + x;
+    if (!ok[i]) {
+      const px = (x + 0.5) * TILE;
+      const py = (y + 0.5) * TILE;
+      const fine = okTile(w, x, y) && !isWaterTile(w.terrain.tiles[i] as T) && !onCone(w, px, py) && !feet.some((c) => Math.hypot((c.x - px) / (CONE.w * c.s * (c.wd ?? 1)), (c.y - py) / (CONE.w * c.s * (c.wd ?? 1) * 0.4)) < 1);
+      ok[i] = fine ? 1 : 2;
+    }
+    return ok[i] === 1;
+  };
+  // a little binary heap of tiles by cost
+  const heap: number[] = [];
+  const push = (i: number) => {
+    heap.push(i);
+    let k = heap.length - 1;
+    while (k > 0) {
+      const p = (k - 1) >> 1;
+      if (g[heap[p]] <= g[heap[k]]) break;
+      [heap[p], heap[k]] = [heap[k], heap[p]];
+      k = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0];
+    const last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      let k = 0;
+      for (;;) {
+        const l = k * 2 + 1;
+        const r = l + 1;
+        let m = k;
+        if (l < heap.length && g[heap[l]] < g[heap[m]]) m = l;
+        if (r < heap.length && g[heap[r]] < g[heap[m]]) m = r;
+        if (m === k) break;
+        [heap[m], heap[k]] = [heap[k], heap[m]];
+        k = m;
+      }
+    }
+    return top;
+  };
+  for (const r of f.rivers) for (const i of r.tiles) {
+    if (r.fords.has(i)) continue;
+    g[i] = 0;
+    push(i);
+  }
+  const done = new Uint8Array(N);
+  while (heap.length) {
+    const b = pop();
+    if (done[b]) continue;
+    done[b] = 1;
+    if (g[b] > JOIN_MAX) break;
+    const bx = b % MAP_W;
+    const by = (b - bx) / MAP_W;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      if (!ox && !oy) continue;
+      const ax = bx + ox;
+      const ay = by + oy;
+      if (ax < 1 || ay < 1 || ax >= MAP_W - 1 || ay >= MAP_H - 1) continue;
+      const a = ay * MAP_W + ax;
+      if (done[a] || !can(ax, ay)) continue;
+      // (no slipping diagonally between two blocked tiles)
+      if (ox && oy && (!can(bx, ay) || !can(ax, by))) continue;
+      // lava runs a → b: dearer the more it'd have to climb; a touch of wobble so it winds like a river
+      const rise = Math.max(0, H[b] - H[a]);
+      const cost = (ox && oy ? 1.414 : 1) * (1 + rise * UPHILL) + hashN(a, w.seed + 717) * 0.35;
+      if (g[b] + cost < g[a]) {
+        g[a] = g[b] + cost;
+        next[a] = b;
+        push(a);
+      }
+    }
+  }
+  return { g, next };
 }
 
 /** Tiles in a straight line from a to b (inclusive). */
@@ -498,6 +618,29 @@ export function nearestRiverTile(w: World, x: number, y: number, r: number): { x
   }
   return best;
 }
+
+/**
+ * A spot to dip in for Lava Monster `id`: one of the molten tiles within r of (x, y), picked by its id (and
+ * changing every few minutes), so they spread out up and down all the rivers rather than crowding the nearest
+ * bend. Kept off the tiles taken by `others` (other dippers' spots, px). Null: no river in reach.
+ */
+export function riverSpotFor(w: World, x: number, y: number, r: number, id: number, others: readonly { x: number; y: number }[] = []): { x: number; y: number } | null {
+  const f = fieldOf(w);
+  if (!f.hot) f.hot = hotTiles(f);
+  const near: { x: number; y: number }[] = [];
+  for (const i of f.hot) {
+    const px = ((i % MAP_W) + 0.5) * TILE;
+    if (Math.abs(px - x) > r) continue;
+    const py = (Math.floor(i / MAP_W) + 0.5) * TILE;
+    if (Math.hypot(px - x, py - y) > r || w.lava.heat[i] <= 0.3) continue;
+    if (others.some((o) => Math.hypot(o.x - px, o.y - py) < SPOT_GAP)) continue;
+    near.push({ x: px, y: py });
+  }
+  if (!near.length) return nearestRiverTile(w, x, y, r);
+  return near[Math.floor(hashN(id * 13 + Math.floor(w.elapsed / 240), w.seed + 29) * near.length)];
+}
+/** Dippers keep this far apart along the rivers (px). */
+const SPOT_GAP = 70;
 
 function hotTiles(f: Field): number[] {
   const out = new Set<number>();

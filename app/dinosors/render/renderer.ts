@@ -1,8 +1,12 @@
 import { drawCaravan } from "./diplomacyArt";
+import { inRobe, ritualSink, smokeMonsters } from "../sim/smokeMonsters";
+import { drawSmokeCloud, drawSmokeMonster, drawSmokeShadow } from "./smokeArt";
+import { hotSprings, steamLevel } from "../sim/hotSprings";
+import { drawHotSpring } from "./hotSpringArt";
 import { isLavaBeast } from "../sim/lavaBeastKinds";
 import { realmMonuments } from "../sim/realmMonuments";
 import { ORC_CAMPS, orcCamp } from "../sim/lavaOrcs";
-import { EASTERN_REALMS_FLAG } from "../sim/easternRegions";
+import { EASTERN_REALMS_FLAG, EASTERN_REGIONS } from "../sim/easternRegions";
 import { drawRealmMonument, drawOrcCamp } from "./easternRealmArt";
 import { drawOrc } from "./orcArt";
 /* ------------------------------------------------------------------ */
@@ -86,6 +90,7 @@ import { drawLavaThrone, drawLavaTub, lavaSpear, paintLava } from "./lavaArt";
 import { lavaCastles, lavaKingdoms, pieceBuilt } from "../sim/lavaKingdom";
 import { kingPose, kingSeated, kneelOf, lavaArrows, throneDais } from "../sim/lavaKing";
 import { warArrows, warPose } from "../sim/lavaWar";
+import { prankArrows } from "../sim/orcAntics";
 /** The Lava King's throne is drawn this much bigger, and lifts him this high when he sits on it (px). */
 const THRONE_SCALE = 1.25;
 const THRONE_SEAT = 34 * THRONE_SCALE + 14 - 6;
@@ -102,7 +107,9 @@ import { armorPose } from "../sim/lavaArmor";
 import { lavaSpouts, spoutGrowth, spoutLurker } from "../sim/lavaHome";
 import { postLurker, yetiPosts } from "../sim/yetiAmbush";
 import { drawLavaSpout, drawPostFrost, drawTreeLurker } from "./hideoutArt";
-import { drawFieldCone, drawLavaRiver } from "./volcanoFieldArt";
+import { drawFieldCone, drawLavaRivers, type LavaRiverLine } from "./volcanoFieldArt";
+import { drawHiddenVolcano } from "./eyeVolcanoArt";
+import { eyeVolcanoPhase } from "../sim/eyeVolcano";
 import { CONE, conePhase, fieldCones, greatRivers, isFord, isLoneFord } from "../sim/volcanoField";
 import { kingdomMoved, kingdomSeat } from "../sim/kingdomSeat";
 import { coversVolcano, drawEyeTower, EYE_Y, SEAT_EYE_Y, TOWER_SCALE } from "./lavaEyeArt";
@@ -257,6 +264,10 @@ const K_FIELDCONE = 200;
 const K_EYESEAT = 201;
 /** the Lava Kingdom's works out over the lava lands: the river wall + its gates, the villages (sim/lavaLands.ts) */
 const K_LANDS = 202;
+/** a Smoke Monster, or the white cloud it's become (sim/smokeMonsters.ts) */
+const K_SMOKE = 240;
+/** a Smoke Monster's cloud starts to fade this long after it formed (s; it's gone 20 s later) */
+const CLOUD_FADE_FROM = 60;
 /** the frost round a Yeti ambush tree (sim/yetiAmbush.ts) */
 const K_YPOST = 197;
 /** the fire road (lavaRoads.ts): a lava bridge's deck tile, a fire beacon, a fire march's hearth */
@@ -300,6 +311,14 @@ const radial = (inner: string, outer: string) =>
     c.fillStyle = g;
     c.fillRect(0, 0, s, s);
   });
+
+/** The volcano country (no rainbows there, ever): the burnt lands in the far east, or within 40 tiles of a volcano. */
+function volcanoArea(w: World, x: number, y: number) {
+  const tx = x / TILE;
+  const ty = y / TILE;
+  if (tx >= EASTERN_REGIONS.ashWest - 8) return true;
+  return [w.volcano, w.volcano2].some((v) => Math.hypot(v.tx - tx, v.ty - ty) < 40);
+}
 
 export class Renderer {
   private estateKey = "";
@@ -639,6 +658,8 @@ export class Renderer {
     this.snowFx(c, v.x0, v.y0, v.x1, v.y1, z);
     // the peaks: footprints in the snow + spindrift (render/snowArt.ts)
     this.peaksFx.draw(c, w, v.x0, v.y0, v.x1, v.y1, this.t, z);
+    // hot springs (sim/hotSprings.ts), flat on the ground, over the snow (it won't lie round them)
+    this.springFx(c, v.x0, v.y0, v.x1, v.y1);
     this.hazardFx(c, v.x0, v.y0, v.x1, v.y1);
     this.flatStructures(c, x0, y0, x1, y1);
 
@@ -1079,6 +1100,10 @@ export class Renderer {
         if (st.x + 700 > x0 && st.x - 700 < x1 && st.y - 1400 < y1 && st.y + 260 > y0) add(st.y + 150, K_EYESEAT, vi);
       }
     }
+    // the Smoke Monsters (and the white clouds the cold makes of them), up in the air (sim/smokeMonsters.ts)
+    smokeMonsters(w).forEach((m, i) => {
+      if (m.x > x0 - 80 && m.x < x1 + 80 && m.y - m.z - 80 < y1 && m.y + 40 > y0) add(m.y, K_SMOKE, i);
+    });
     for (let i = 0; i < this.peaks.length; i++) {
       const p = this.peaks[i];
       if (p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 + 120) add(p.y, K_PEAK, i);
@@ -1804,7 +1829,7 @@ export class Renderer {
           const wg = w.colony.wagons[it.i];
           c.save();
           c.translate(wg.x, wg.y);
-          drawWaterWagon(c, wg, this.t, w.daylight * (1 - w.weather.rain));
+          drawWaterWagon(c, wg, this.t, volcanoArea(w, wg.x, wg.y) ? 0 : w.daylight * (1 - w.weather.rain));
           c.restore();
           break;
         }
@@ -2047,6 +2072,21 @@ export class Renderer {
           c.restore();
           break;
         }
+        case K_SMOKE: {
+          const m = smokeMonsters(w)[it.i];
+          if (!m) break;
+          const cloud = m.mode === "cloud";
+          c.save();
+          c.translate(m.x, m.y);
+          if (!cloud) drawSmokeShadow(c, 26, Math.max(0, 1 - m.z / 160));
+          c.translate(0, -m.z);
+          // (big enough to see from a way off: a looming lump of smoke; the clouds bigger still)
+          c.scale(cloud ? 2 : 1.7, cloud ? 2 : 1.7);
+          if (cloud) drawSmokeCloud(c, this.t, m.seed, Math.max(0, (m.cloud - (CLOUD_FADE_FROM)) / 20));
+          else drawSmokeMonster(c, this.t + m.seed, m.seed, m.vx >= 0 ? 1 : -1, m.vx, m.vy, m.mode === "scare" ? 1 : 0, m.cold, Math.max(0, Math.min(1, m.boo / 1.6)));
+          c.restore();
+          break;
+        }
         case K_EYESEAT: {
           const eye = lavaEyes(w).find((e) => e.vi === it.i);
           if (!eye || eye.built <= 0) break;
@@ -2060,7 +2100,8 @@ export class Renderer {
           // (the great tower: bigger than the old fortress round a cone, standing on its own foot)
           c.translate(0, 150 * (1 - TOWER_SCALE));
           c.scale(TOWER_SCALE, TOWER_SCALE);
-          drawEyeTower(c, eye.built, eye.lit, look, this.t, eye.erupting, false, true);
+          // (the volcano hidden under it, tapped till it blows, erupts up through it too: eyeVolcano.ts)
+          drawEyeTower(c, eye.built, eye.lit, look, this.t, eye.erupting || eyeVolcanoPhase(w, it.i).erupt > 0, false, true);
           c.restore();
           break;
         }
@@ -2300,7 +2341,7 @@ export class Renderer {
       lavaSpear(c, k.x - (right ? 52 : -52), k.y - 46, right ? 0.72 : Math.PI - 0.72, 150, this.t);
       c.restore();
     }
-    for (const a of [...lavaArrows(w), ...warArrows(w)]) {
+    for (const a of [...lavaArrows(w), ...warArrows(w), ...prankArrows(w)]) {
       if (a.x < x0 - 40 || a.x > x1 + 40 || a.y < y0 - 40 || a.y > y1 + 40) continue;
       const ay = a.y - a.z;
       const ang = Math.atan2(a.vy - a.vz, a.vx);
@@ -2474,7 +2515,7 @@ export class Renderer {
     this.lighting(c, { x: cx, y: cy, zoom: z });
     this.cold = this.peaksFx.coldness(w, v.x0, v.y0, v.x1, v.y1);
     this.peaksFx.coldLight(c, w, this.cold, this.w, this.h);
-    this.screenWeather(c, dt);
+    this.screenWeather(c, dt, cam);
     this.post(c, z);
 
     // overlays that should stay readable at night
@@ -3030,6 +3071,9 @@ export class Renderer {
       p.heat = dn.lavaHeat ?? 1;
       // in the hot tub it sits in up to its chest; anywhere else (a lava flow it's riding too) it stands on top
       p.sink = !riding && inTub(this.world, dn.x, dn.y) ? 0.8 : 0;
+      // the robed ritual at the lava lands' hot spring; the one walking down into the pool (sim/smokeMonsters.ts)
+      p.robe = inRobe(this.world, dn) ? 1 : 0;
+      p.sink = Math.max(p.sink, ritualSink(this.world, dn) * 0.9);
       p.wind = dn.lavaWind ? Math.min(1, dn.lavaWind / THROW.wind) : 0;
       p.joy = riding || (dn.lavaJoy ?? 0) > 0 ? 1 : 0;
       p.stone = false;
@@ -3070,6 +3114,7 @@ export class Renderer {
       p.shieldHit = undefined;
       p.crown = undefined;
       p.charge = undefined;
+      p.robe = undefined;
       p.sword = undefined;
       p.seat = undefined;
       p.swing = undefined;
@@ -4324,6 +4369,19 @@ export class Renderer {
     c.globalAlpha = 1;
   }
 
+  /** The hot springs: the pool, its mineral rim, the warm bare ground round it, and the steam off it. */
+  private springFx(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) {
+    const w = this.world;
+    for (const hs of hotSprings(w)) {
+      const m = hs.r * 2.6;
+      if (hs.x + m < x0 || hs.x - m > x1 || hs.y + m < y0 || hs.y - m - 140 > y1) continue;
+      c.save();
+      c.translate(hs.x, hs.y);
+      drawHotSpring(c, hs.r, this.t, steamLevel(w, hs.x, hs.y), hs.i * 7 + 3);
+      c.restore();
+    }
+  }
+
   private groundFx(c: CanvasRenderingContext2D, vx0: number, vy0: number, vx1: number, vy1: number, z: number) {
     const w = this.world;
     const t = this.t;
@@ -4544,16 +4602,32 @@ export class Renderer {
       }
       return !(bx1 < tx0 * TILE - m || bx0 > (tx1 + 1) * TILE + m || by1 < ty0 * TILE - m || by0 > (ty1 + 1) * TILE + m);
     };
+    // (all drawn together, in layers: where a stream joins the great river, or another stream, it flows right in)
+    const lavaLines: LavaRiverLine[] = [];
     for (const fc of fieldCones(w)) {
       if (!fc.river.length) continue;
       const pts = [{ x: fc.x, y: fc.y - 4 }, ...fc.river.map(tileAt)];
       // (a lone volcano's stream has its fords; point k + 1 is river tile k)
-      if (onScreen(pts, 40)) drawLavaRiver(c, pts, fc.lone ? fc.river.map((_, k) => k).filter(isLoneFord).map((k) => k + 1) : [], t);
+      if (onScreen(pts, 60)) lavaLines.push({ pts, fords: fc.lone ? fc.river.map((_, k) => k).filter(isLoneFord).map((k) => k + 1) : [] });
     }
     for (const gr of greatRivers(w)) {
       if (gr.center.length < 2) continue;
       const pts = gr.center.map(tileAt);
-      if (onScreen(pts, 90)) drawLavaRiver(c, pts, gr.center.map((_, k) => k).filter(isFord), t, 2.6);
+      if (onScreen(pts, 120)) lavaLines.push({ pts, fords: gr.center.map((_, k) => k).filter(isFord), wide: 2.6 });
+    }
+    if (lavaLines.length) drawLavaRivers(c, lavaLines, t);
+
+
+    // the volcano hidden under a great Eye tower: cracks + vents round its foot once it's tapped (eyeVolcano.ts)
+    for (let vi = 0; vi < 2; vi++) {
+      if (!kingdomMoved(w, vi)) continue;
+      const ph = eyeVolcanoPhase(w, vi);
+      if (ph.rumble <= 0.01 && ph.erupt <= 0) continue;
+      const st = kingdomSeat(w, vi);
+      c.save();
+      c.translate(st.x, st.y);
+      drawHiddenVolcano(c, ph.rumble, ph.erupt, t);
+      c.restore();
     }
 
     // puddles after rain
@@ -5205,7 +5279,7 @@ export class Renderer {
     }
   }
 
-  private screenWeather(c: CanvasRenderingContext2D, dt: number) {
+  private screenWeather(c: CanvasRenderingContext2D, dt: number, cam: Camera) {
     const w = this.world;
     const wt = w.weather;
     // rain: a far layer of fine streaks, and a near layer of longer, brighter ones
@@ -5341,7 +5415,8 @@ export class Renderer {
       }
     }
     // rainbow
-    if (wt.rainbow > 0.01 && w.daylight > 0.4) {
+    // (never over the volcano country: the burnt lands, or round either volcano)
+    if (wt.rainbow > 0.01 && w.daylight > 0.4 && !volcanoArea(w, cam.x, cam.y)) {
       const cols = ["#ff4b4b", "#ff9f3b", "#ffe14a", "#5fd35f", "#4ba8ff", "#8a63ff"];
       c.globalAlpha = Math.min(1, wt.rainbow * 1.5) * 0.16;
       c.lineWidth = Math.max(5, this.h * 0.012);

@@ -1,4 +1,5 @@
 import { sp } from "../data/species";
+import { peaceBetween } from "./hotSprings";
 import { isLavaBeast } from "./lavaBeastKinds";
 import { moveDino, sizeOf, setState } from "./dinos";
 import { moveHuman, go } from "./humans";
@@ -54,6 +55,8 @@ function capable(u: CombatUnit, againstOrc = false) {
 }
 function opponents(w: World, a: CombatUnit, b: CombatUnit) {
   if (a === b || !available(b)) return false;
+  // nobody fights at a hot spring (hotSprings.ts)
+  if (peaceBetween(w, a, b)) return false;
   // Hunting orcs share a synthetic clan id, not the peaceful peoples' treaties.
   // (nor the Lava Monsters nor the lava lands' beasts: the orcs share the lava lands with them in peace, both ways)
   if (b.kind === "brute" && b.orc) return !(a.kind === "brute" && a.orc || a.kind === "dino" && (isLavaFolk(a) || isLavaBeast(a)));
@@ -196,6 +199,16 @@ export function combatStep(w: World, u: CombatUnit, dt: number, body = true): bo
   return true;
 }
 
+/** How far off (px) a clan's people come running when one of theirs is set upon. */
+export const KIN_R = 300;
+/** Two of the same people (a clan, a tribe of Sea / Sand / Tree / Snow People: not orcs, not a catapult crew). */
+function kin(a: CombatUnit, b: { kind: string } | null | undefined): boolean {
+  if (!b || a === b || a.kind !== "brute" || b.kind !== "brute") return false;
+  const o = b as Brute;
+  if (a.orc || o.orc || a.weapon === "catapult") return false;
+  return nationOf(a) === nationOf(o);
+}
+
 /** Orcs are an immediate threat, including before they select their first victim. */
 export function nearbyDefenseTick(w: World) {
   const attackers: CombatUnit[] = [
@@ -208,11 +221,14 @@ export function nearbyDefenseTick(w: World) {
     const victim = orc && attacker.orcTargetKind === "monk" ? w.monks.byId(attacker.targetId) : combatUnit(w, attacker.targetId, orc ? attacker.orcTargetKind as CombatUnit["kind"] : undefined);
     if (!victim && !orc) continue;
     for (const u of [...w.humans, ...w.dinos, ...w.rivals.brutes]) {
-      if (!orc && u !== victim && !(u.kind === "human" && victim?.kind === "human")) continue;
-      if (!orc && victim && distance(u, victim) > 150) continue;
+      // (a clan, a tribe of Sea / Sand / Tree / Snow People: everyone of theirs close by piles in when one of them is
+      // set upon, by a hippo, a croc, a raptor, anything)
+      const clanmate = kin(u, victim);
+      if (!orc && u !== victim && !(u.kind === "human" && victim?.kind === "human") && !clanmate) continue;
+      if (!orc && victim && distance(u, victim) > (clanmate ? KIN_R : 150)) continue;
       // Water-bound animals can bite at the shore but cannot pursue onto land.
       if (orc && u.kind === "dino" && sp(u.species).move === "swim" && distance(u, attacker) > 28 + sizeOf(u) * 0.4) continue;
-      const nearby = distance(u, attacker) <= 260 || victim && distance(u, victim) <= 150 && distance(u, attacker) <= 320;
+      const nearby = distance(u, attacker) <= 260 || victim && distance(u, victim) <= (clanmate ? KIN_R : 150) && distance(u, attacker) <= 320 + (clanmate ? 120 : 0);
       if (u.kind === "brute" && u.orc || !nearby || w.nav.wallBetween(u.x, u.y, attacker.x, attacker.y)) continue;
       rememberAttack(w, u, attacker.x, attacker.y, attacker);
     }

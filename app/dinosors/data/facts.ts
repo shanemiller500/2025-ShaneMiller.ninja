@@ -276,6 +276,7 @@ export const DISCOVERIES: Discovery[] = [
   { id: "goldEgg", icon: "🥚", name: "Golden Egg", hint: "Deep in the dark forest." },
   { id: "tar", icon: "🛢️", name: "Sticky Feet", hint: "Something sticky in the swamp." },
   { id: "wallow", icon: "🐷", name: "Mud Bath", hint: "Some dinos love mud." },
+  { id: "hotSpring", icon: "♨️", name: "Hot Spring", hint: "Where it steams in the snow, everyone gets along." },
   { id: "breach", icon: "🌊", name: "Sea Monster", hint: "Keep an eye on the ocean." },
   { id: "tossed", icon: "🤸‍♂️", name: "Yeet!", hint: "Cave people should keep their distance." },
   { id: "headbutt", icon: "⛑️", name: "Bonk!", hint: "Thick heads, big bonks." },

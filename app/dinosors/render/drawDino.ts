@@ -82,6 +82,8 @@ export interface DinoPose {
   kneel?: number;
   /** a Lava Monster charged up from a dip in a lava river (0..1): a white-hot glow round it */
   charge?: number;
+  /** a Lava Monster in a dark hooded ritual robe (sim/smokeMonsters.ts; 1 = wearing it) */
+  robe?: number;
   /** a beaver (beaverArt.ts): a stick in its teeth, or a fish in its paws */
   hold?: "stick" | "fish";
   /* ---- motion (dinoMotion.ts): all optional, neutral when missing ---- */

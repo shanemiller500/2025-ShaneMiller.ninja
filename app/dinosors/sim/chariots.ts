@@ -41,6 +41,8 @@ import { partnerOf } from "./riders";
 import { beastName, denOf, wildBeast } from "./beasts";
 import { CAPTURE_AT, captureBlock, finishHaul, freeZoo, haulTick, netBeast } from "./zoo";
 import { sp } from "../data/species";
+import { chariotDutyTick, chariotFoes, dutySeat, releaseDuty, type Foe } from "./chariotDuty";
+import { isLavaFolk } from "./lavaFolk";
 import type { Brute, Building, Chariot, Dino, Dragon, DragonEgg, DragonHunt, Human, HuntFormation } from "./types";
 import type { World } from "./world";
 
@@ -169,7 +171,8 @@ function sync(w: World, c: Chariot, dt: number, moving: boolean) {
   const hunt = w.colony.hunt;
   for (const h of crewOf(w, c)) {
     const m = hunt?.crew.find((x) => x.id === h.id);
-    const p = seatPos(c, m?.seat ?? 0);
+    const duty = dutySeat(w, h);
+    const p = seatPos(c, m?.seat ?? (duty !== undefined && duty >= 0 ? duty : 0));
     h.x = p.x;
     h.y = p.y;
     h.z = p.z;
@@ -183,8 +186,30 @@ function sync(w: World, c: Chariot, dt: number, moving: boolean) {
   }
 }
 
-/** Something to shoot at from a chariot: the dragon first, then Neanderthals in range. */
-function targetFor(w: World, c: Chariot, range: number): { kind: "dragon"; dr: Dragon } | { kind: "brute"; id: number; x: number; y: number; vx: number; vy: number } | null {
+type ChariotTarget = { kind: "dragon"; dr: Dragon } | { kind: "brute" | "dino"; id: number; x: number; y: number; vx: number; vy: number };
+
+/**
+ * Something to shoot at from a chariot: whatever it's gone out for first (chariotDuty.ts: the beast holding one
+ * of ours, the threat it rode out to meet), then a dragon, then the nearest hostile in range: people at war with
+ * us, and dangerous dinosaurs (chariotDuty.chariotFoes). (Spears are no use against a Lava Monster.)
+ */
+function targetFor(w: World, c: Chariot, range: number, spear = false): ChariotTarget | null {
+  const as = (f: Foe): ChariotTarget | null => {
+    if (f.kind === "dragon") {
+      const dr = w.dragons.list.find((d) => d.id === f.id);
+      return dr ? { kind: "dragon", dr } : null;
+    }
+    if (spear && f.kind === "dino" && isLavaFolk(w.dinoById(f.id) ?? { species: "trex" })) return null;
+    return { kind: f.kind, id: f.id, x: f.x, y: f.y, vx: f.vx, vy: f.vy };
+  };
+  const foes = chariotFoes(w);
+  if (c.focus) {
+    const f = foes.find((x) => x.id === c.focus);
+    if (f && Math.hypot(f.x - c.x, f.y - c.y) < range) {
+      const t = as(f);
+      if (t) return t;
+    }
+  }
   let best: Dragon | null = null;
   let bd = range;
   for (const dr of w.dragons.list) {
@@ -196,18 +221,23 @@ function targetFor(w: World, c: Chariot, range: number): { kind: "dragon"; dr: D
     }
   }
   if (best) return { kind: "dragon", dr: best };
-  let bb: { kind: "brute"; id: number; x: number; y: number; vx: number; vy: number } | null = null;
-  bd = Math.min(range, 300);
-  for (const b of w.rivals.brutes) {
-    if (b.hp <= 0 || b.captive || b.snatched || !w.rivals.hostile(w, b)) continue;
-    const g = Math.hypot(b.x - c.x, b.y - c.y);
-    if (g < bd) {
+  let bf: Foe | null = null;
+  bd = range;
+  for (const f of foes) {
+    if (f.kind === "dragon") continue;
+    // (Neanderthals only once they're close: their rocks don't carry far)
+    const g = Math.hypot(f.x - c.x, f.y - c.y);
+    if (g < (f.kind === "brute" ? Math.min(range, 300) : bd) && g < bd && (!spear || f.kind !== "dino" || !isLavaFolk(w.dinoById(f.id) ?? { species: "trex" }))) {
       bd = g;
-      bb = { kind: "brute", id: b.id, x: b.x, y: b.y, vx: b.vx, vy: b.vy };
+      bf = f;
     }
   }
-  return bb;
+  return bf ? as(bf) : null;
 }
+
+/** A Scorpion bolt's harm: dragons + dinosaurs are big; people are 0..1. */
+const boltDmg = (t: ChariotTarget) => (t.kind === "dragon" ? 150 : t.kind === "dino" ? 95 : 0.6);
+const spearDmg = (t: ChariotTarget) => (t.kind === "dragon" ? 46 : t.kind === "dino" ? 30 : 0.32);
 
 /** The two Scorpions aim + shoot by themselves; the spearmen throw from behind their shields. */
 function fight(w: World, c: Chariot, dt: number) {
@@ -230,7 +260,7 @@ function fight(w: World, c: Chariot, dt: number) {
     const target = t.kind === "dragon"
       ? { id: t.dr.id, x: t.dr.x, y: t.dr.y, z: t.dr.z, vx: t.dr.vx, vy: t.dr.vy, dragon: true }
       : { id: t.id, x: t.x, y: t.y, z: 18, vx: t.vx, vy: t.vy, dragon: false };
-    w.tribe.fireBolt(w, sx, c.y, 46, target, t.kind === "dragon" ? 150 : 0.6, 640, 1.6);
+    w.tribe.fireBolt(w, sx, c.y, 46, target, boltDmg(t), 640, 1.6);
     w.sfx("twang", sx, c.y, 0.7, 0.8);
   }
   for (const h of crewOf(w, c)) {
@@ -238,7 +268,7 @@ function fight(w: World, c: Chariot, dt: number) {
     if (h.selfHealing || h.hp < 0.5) continue;
     h.cd = Math.max(0, (h.cd ?? 0) - dt);
     if (h.cd > 0) continue;
-    const t = targetFor(w, c, SPEAR_RANGE);
+    const t = targetFor(w, c, SPEAR_RANGE, true);
     if (!t) {
       h.state = "guard";
       continue;
@@ -260,7 +290,7 @@ function fight(w: World, c: Chariot, dt: number) {
       x: h.x + h.dir * 6, y: h.y, z: sz, vx: (ax - h.x) / flight, vy: (ay - h.y) / flight, vz: (tz - sz) / flight + 0.5 * 260 * flight,
       t: 0, dur: flight, kind: "spear", target: t.kind === "dragon" ? t.dr.id : t.id,
       // barbed war spears: mean against dragons
-      dmg: (t.kind === "dragon" ? 46 : 0.32) * (t.kind === "dragon" ? slayerDamage(h) : 1), hit: false, big: 1.1,
+      dmg: spearDmg(t) * (t.kind === "dragon" ? slayerDamage(h) : 1), hit: false, big: 1.1,
     });
     w.sfx("whoosh", h.x, h.y, 0.4);
   }
@@ -367,6 +397,8 @@ export function chariotsUpdate(w: World, dt: number) {
     }
   }
   if (col.hunt) huntUpdate(w, col.hunt, dt);
+  // between expeditions: patrols, rescues, fighting off threats, escorts (chariotDuty.ts)
+  else chariotDutyTick(w, dt);
 }
 
 /* ------------------------------ expeditions: the hunt / the clan attack ------------------------------ */
@@ -462,6 +494,8 @@ export interface ExpeditionOpts {
 export function startHunt(w: World, formation: HuntFormation, opts: ExpeditionOpts = {}): string | null {
   const col = w.colony;
   if (col.hunt) return "An attack is already under way.";
+  // the security teams stand down: the chariots (and they) go with the expedition
+  releaseDuty(w);
   let nestId = 0;
   if (opts.beast) {
     const d = w.dinoById(opts.beast);
@@ -622,7 +656,7 @@ export function chariotAt(w: World, x: number, y: number) {
 
 /** Somebody who can go out on a raid. */
 function canGo(w: World, h: Human) {
-  return !h.child && !h.stranger && !h.captive && !h.under && h.state !== "down" && !h.chariot && !h.wagon && !h.catapult && h.hp > 0.4;
+  return !h.child && !h.stranger && !h.captive && !h.under && h.state !== "down" && (!h.chariot || dutySeat(w, h) !== undefined) && !h.wagon && !h.catapult && h.hp > 0.4;
 }
 
 /** Who's available for a unit: the riders (with their own dragon / dino) and everyone else to fill the seats. */

@@ -496,8 +496,8 @@ export const NODES: Record<NodeKind, { icon: string; name: string; gives: Resour
   crystal: { icon: "🔮", name: "Crystal shards", gives: "crystal", per: 1, amount: [4, 7], hidden: true, color: "#8fe3ff", needs: "tools" },
   diamond: { icon: "💎", name: "Raw diamonds", gives: "diamond", per: 1, amount: [3, 5], hidden: true, color: "#b7f4ef", needs: "tools" },
   meteorite: { icon: "☄️", name: "Meteor fragments", gives: "meteorite", per: 1, amount: [2, 4], hidden: false, color: "#5d4d70", needs: "tools" },
-  // a Lava Monster that set solid (lavaFolk.ts): its stone statue, dense fire-proof lava stone to dig
-  lavaStone: { icon: "🗿", name: "Lava stone statue", gives: "lavaStone", per: 1, amount: [6, 6], hidden: false, color: "#3b3340", needs: "tools" },
+  // dense fire-proof black lava stone to dig: a Lava Monster that set solid (lavaFolk.ts), or placed from the Land tab
+  lavaStone: { icon: "🌋", name: "Lava stone", gives: "lavaStone", per: 1, amount: [6, 6], hidden: false, color: "#3b3340", needs: "tools" },
 };
 
 /** Deposits the civilization paths care about (older saves get them scattered on load). */

@@ -59,6 +59,36 @@ interface Growth {
 
 const lastStep = new WeakMap<World, number>();
 
+/* ------------------------------ stopped by the player ------------------------------ */
+
+/** Stopped: once it's been stopped, it can't be started again for this many days. */
+export const STOP_DAYS = 100;
+const STOP_FLAG = "wallGrowthStop:";
+
+/** The day the player stopped the walls growing, or null (they grow). Saved as a world flag. */
+export function growthStoppedOn(w: World): number | null {
+  for (const f of Array.from(w.flags)) if (f.startsWith(STOP_FLAG)) return Number(f.slice(STOP_FLAG.length)) || 0;
+  return null;
+}
+/** Days till the walls may be set growing again (0: now, or they aren't stopped). */
+export function daysTillRestart(w: World): number {
+  const on = growthStoppedOn(w);
+  return on === null ? 0 : Math.max(0, on + STOP_DAYS - w.day);
+}
+/** Stop the walls growing (no new ring is started; one already going up is finished). */
+export function stopWallGrowth(w: World) {
+  if (growthStoppedOn(w) !== null) return;
+  w.flags.add(`${STOP_FLAG}${w.day}`);
+  w.toast("🛑", `The camp's walls will stop growing outward. You can start them growing again in ${STOP_DAYS} days.`, w.camp.x, w.camp.y);
+}
+/** Set the walls growing again: only once STOP_DAYS have passed. True = done. */
+export function restartWallGrowth(w: World): boolean {
+  if (growthStoppedOn(w) === null || daysTillRestart(w) > 0) return false;
+  for (const f of Array.from(w.flags)) if (f.startsWith(STOP_FLAG)) w.flags.delete(f);
+  w.toast("🧱", "The camp's walls will grow outward again as the camp fills up.", w.camp.x, w.camp.y);
+  return true;
+}
+
 /** A growth step under way (tests + the UI), or null. */
 export function wallGrowth(w: World): Growth | null {
   for (const f of Array.from(w.flags)) {
@@ -248,6 +278,8 @@ export function growWalls(w: World): boolean {
     return true;
   }
   if (w.elapsed - (lastStep.get(w) ?? -Infinity) < GROW_GAP) return false;
+  // (the player stopped them growing: no new ring)
+  if (growthStoppedOn(w) !== null) return false;
   const ring = campRing(w);
   if (!ring || !crowded(w, ring)) return false;
   const next = nextRing(w, ring);

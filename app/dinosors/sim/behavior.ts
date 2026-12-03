@@ -40,6 +40,7 @@ import { beaverAct, beaverThink, isBeaver } from "./beavers";
 import { browse, cropGrass, grazeable, guardKill, hasBerries } from "./grazing";
 import { crumble, isStoneFolk, stoneAct, stoneThink } from "./stoneFolk";
 import { rememberAttack } from "./combatResponse";
+import { dinoSpringThink, peaceAt, peaceBetween } from "./hotSprings";
 
 /** States that run to completion; `think` leaves them alone. */
 const LOCKED = new Set<DinoState>([
@@ -101,6 +102,8 @@ function findThreat(w: World, d: Dino, def: SpeciesDef): Dino | null {
   w.creatureHash.each(d.x, d.y, r, (e, d2) => {
     if (e.kind !== "dino" || e.state === "sleep" || e.state === "knocked" || e.state === "carried") return;
     if (!canEat(e, d)) return;
+    // (at a hot spring nobody hunts: no need to run)
+    if (peaceBetween(w, d, e)) return;
     // creeping stalkers are only noticed up close
     if (e.state === "stalk" && d2 > (r * 0.4) ** 2) return;
     const hunting = e.state === "chase" || e.targetId === d.id;
@@ -123,10 +126,14 @@ function guarded(w: World, d: Dino, x: number, y: number) {
 }
 
 function findPrey(w: World, d: Dino, def: SpeciesDef): Dino | Human | null {
+  // soaking at a hot spring: no hunting there
+  if (peaceAt(w, d.x, d.y)) return null;
   let best: Dino | Human | null = null;
   let bestScore = Infinity;
   const nearFire = (x: number, y: number) => w.campfires.some((f) => f.lit && Math.hypot(f.x - x, f.y - y) < 170);
   w.creatureHash.each(d.x, d.y, def.sense, (e, d2) => {
+    // (whoever's at a hot spring is safe there)
+    if (peaceAt(w, e.x, e.y)) return;
     let score = Math.sqrt(d2);
     if (e.kind === "dino") {
       if (!canEat(d, e)) return;
@@ -346,6 +353,8 @@ function thinkWalker(w: World, d: Dino, def: SpeciesDef) {
 
   // finish what we started: meals, drinks and trips end in act()
   if (d.state === "eat" || d.state === "drink") return;
+  // cold: off to the nearest hot spring for a warm soak, predators and prey alike (hotSprings.ts)
+  if (!baby && dinoSpringThink(w, d, setState, emote)) return;
   if ((d.state === "seekFood" || d.state === "seekWater" || d.state === "nest") && d.stateT < 25 && d.hunger < 0.9 && d.thirst < 0.9) return;
 
   // 3. babies stick to mum (and play)
@@ -615,13 +624,13 @@ export function warTarget(w: World, d: Dino, range: number): Dino | Brute | null
   let best: Dino | Brute | null = null;
   let distance = range;
   for (const foe of w.dinos) {
-    if (foe === d || foe.owner || foe.health <= 0 || foe.state === "carried" || foe.state === "faint") continue;
+    if (foe === d || foe.owner || foe.health <= 0 || foe.state === "carried" || foe.state === "faint" || peaceBetween(w, d, foe)) continue;
     if (!foe.raider && !(sp(foe.species).diet === "carnivore" && (foe.state === "chase" || foe.state === "tussle") && Math.hypot(foe.x - w.camp.x, foe.y - w.camp.y) < 650)) continue;
     const gap = dd(d, foe);
     if (gap < distance) { best = foe; distance = gap; }
   }
   for (const foe of w.rivals.brutes) {
-    if (foe.hp <= 0 || foe.captive || !w.rivals.hostile(w, foe)) continue;
+    if (foe.hp <= 0 || foe.captive || !w.rivals.hostile(w, foe) || peaceBetween(w, d, foe)) continue;
     if (!foe.raid && !foe.war && Math.hypot(foe.x - w.camp.x, foe.y - w.camp.y) > 600 && !d.rider) continue;
     const gap = dd(d, foe);
     if (gap < distance) { best = foe; distance = gap; }
@@ -675,7 +684,7 @@ function actWarDino(w: World, d: Dino, dt: number) {
     setState(d, "war", foe.x, foe.y);
   }
   const reach = Math.max(24, sizeOf(d) * 0.5) + (foe.kind === "dino" ? sizeOf(foe) * 0.25 : 10);
-  if (dd(d, foe) > reach || (d.warCd ?? 0) > 0) return;
+  if (dd(d, foe) > reach || (d.warCd ?? 0) > 0 || peaceBetween(w, d, foe)) return;
   d.warCd = 2.2;
   d.energy = Math.max(0, d.energy - 0.025);
   const training = d.warTraining ?? 0;
@@ -697,6 +706,8 @@ function actWarDino(w: World, d: Dino, dt: number) {
 }
 
 export function startTussle(w: World, a: Dino, b: Dino | Human) {
+  // never at a hot spring
+  if (peaceBetween(w, a, b)) return;
   setState(a, "tussle", a.x, a.y);
   a.targetId = b.id;
   a.lead = true;
@@ -713,6 +724,11 @@ function resolveTussle(w: World, d: Dino) {
   d.lead = false;
   setState(d, "idle", d.x, d.y);
   if (!other) return;
+  // (it rolled into a hot spring's peace: they break off, no harm done)
+  if (peaceBetween(w, d, other)) {
+    if (other.kind === "dino" && other.state === "tussle") setState(other, "idle", other.x, other.y);
+    return;
+  }
   const def = sp(d.species);
   // the lava lands' hunters: their bite sets what they catch alight (lavaBeasts.ts)
   if (isLavaBeast(d) && def.diet !== "herbivore" && (other.kind === "human" || other.kind === "dino")) setAflame(w, other, other.kind);

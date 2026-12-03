@@ -12,6 +12,7 @@
 /*  Feet at (0, 0), facing +x, L = its size (px). No canvas filters:   */
 /*  the glow is one additive gradient.                                 */
 /* ------------------------------------------------------------------ */
+import { drawLavaHood, drawLavaRobe } from "./smokeArt";
 import type { DinoPose } from "./drawDino";
 
 type Ctx = CanvasRenderingContext2D;
@@ -368,6 +369,9 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
   const suit = stone ? 0 : Math.max(0, Math.min(1, p.suit ?? 0));
   const armorHit = Math.max(0, Math.min(1, p.armorHit ?? 0));
   if (suit > 0) lavaSuit(c, body, W, H, L, suit, armorHit, heat, t, king);
+  // a dark hooded robe for the Smoke Monsters' ritual at the hot spring (sim/smokeMonsters.ts)
+  const robe = !stone && (p.robe ?? 0) > 0;
+  if (robe) drawLavaRobe(c, W, H, L, t, heat);
 
   // the head: a lump of lava on its shoulders, a little forward (bobbing as it walks)
   const hr = L * 0.25;
@@ -483,6 +487,8 @@ export function paintLava(c: Ctx, L: number, p: DinoPose, fine: boolean) {
   // the Lava King's crown of fire, set down on his crust cap (lavaKingdom.ts)
   // (a great one now: half as big again, flaring when he gives an order or raises his sword)
   if (p.crown && !stone) fireCrown(c, hcx - hr * 0.05, hcy - hr * 0.7, hr * 1.5, t, heat, Math.max(joy, point, raise));
+  // (the robe's hood up over its head, its burning face looking out)
+  if (robe) drawLavaHood(c, hcx, hcy, hr, t);
 
   // the near arm, in front: for the king, his sword arm (or drawing the bowstring)
   let swordHand: { x: number; y: number } | undefined;

@@ -38,6 +38,8 @@ import { hitDino } from "./tribe";
 import { MAP_W, T, TILE, type Brute, type BruteWeapon, type Dino, type Human } from "./types";
 import type { World } from "./world";
 import { moveBrute, say, setB } from "./rivals";
+import { peaceAt } from "./hotSprings";
+import { goalKey } from "./nav";
 import { fairGame, takeFood } from "./treeFolk";
 import { foundingGroups, type FolkGroup, type GroupKind } from "./folkGroups";
 import { nationOf } from "./diplomacy";
@@ -127,6 +129,12 @@ const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
 /** game the hunters go after (never the legends) */
 const QUARRY = new Set(["rimeclaw", "frosthorn", "glacierback", "snowLeopard", "camel", "trike", "para", "pachy", "iguano"]);
 const winter = (w: World) => Math.floor((w.day - 1) / 3) % 4 === 3;
+
+/** How long one leaves alone a foe it couldn't get at (s). */
+const GIVE_UP_S = 60;
+/** A band whose leader hasn't got BAND_MOVE px in BAND_STUCK_S (s) of walking is getting nowhere. */
+const BAND_MOVE = 80;
+const BAND_STUCK_S = 20;
 
 export class SnowFolk {
   tribes: SnowTribe[] = [];
@@ -692,6 +700,30 @@ export class SnowFolk {
       }
       bd.t += 0.5;
       const lead = w.groups.leader(w, g) ?? party[0];
+      // getting nowhere (no way through the mountains to where it's going): out, it gives up and goes home; on its
+      // way home, it breaks up and they make their own way (each walker gets itself out of the rocks: rivals.ts)
+      const pr = this.bandProg.get(bd);
+      const walking = lead.state === "walk" || lead.state === "wander" || lead.state === "home";
+      if (!pr || !walking || Math.hypot(lead.x - pr.x, lead.y - pr.y) > BAND_MOVE || bd.t < pr.t) this.bandProg.set(bd, { x: lead.x, y: lead.y, t: bd.t });
+      else if (bd.t - pr.t > BAND_STUCK_S) {
+        this.bandProg.set(bd, { x: lead.x, y: lead.y, t: bd.t });
+        if (bd.phase !== "home") {
+          bd.phase = "home";
+          w.groups.moveTo(w, g, t.x, t.y, "walk");
+        } else {
+          for (const b of party) {
+            if (b.loot) {
+              t.food += b.loot;
+              b.loot = 0;
+            }
+            b.band = undefined;
+            b.raid = false;
+            setB(b, "idle", b.x, b.y);
+          }
+          this.bands.splice(i, 1);
+        }
+        continue;
+      }
       // a hunt follows its quarry; when it's down they carry the meat home
       if (bd.mode === "hunt" && bd.phase !== "home") {
         const prey = w.dinoById(bd.goal.id);
@@ -706,6 +738,12 @@ export class SnowFolk {
         }
         bd.x = prey.x;
         bd.y = prey.y;
+        // (gone to a hot spring, or none of them can get at it round the rocks: they give it up and go home)
+        if (peaceAt(w, prey.x, prey.y) || party.every((b) => this.givenUp(w, b, prey.id))) {
+          bd.phase = "home";
+          w.groups.moveTo(w, g, t.x, t.y, "walk");
+          continue;
+        }
         if (dist(lead, prey) < 420) {
           bd.phase = "fight";
           for (const b of party) if (b.state !== "fight" && b.state !== "hunt" && b.hp > 0.35) this.engage(w, b, { kind: "dino", d: prey });
@@ -856,8 +894,25 @@ export class SnowFolk {
     return null;
   }
 
+  /** Who each one gave up on (couldn't get at it round the rocks, or it went to a hot spring), till when. */
+  private gaveUp = new WeakMap<Brute, Map<number, number>>();
+  private giveUpOn(w: World, b: Brute, id: number) {
+    if (!id) return;
+    let m = this.gaveUp.get(b);
+    if (!m) this.gaveUp.set(b, (m = new Map()));
+    m.set(id, w.elapsed + GIVE_UP_S);
+  }
+  private givenUp(w: World, b: Brute, id: number) {
+    return (this.gaveUp.get(b)?.get(id) ?? -1) > w.elapsed;
+  }
+
+  /** Where each band's leader was, and when (to see it's getting somewhere). */
+  private bandProg = new WeakMap<SnowBand, { x: number; y: number; t: number }>();
+
   engage(w: World, b: Brute, foe: Foe) {
     const p = foeXY(foe);
+    // (not one it's just given up on, nor one at a hot spring: it'd only stand there at the rocks, or swinging in vain)
+    if (this.givenUp(w, b, p.id) || peaceAt(w, p.x, p.y)) return;
     b.targetId = p.id;
     setB(b, foe.kind === "dino" ? "hunt" : "fight", p.x, p.y);
   }
@@ -964,13 +1019,23 @@ export class SnowFolk {
         }
         const p = foeXY(f);
         const d = dist(b, p);
+        // no fighting at a hot spring (its peace: no blow lands there), so they don't stand there swinging at it
+        if (peaceAt(w, p.x, p.y) || peaceAt(w, b.x, b.y)) {
+          this.giveUpOn(w, b, b.targetId);
+          b.targetId = 0;
+          setB(b, "idle", b.x, b.y);
+          b.think = 0;
+          return;
+        }
+        // (a throw only with a clear line to it: not into the mountains between them)
+        const clear = w.nav.lineClear("dino", b.x, b.y, p.x, p.y);
         const arms = ARMS[b.snowRole ?? "hunter"];
         const reach = REACH + (b.mount ? 10 : 0) + (f.kind === "dino" ? sizeOf(f.d) * 0.3 : 0);
-        if (b.cd <= 0 && arms.range && d < arms.range && d > 60) {
+        if (clear && b.cd <= 0 && arms.range && d < arms.range && d > 60) {
           this.throwAt(w, b, f);
           return;
         }
-        if (arms.range && d < arms.range * 0.75 && d > 60 && !b.mount) {
+        if (clear && arms.range && d < arms.range * 0.75 && d > 60 && !b.mount) {
           b.vx = b.vy = 0;
           b.dir = p.x > b.x ? 1 : -1;
           return;
@@ -1001,7 +1066,13 @@ export class SnowFolk {
           b.tx = gx;
           b.ty = gy;
         }
-        this.move(w, b, dt, pace * (d < 160 ? 1.55 : 1.35), true);
+        // (no getting at it at all, round the rocks: give it up and get on with something else)
+        if (this.move(w, b, dt, pace * (d < 160 ? 1.55 : 1.35), true) && d > reach + 30) {
+          this.giveUpOn(w, b, b.targetId);
+          b.targetId = 0;
+          setB(b, "idle", b.x, b.y);
+          b.think = 0;
+        }
         return;
       }
     }
@@ -1010,7 +1081,8 @@ export class SnowFolk {
 
   private move(w: World, b: Brute, dt: number, speed: number, quick: boolean) {
     // deep snow is no trouble in snowshoes: they lose almost nothing to it
-    if (quick) return moveBrute(w, b, dt, speed);
+    // (already following a way round something: keep to it, never cut straight back at the rocks)
+    if (quick || (b.path && b.pathKey === goalKey(b.tx, b.ty))) return moveBrute(w, b, dt, speed);
     const dx = b.tx - b.x;
     const dy = b.ty - b.y;
     const d = Math.hypot(dx, dy);

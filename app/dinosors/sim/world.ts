@@ -3,6 +3,7 @@
 /*  a fixed order. No DOM, no React: render/audio/UI read from it and  */
 /*  drain `events`. That keeps it testable headless in Node.           */
 /* ------------------------------------------------------------------ */
+import { hotSpringsTick } from "./hotSprings";
 import { LavaLife } from "./lavaBeasts";
 import { DISCOVERY_BY_ID, FACTS } from "../data/facts";
 import { SPECIES, sp } from "../data/species";
@@ -1012,6 +1013,8 @@ export class World {
     this.extinction.update(this, dt);
     this.tasks.update(this, dt);
     this.snow.update(this, dt);
+    // hot springs steaming (hotSprings.ts)
+    hotSpringsTick(this, dt);
     this.healLand(dt);
     this.mine.update(this, dt);
     updateCrew(this, dt);

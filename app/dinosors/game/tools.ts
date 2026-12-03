@@ -105,7 +105,7 @@ export const LAND_OPTS: Opt<LandOpt>[] = [
   { value: "rock", icon: "🪨", label: "Rock ground" },
   { value: "mud", icon: "🟤", label: "Mud" },
   { value: "grass", icon: "🟩", label: "Grass" },
-  ...(["stone", "limestone", "clay", "flint", "salt", "tar", "coal", "copper", "iron", "silver", "gold", "quartz", "magnetite", "crystal", "diamond", "obsidian", "meteorite", "fossil", "artifact"] satisfies NodeKind[]).map((kind) => ({ value: kind, icon: NODES[kind].icon, label: NODES[kind].name })),
+  ...(["stone", "limestone", "clay", "flint", "salt", "tar", "coal", "copper", "iron", "silver", "gold", "quartz", "magnetite", "crystal", "diamond", "obsidian", "lavaStone", "meteorite", "fossil", "artifact"] satisfies NodeKind[]).map((kind) => ({ value: kind, icon: NODES[kind].icon, label: NODES[kind].name })),
 ];
 export const WEATHER_OPTS: Opt<WeatherKind>[] = [
   { value: "clear", icon: "☀️", label: "Sun" },

@@ -14,6 +14,7 @@
 /*  then to raid our stores for wood + stone as well as food.          */
 /*  Everyone drops what they carried when they fall.                   */
 /* ------------------------------------------------------------------ */
+import { bruteSpringThink, peaceAt, peaceBetween } from "./hotSprings";
 import { removeHuman } from "./death";
 import { survived } from "./growth";
 import { sp } from "../data/species";
@@ -304,6 +305,8 @@ export class Rivals {
   /** Our spear / arrow / bolt (or another Neanderthal's club) lands. */
   hit(w: World, b: Brute, dmg: number, fx: number, fy: number, byBrute = false, proj?: string, attacker?: CombatUnit) {
     if (b.orc && proj === "fire") return;
+    // a hot spring's peace: no harm done there (hotSprings.ts)
+    if (peaceAt(w, b.x, b.y) || (attacker && peaceAt(w, attacker.x, attacker.y))) return;
     if (proj !== "fire") rememberAttack(w, b, fx, fy, attacker);
     if (byBrute) w.diplomacy.clearPlayerStrike(b);
     if (!byBrute && proj) {
@@ -663,7 +666,7 @@ export class Rivals {
       this.spawnClan(w);
     }
     if (!this.started && !this.brutes.some((b) => b.orc)) return;
-    orcHostageTick(w);
+    orcHostageTick(w, dt);
     this.updateMissiles(w, dt);
     trapsUpdate(w, this, dt);
     riteUpdate(w, this, dt);
@@ -947,6 +950,8 @@ export class Rivals {
       if (w.rng() < 0.3) say(b, isFemale(h) && !h.child ? "Mine!" : pick(w.rng, ["Smash!", "RAAGH!", "Ugh!"]), 1.6);
       return;
     }
+    // cold, and nothing to fight: a warm soak at the nearest hot spring (hotSprings.ts)
+    if (bruteSpringThink(w, b, setB, say)) return;
     // 3) raiding: make for the stockpile (bashing whatever's in the way)
     if (b.raid) {
       // cunning clans know where we keep things: the stockpile or a storehouse
@@ -1039,7 +1044,7 @@ export class Rivals {
     let best: Brute | null = null;
     let bd = r;
     for (const o of this.brutes) {
-      if (!w.diplomacy.hostile(nationOf(b), nationOf(o))) continue;
+      if (!w.diplomacy.hostile(nationOf(b), nationOf(o)) || peaceBetween(w, b, o)) continue;
       // feuding clans, any Tree Person who's shown themselves, and the Sea People
       // (and any Sand Person they can see: out on the open sand they're hard to make out)
       if (o === b || (o.tree ? o.hidden || o.hp <= 0 : o.sea ? o.hp <= 0 || !!o.boat : o.sand ? o.hp <= 0 || !!o.onDragon || !w.sandFolk.seen(w, o) : o.snow ? o.hp <= 0 : o.hp <= 0)) continue;
@@ -1062,6 +1067,8 @@ export class Rivals {
     let bd = r;
     for (const h of w.humans) {
       if (h.captive || h.stranger || h.under) continue;
+      // (nobody's touched at a hot spring)
+      if (peaceBetween(w, b, h)) continue;
       // kids are only snatched on raids by a cunning clan
       if (h.child && !(b.raid && (this.clan(b.clan)?.smarts ?? 0) >= 3)) continue;
       if (h.state === "tossed") continue;
@@ -1694,11 +1701,108 @@ export function moveBrute(w: World, b: Brute, dt: number, speed: number): boolea
       b.tx = gx;
       b.ty = gy;
     }
+    // (stuck on the way through and given up: that's passed on, so whatever sent it picks something else)
+    if (gaveUp.has(b)) {
+      gaveUp.delete(b);
+      return true;
+    }
     return false;
   }
   return walkBrute(w, b, dt, speed);
 }
+/**
+ * Never walking on the spot: while it's trying to get somewhere, has it really got anywhere? Not STALL_MOVE px from
+ * where it was in STALL_REPLAN s (pressed against a rock face, sliding to and fro along one, or making for somewhere
+ * there's no way to): it works out its way again; by STALL_SIDESTEP s it steps out onto open ground; by STALL_GIVEUP s
+ * it gives up on getting there (moveBrute says "arrived", so whatever sent it picks something else) and starts over.
+ * (Where it's going doesn't come into it: a chase's goal moves all the time.)
+ */
+const STALL_REPLAN = 4;
+const STALL_SIDESTEP = 8;
+const STALL_GIVEUP = 12;
+/** It counts as getting somewhere if it's this far from where it was (px). */
+const STALL_MOVE = 40;
+const stalls = new WeakMap<Brute, { pts: { x: number; y: number; t: number }[]; stage: number; last: number; from?: { x: number; y: number; t: number } }>();
+
+/** True = it's been stuck so long it gives up on this goal. (Re-plans + sidesteps on the way there.) */
+function stalled(w: World, b: Brute): boolean {
+  const now = w.elapsed;
+  let s = stalls.get(b);
+  // (a while since it last tried to walk: it was stood about on purpose, so start counting afresh; and there
+  //  already: nothing to be stuck on)
+  if (!s || now - s.last > 1 || now < s.last || Math.hypot(b.tx - b.x, b.ty - b.y) < 8) {
+    stalls.set(b, { pts: [{ x: b.x, y: b.y, t: now }], stage: 0, last: now });
+    return false;
+  }
+  s.last = now;
+  // where it's been, once a second
+  if (now - s.pts[s.pts.length - 1].t >= 1) {
+    s.pts.push({ x: b.x, y: b.y, t: now });
+    if (s.pts.length > STALL_GIVEUP + 4) s.pts.shift();
+  }
+  // how long it's stayed within STALL_MOVE of where it is now (rocking to and fro on the spot counts as stuck)
+  let since = now;
+  for (let i = s.pts.length - 1; i >= 0; i--) {
+    if (Math.hypot(s.pts[i].x - b.x, s.pts[i].y - b.y) > STALL_MOVE) break;
+    since = s.pts[i].t;
+  }
+  let t = now - since;
+  // (stepped out, but back where it was stuck before long: pushed back, or it walked straight back in. Still stuck)
+  if (s.from && Math.hypot(b.x - s.from.x, b.y - s.from.y) < STALL_MOVE * 2) t = Math.max(t, now - s.from.t);
+  else s.from = undefined;
+  if (t < STALL_REPLAN) s.stage = 0;
+  if (t > STALL_GIVEUP) {
+    stalls.set(b, { pts: [{ x: b.x, y: b.y, t: now }], stage: 0, last: now });
+    b.pathKey = 0;
+    b.path = null;
+    return true;
+  }
+  if (t > STALL_SIDESTEP && s.stage < 2) {
+    s.stage = 2;
+    // out onto the open ground nearest it (the nearer the goal the better), then a fresh way from there
+    const tx = Math.floor(b.x / TILE);
+    const ty = Math.floor(b.y / TILE);
+    let best: { x: number; y: number } | null = null;
+    let bd = Infinity;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      if (!dx && !dy) continue;
+      const px = (tx + dx + 0.5) * TILE;
+      const py = (ty + dy + 0.5) * TILE;
+      if (!w.nav.passable("dino", px, py) || !w.nav.passable("dino", px + TILE * 0.6, py) || !w.nav.passable("dino", px - TILE * 0.6, py)) continue;
+      const score = Math.hypot(dx, dy) * TILE + Math.hypot(b.tx - px, b.ty - py) * 0.5;
+      if (score < bd) {
+        bd = score;
+        best = { x: px, y: py };
+      }
+    }
+    s.from = { x: b.x, y: b.y, t: since };
+    if (best) {
+      b.x = best.x;
+      b.y = best.y;
+      // (the step out isn't getting anywhere by itself: the clock keeps running)
+      s.pts = [{ x: b.x, y: b.y, t: since }];
+    }
+    b.pathKey = 0;
+    b.path = null;
+  } else if (t > STALL_REPLAN && s.stage < 1) {
+    s.stage = 1;
+    b.pathKey = 0;
+    b.path = null;
+  }
+  return false;
+}
+
+/** Gave up this step (stuck too long): moveBrute passes it on even when it was only walking a pass's leg. */
+const gaveUp = new WeakSet<Brute>();
+
 function walkBrute(w: World, b: Brute, dt: number, speed: number): boolean {
+  // (walking on the spot for a while: it re-plans, steps out, and in the end gives up on getting there)
+  if (stalled(w, b)) {
+    b.vx = b.vy = 0;
+    gaveUp.add(b);
+    return true;
+  }
+  gaveUp.delete(b);
   const key = goalKey(b.tx, b.ty);
   if (b.pathKey !== key) {
     b.pathKey = key;
@@ -1736,6 +1840,11 @@ function walkBrute(w: World, b: Brute, dt: number, speed: number): boolean {
   const ok = (x: number, y: number) => w.nav.passable("dino", x, y) && (!!b.orc || w.lava.heat[tileOf(x, y)] < 0.15);
   let a = Math.atan2(dy, dx);
   const look = 14;
+  // (all but there, and the last step's into something solid: that's there. No shuffling to and fro beside it)
+  if (d < 16 && !(b.path && b.pathI < b.path.length) && !ok(b.x + Math.cos(a) * look, b.y + Math.sin(a) * look)) {
+    b.vx = b.vy = 0;
+    return true;
+  }
   if (!ok(b.x + Math.cos(a) * look, b.y + Math.sin(a) * look) && ok(b.x, b.y)) {
     for (const off of [0.5, -0.5, 1, -1, 1.5, -1.5]) {
       if (ok(b.x + Math.cos(a + off) * look, b.y + Math.sin(a + off) * look)) {

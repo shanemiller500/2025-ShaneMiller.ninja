@@ -5,6 +5,7 @@
 /*  Kid-safe cartoon rules: downed dinos poof into drumsticks, and     */
 /*  "gobbled" cave people vanish in a dust cloud.                      */
 /* ------------------------------------------------------------------ */
+import { peaceAt } from "./hotSprings";
 import { closeGaps } from "./wallLinks";
 import { growWalls } from "./wallGrowth";
 import { lookoutAlert } from "./lookout";
@@ -1035,6 +1036,8 @@ export class Tribe {
   /** Is this dino a threat the guards should shoot at? */
   hostile(w: World, d: Dino) {
     if (w.diplomacy.protectedDino(d)) return false;
+    // soaking at a hot spring: left in peace
+    if (peaceAt(w, d.x, d.y)) return false;
     if (d.raider) return true;
     if (d.owner) return false;
     const def = sp(d.species);
@@ -2139,6 +2142,8 @@ const KIND_CODE: Record<WallKind, number> = { palisade: 0, stone: 1, polygon: 2,
 export function hitDino(w: World, d: Dino, dmg: number, fx: number, fy: number, attacker?: CombatUnit) {
   // in the zoo, or netted and bound: nothing more happens to it (zoo.ts)
   if (d.caged || d.netted) return;
+  // a hot spring's peace: no harm done there, by anyone (hotSprings.ts)
+  if (peaceAt(w, d.x, d.y) || (attacker && peaceAt(w, attacker.x, attacker.y))) return;
   rememberAttack(w, d, fx, fy, attacker);
   // a Stone Person: every blow knocks a chunk off it, and enough break it apart (stoneFolk.ts)
   if (isStoneFolk(d)) {
