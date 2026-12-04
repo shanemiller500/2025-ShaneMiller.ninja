@@ -5,6 +5,7 @@
 /*  friend helps them up (or they slowly come round). Only a raider    */
 /*  biting someone who's already down ends in the cartoon "gobble".    */
 /* ------------------------------------------------------------------ */
+import { shelterTower } from "./towerDefence";
 import { peaceAt } from "./hotSprings";
 import { HELMET_BY_ID } from "../data/colony";
 import { OUTFIT_BY_ID, SHIELDS } from "../data/colony";
@@ -40,6 +41,8 @@ export type HurtCause = "bite" | "burn" | "rock" | "cold" | "kick" | "club";
 
 /** Damage a person. Returns true if it knocked them out. */
 export function hurtHuman(w: World, h: Human, dmg: number, fx: number, fy: number, cause: HurtCause, attacker?: CombatUnit): boolean {
+  // sheltering inside a watchtower: nothing gets at them while it stands (towerDefence.ts)
+  if (h.inTower && cause !== "cold" && shelterTower(w, h)) return false;
   // a hot spring's peace: nobody's hurt there by anyone (hotSprings.ts; the cold + a fire are no one's doing)
   if (cause !== "cold" && cause !== "burn" && (peaceAt(w, h.x, h.y) || (attacker && peaceAt(w, attacker.x, attacker.y)))) return false;
   if (attacker || (cause !== "burn" && cause !== "cold")) rememberAttack(w, h, fx, fy, attacker);

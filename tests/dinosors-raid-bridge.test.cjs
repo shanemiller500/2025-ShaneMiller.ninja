@@ -49,7 +49,10 @@ test('an armed tower covers a bridge during raids, and cover loss sends people t
   person.refuge = undefined;
   person.think = 0; updateHuman(w, person, 1 / 30);
   assert.equal(person.state, 'flee');
-  assert.deepEqual({ x: person.tx, y: person.ty }, shelterSpot(w, person));
+  // off to shelter: the watchtower right there (closest; towerDefence.ts), else home / the cave
+  const door = { x: tower.x, y: tower.y + 10 };
+  const to = { x: person.tx, y: person.ty };
+  assert.ok(JSON.stringify(to) === JSON.stringify(door) || JSON.stringify(to) === JSON.stringify(shelterSpot(w, person)), `to shelter (${JSON.stringify(to)})`);
 });
 
 

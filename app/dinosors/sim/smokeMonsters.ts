@@ -51,8 +51,8 @@ const SCARE_R = 230;
 const SCARE_HOLD = 7;
 /** Cold: at a chill over COLD_AT they cool (and warm back up in the heat); cold 1 and it's a cloud. Clouds live this long (s). */
 const COLD_AT = 0.3;
-const COOL_RATE = 0.07;
-const CLOUD_S = 80;
+const COOL_RATE = 0.045;
+const CLOUD_S = 120;
 
 export type SmokeMode = "rise" | "roam" | "scare" | "home" | "cloud";
 export interface Smoke {
@@ -452,13 +452,19 @@ export function smokeTick(w: World, dt: number) {
       const chill = Math.max(0, w.snow.chill(w, m.x, m.y));
       const tile = w.terrain.tiles[Math.max(0, Math.min(MAP_H - 1, Math.floor(m.y / TILE))) * MAP_W + Math.max(0, Math.min(MAP_W - 1, Math.floor(m.x / TILE)))] as T;
       const overWater = isWaterTile(tile);
-      const hot = m.x >= LAVA_X * TILE && !overWater;
-      // (cold builds where it's cold, and over water; it melts away again in the heat)
-      if (chill > COLD_AT || overWater) m.cold += ((chill - COLD_AT) + (overWater ? 0.25 : 0)) * COOL_RATE * 4 * 0.25;
-      else m.cold -= (hot ? 0.12 : 0.04) * 0.25;
-      m.cold = Math.max(0, m.cold);
-      // steady rain wears them down, slowly (they're hard to kill)
-      if (w.weather.rain > 0.3) m.hp -= w.weather.rain * 0.004 * 0.25;
+      // the lava lands are theirs: in there nothing wears them down, not snow, not rain, not water
+      const home = m.x >= LAVA_X * TILE;
+      if (home) {
+        m.cold = Math.max(0, m.cold - 0.12 * 0.25);
+        m.hp = Math.min(1, m.hp + 0.02 * 0.25);
+      } else {
+        // (cold builds where it's cold, and over water; it melts away again in the heat)
+        if (chill > COLD_AT || overWater) m.cold += ((chill - COLD_AT) + (overWater ? 0.25 : 0)) * COOL_RATE * 4 * 0.25;
+        else m.cold -= 0.04 * 0.25;
+        m.cold = Math.max(0, m.cold);
+        // steady rain wears them down, slowly (they're hard to kill)
+        if (w.weather.rain > 0.3) m.hp -= w.weather.rain * 0.0025 * 0.25;
+      }
       if (m.cold >= 1) {
         m.mode = "cloud";
         m.cloud = 0;

@@ -46,7 +46,7 @@ import { lookKey } from "../sim/genetics";
 import { drawCampfire, drawEgg, type GarbLevel, drawFarm, drawWinery, drawFish, drawFlame, drawHuman, drawItem, drawPlant, drawPlantFast, drawPlantLod, setPlantSeason, plantSpriteRes, atlasStamp, atlasBeginFrame, atlasClear, atlasStats, drawProp, drawShelter, drawStockpile, drawVolcano, type WeaponLook } from "./sprites";
 import { ROLES } from "../data/facts";
 import { BUILDINGS, HOUSING } from "../data/colony";
-import { drawBar, drawBones, drawBuilding, drawHome, drawNode, drawScaffold, drawScorpion, drawTower2, drawWall } from "./colonyArt";
+import { drawBar, drawBones, drawBuilding, drawHome, drawNodePile, drawScaffold, drawScorpion, drawTower2, drawWall } from "./colonyArt";
 import { drawMegaGate } from "./megaGateArt";
 import { drawDragon, drawDragonEgg, drawDragonTiny, drawNest, drawPit } from "./dragonArt";
 import { clusters, drawEstateVines, drawField, drawVineyardField, drawPaddock, drawSeatRing } from "./mergedArt";
@@ -1426,7 +1426,7 @@ export class Renderer {
         }
         case K_NODE: {
           const n = col.nodes[it.i];
-          this.stamp(c, "n" + n.id, n.id, `node|${n.kind}|${n.variant}|${Math.ceil((n.amount / Math.max(1, n.max)) * 4)}`, n.x, n.y, (c) => drawNode(c, n, this.t));
+          this.stamp(c, "n" + n.id, n.id, `node|${n.kind}|${n.variant}|${Math.ceil((n.amount / Math.max(1, n.max)) * 4)}|${n.pile ?? 1}`, n.x, n.y, (c) => drawNodePile(c, n, this.t));
           break;
         }
         case K_CLAN: {
@@ -2766,6 +2766,8 @@ export class Renderer {
   }
 
   hidden(h: Human) {
+    // inside a watchtower (towerDefence.ts)
+    if (h.inTower) return true;
     if (h.state !== "hide" && h.state !== "sleep" && h.state !== "rest") return false;
     const w = this.world;
     if (Math.hypot(h.x - w.camp.caveX, h.y - w.camp.caveY) < 30) return true;

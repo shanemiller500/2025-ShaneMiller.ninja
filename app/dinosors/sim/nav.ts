@@ -258,7 +258,9 @@ export class Nav {
       if (f & (F_GATE | F_STAIRS)) return false;
       cls = base;
     }
-    if (cls === "human") return !(f & F_TAR);
+    // our people never walk in water (a river, a stream, the shallows): only over a bridge (ours, a lava bridge) or a
+    // Megalodon gate's jaw
+    if (cls === "human") return !(f & F_TAR) && (!(f & F_WATER) || !!(f & (F_BRIDGE | F_LBRIDGE | F_GATE | F_STAIRS)));
     if (f & F_TOWER) return false;
     if ((cls === "bigDino" || cls === "hugeDino") && f & F_BRIDGE) return false;
     if ((f & F_GATE) && !(f & F_OPEN)) return false;
@@ -364,6 +366,59 @@ export class Nav {
   }
 
   /** Nearest ground tile this class can stand on, around tile i. */
+  /** Walkable areas for our people (ground + wall tops), numbered: tiles in the same area can reach each other on foot. */
+  private areaOf: Int32Array | null = null;
+  private areaVersion = -1;
+  private areas() {
+    if (this.areaOf && this.areaVersion === this.version) return this.areaOf;
+    const area = this.areaOf ?? new Int32Array(NT);
+    area.fill(0);
+    const open = (i: number) => this.ok("human", i) || this.top[i] === 1;
+    let id = 0;
+    const q: number[] = [];
+    for (let s = 0; s < NT; s++) {
+      if (area[s] || !open(s)) continue;
+      area[s] = ++id;
+      q.length = 0;
+      q.push(s);
+      while (q.length) {
+        const i = q.pop()!;
+        const x = i % MAP_W;
+        const y = (i - x) / MAP_W;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) continue;
+          const j = ny * MAP_W + nx;
+          if (area[j] || !open(j)) continue;
+          // (no squeezing diagonally between two blocked corners)
+          if (dx && dy && !open(y * MAP_W + nx) && !open(ny * MAP_W + x)) continue;
+          area[j] = id;
+          q.push(j);
+        }
+      }
+    }
+    this.areaOf = area;
+    this.areaVersion = this.version;
+    return area;
+  }
+
+  /**
+   * Can our people walk from one point to the other (water, walls, cliffs: no going through)? Points on something
+   * solid (a deposit, a doorway) count from the nearest open tile. Cheap: the areas are worked out once per map change.
+   */
+  sameArea(ax: number, ay: number, bx: number, by: number) {
+    const area = this.areas();
+    const at = (x: number, y: number) => {
+      let i = tileOf(x, y);
+      if (!area[i]) i = this.nearestOk("human", i, x, y, 2);
+      return i >= 0 ? area[i] : 0;
+    };
+    const a = at(ax, ay);
+    return a !== 0 && a === at(bx, by);
+  }
+
   nearestOk(cls: NavClass, i: number, fromX: number, fromY: number, r = 3) {
     if (this.ok(cls, i)) return i;
     const tx0 = i % MAP_W;

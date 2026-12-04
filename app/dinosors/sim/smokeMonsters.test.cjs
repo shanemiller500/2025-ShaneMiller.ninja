@@ -116,3 +116,21 @@ test('now and then a few go and scare people: they run', () => {
   for (let k = 0; k < 30 * 3 && !ran; k++) { w.update(1 / 30); m.cold = 0; if (h.state === 'flee') ran = true; }
   assert.ok(ran, 'they run from it');
 });
+
+test('in the lava lands they never go to cloud or wear away: not in a snowy winter, not in a downpour', () => {
+  const { w, sp } = world();
+  six(w, sp);
+  smoke.startRitual(w, sp);
+  for (let k = 0; k < 30 * 120 && smoke.smokeMonsters(w).length < smoke.SWARM; k++) w.update(1 / 30);
+  const { dayForSeason } = require('./seasons.ts');
+  w.day = dayForSeason(w.day, 'winter');
+  w.weather.set(w, 'blizzard'); w.weather.settle(w); w.weather.temp = -0.6; w.weather.rain = 1;
+  // hold one over a cold patch inside the lava lands
+  const m = smoke.smokeMonsters(w).find((o) => o.mode !== 'cloud');
+  const hx = 300 * TILE, hy = sp.y;
+  w.snow.chill = () => 1;
+  for (let k = 0; k < 30 * 90; k++) { m.x = hx; m.y = hy; m.mode = 'roam'; m.tx = hx; m.ty = hy; w.weather.rain = 1; w.update(1 / 30); }
+  assert.notEqual(m.mode, 'cloud', 'still smoke');
+  assert.ok(smoke.smokeMonsters(w).includes(m), 'still out');
+  assert.equal(m.cold, 0);
+});

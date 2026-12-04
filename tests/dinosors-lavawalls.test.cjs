@@ -186,6 +186,8 @@ test('the black basalt is lava stone too: workers quarry it and haul it home by 
   const { out } = walls(w, cx, cy);
   for (let i = 0; i < 8; i++) addHuman(w, w.camp.x + (i % 4) * 14, w.camp.y + 30 + Math.floor(i / 4) * 14, false, {});
   w.tribe.planT = 1e9;
+  // (plenty of ordinary stone in: this map's stone is over the water, and this is about the basalt)
+  w.camp.stock.stone = 200;
   let biggest = 0, carted = 0;
   for (let t = 0; t < 300; t += 1 / 30) {
     w.update(1 / 30);

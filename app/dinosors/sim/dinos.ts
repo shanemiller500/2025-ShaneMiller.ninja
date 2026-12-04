@@ -27,7 +27,27 @@ export const isBaby = (d: Dino) => d.growth < 0.5;
  * a T. rex takes ~2x, a Brachiosaurus ~2.7x, a raptor ~0.65x.
  */
 export const dinoMaxHp = (d: Dino) =>
-  sp(d.species).hp * Math.max(0.6, Math.pow(sizeOf(d) / 60, 1.1)) * (1 + d.tier * 0.7) * (0.5 + d.growth * 0.5) * (d.raider ? 1.8 : 1) * d.genes.tough;
+  sp(d.species).hp * Math.max(0.6, Math.pow(sizeOf(d) / 60, 1.1)) * (1 + d.tier * 0.7) * (0.5 + d.growth * 0.5) * (d.raider ? 1.8 : 1) * d.genes.tough * (d.ironhide ? IRONHIDE : 1);
+
+/** A war trike's ironhide (warTrikes.ts): blows do this many times less to it. */
+export const IRONHIDE = 8;
+/** …and it mends this much of its health a second (in the traces or out of them). */
+export const IRONHIDE_MEND = 0.012;
+const lastHealth = new WeakMap<Dino, number>();
+
+/**
+ * An ironhide war trike, every frame: whatever took health off it since last frame, by any means (a bite in a
+ * tussle, fire, a direct blow), only takes an IRONHIDE-th of it; and it mends steadily. (hitDino's blows are already
+ * divided down by dinoMaxHp: this catches everything else.)
+ */
+export function ironhideTick(d: Dino, dt: number) {
+  if (!d.ironhide || d.health <= 0) return;
+  const prev = lastHealth.get(d);
+  if (prev !== undefined && d.health < prev) d.health = prev - (prev - d.health) / IRONHIDE;
+  d.health = Math.min(1, d.health + dt * IRONHIDE_MEND);
+  if (d.state === "faint" && d.health > 0.35) setState(d, "idle", d.x, d.y);
+  lastHealth.set(d, d.health);
+}
 
 /** Wild dinosaurs only trust bridges when they are small. */
 const BRIDGE_MAX_SIZE = 34;
@@ -369,6 +389,8 @@ function steer(w: World, d: Dino, speed: number, dt: number) {
 
 /** Per-frame update: needs, motion, timers. Decisions happen in the brain. */
 export function moveDino(w: World, d: Dino, dt: number) {
+  // a war trike's ironhide (even in the traces)
+  if (d.ironhide) ironhideTick(d, dt);
   // harnessed to a war chariot: the chariot moves it (chariots.ts); ridden by a Sea Person: the rider steers (seaFolk.ts)
   if (d.chariot || d.seaRider || d.sandRider || d.snowRider) return;
   const def = sp(d.species);

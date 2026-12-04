@@ -139,16 +139,11 @@ test('⚡ Sweep: the picked people chase every stray off our ground, then the sw
   assert.ok(strays.every((d) => w.dinos.includes(d)), 'all still alive');
 });
 
-test('past 100 people once the tribe is stable (fed, safe, housed), up to 200; short of homes, the player is told', () => {
-  assert.equal(BASE_PEOPLE, 100);
-  assert.equal(MAX_PEOPLE, 200);
+test('beds are the limit: no cap at 100 or 200, only a far-off safety ceiling; short of homes, the player is told', () => {
+  assert.ok(MAX_PEOPLE >= 1000, 'only a far-off safety ceiling');
   const w = world(9507, 4);
-  // no food: it stays at the base cap
+  // hungry or not, the ceiling itself doesn't drop to 100 any more (food still decides whether people come)
   for (const r of ['cooked', 'crop', 'fish', 'berries']) w.camp.stock[r] = 0;
-  assert.equal(pop.peopleCap(w), BASE_PEOPLE);
-  // fed + housed + safe: it can grow to 200
-  w.camp.stock.cooked = 500;
-  assert.ok(w.population.capacity(w) >= w.humans.length);
   assert.equal(pop.peopleCap(w), MAX_PEOPLE);
   // out of room: a "more homes needed" message
   const toasts = [];

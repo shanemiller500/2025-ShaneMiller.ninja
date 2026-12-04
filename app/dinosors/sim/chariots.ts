@@ -84,7 +84,11 @@ const trikeOf = (w: World, c: Chariot) => (c.trike ? w.dinoById(c.trike) : null)
 export const crewOf = (w: World, c: Chariot) => w.humans.filter((h) => h.chariot === c.id);
 
 /** A Triceratops of ours that can pull a chariot. */
-const puller = (w: World) => w.dinos.find((d) => d.owner && d.species === "trike" && !d.chariot && !d.rider && !d.under && d.health > 0.3 && d.growth > 0.7);
+const puller = (w: World) => {
+  const ok = (d: Dino) => d.owner && d.species === "trike" && !d.chariot && !d.rider && !d.under && d.health > 0.3 && d.growth > 0.7;
+  // the war trikes first (warTrikes.ts), then the best battle-trained, then any grown tame trike
+  return w.dinos.find((d) => ok(d) && d.ironhide) ?? w.dinos.filter(ok).sort((a, b) => (b.warTraining ?? 0) - (a.warTraining ?? 0))[0];
+};
 
 /** Seconds a planned route is trusted before it's planned again (walls go up, gates shut). */
 const REPLAN = 3;
@@ -711,7 +715,16 @@ export function raidTargets(w: World) {
     beasts.push({ kind: "beast", id: d.id, icon: d.species === "yeti" ? "❄️" : "🦂", name: `Hunt the ${beastName(d)}`, note: `${where} · kill it`, dist });
     if (canCage) beasts.push({ kind: "beastCapture", id: d.id, icon: "🕸️", name: `Capture the ${beastName(d)}`, note: `${where} · bring it back alive for the zoo`, dist: dist + 1 });
   }
-  return [...nests, ...roaming, ...clans, ...camps, ...beasts].sort((a, b) => a.dist - b.dist);
+  // (each one once: the list is keyed by kind + id)
+  const seen = new Set<string>();
+  return [...nests, ...roaming, ...clans, ...camps, ...beasts]
+    .filter((t) => {
+      const k = `${t.kind}:${t.id}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((a, b) => a.dist - b.dist);
 }
 
 /** Pick the unit: the chosen number of dragon + dino riders (strongest first), then every chariot seat filled (fighters first). */

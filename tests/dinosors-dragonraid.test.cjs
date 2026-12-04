@@ -63,6 +63,14 @@ test('a 10-strong raid: slayers drive the parent off, runners bring the eggs hom
   w.dragons.eggs = w.dragons.eggs.filter((e) => e.nest !== n.id);
   for (let i = 0; i < 4; i++) w.dragons.eggs.push({ id: w.dragons.nextId(), breed: 'fire', x: n.x - 10 + i * 10, y: n.y, at: 'nest', nest: n.id, carrier: 0, heat: 1, progress: 0, health: 1, rare: false, hatchT: 0 });
   n.found = true;
+  // (a river runs between this camp and the nest: our people don't wade, so a bridge over it first)
+  const { bridgeAcross } = require(path.join(root, 'sim', 'autoBridge.ts'));
+  w.nav.sync(w);
+  w.nav.budget = 1e5;
+  for (const b of bridgeAcross(w, { x: w.camp.x, y: w.camp.y + 40 }, n)) b.built = 1;
+  w.colony.version++;
+  w.nav.sync(w);
+  assert.ok(w.nav.sameArea(w.camp.x, w.camp.y + 40, n.x, n.y), 'bridged');
   w.elapsed = 1000;
   n.emptyT = 0;
   nests.nestsUpdate(w, 0.1);

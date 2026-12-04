@@ -107,6 +107,33 @@ export class Weather implements Params {
     this.temp = Math.max(0, Math.min(1, PRESETS[this.kind].temp + season(w).temp));
   }
 
+  /** Hand the sky back to the seasons: turn surprise weather on and pick weather that fits the
+   *  season right now (winter snow, summer sun…), shown at once, with the next change rolled. */
+  syncToSeason(w: World) {
+    const s = season(w);
+    const kinds = Object.keys(PRESETS) as WeatherKind[];
+    // the wild extremes only come by drifting into them, not straight from a re-sync
+    const calm = kinds.filter((k) => k !== "storm" && k !== "blizzard" && k !== "heavyRain");
+    const weights = calm.map((k) => s.weather[k] ?? 1);
+    const total = weights.reduce((a, b) => a + b, 0);
+    let pick: WeatherKind = s.id === "winter" ? "snow" : "clear";
+    if (total > 0) {
+      let r = w.rng() * total;
+      for (let i = 0; i < calm.length; i++) {
+        r -= weights[i];
+        if (r <= 0) {
+          pick = calm[i];
+          break;
+        }
+      }
+    }
+    this.auto = true;
+    this.set(w, pick, false);
+    this.settle(w);
+    this.upcoming = nextWeather(w, this.kind);
+    return pick;
+  }
+
   set(w: World, kind: WeatherKind, manual = true, forced = false) {
     this.kind = kind;
     this.changes++;

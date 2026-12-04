@@ -133,3 +133,76 @@ test('a spare harnessed later gets a driver of its own too', () => {
   const h = wt.driverOf(w, c2);
   assert.ok(h && !h.child, 'and has a driver');
 });
+
+const { hitDino } = require(path.join(root, 'sim', 'tribe.ts'));
+const { IRONHIDE, dinoMaxHp } = require(path.join(root, 'sim', 'dinos.ts'));
+
+test('topped up to six ironhide war trikes in an old save: the ones there stay, new ones come, each in the traces with a person', () => {
+  const w = world(9311, 14);
+  const cars = [];
+  for (let k = 0; k < 6; k++) cars.push(bare(w, w.camp.x - 300 + (k % 3) * 260, w.camp.y + 200 + Math.floor(k / 3) * 160));
+  // an old save: two war trikes left, wandering loose, no ironhide
+  wt.bringWarTrikes(w, 2);
+  for (const d of w.dinos) { d.ironhide = false; d.chariot = undefined; }
+  for (const c of cars) c.trike = 0;
+  const old = w.dinos.map((d) => d.id);
+  const msg = wt.topUpWarTrikes(w);
+  assert.match(msg, /6 in the chariots' traces/);
+  const team = wt.warTrikes(w);
+  assert.equal(team.length, 6, 'six');
+  assert.ok(old.every((id) => team.some((d) => d.id === id)), 'the old ones kept');
+  const people = new Set();
+  for (const d of team) {
+    assert.ok(d.ironhide && d.warArmor === 2 && d.warTraining === 1, 'ironhide, armoured, trained');
+    assert.equal(riders.nextLesson(d), null, 'fully trained');
+    assert.ok(cars.some((c) => c.trike === d.id && d.chariot === c.id), 'in a chariot');
+    const h = w.humans.find((x) => x.partner === d.id && d.work?.partner === x.id);
+    assert.ok(h && !h.child, 'a person of its own');
+    people.add(h.id);
+  }
+  assert.equal(people.size, 6, 'six different people');
+  // kept through a save
+  const back = World.deserialize(JSON.parse(JSON.stringify(w.serialize())));
+  assert.equal(back.dinos.filter((d) => d.ironhide).length, 6, 'ironhide saved');
+});
+
+test('an ironhide war trike is really hard to kill: blows do an eighth, anything else that chips at it too, and it mends', () => {
+  const w = world(9312, 6);
+  wt.topUpWarTrikes(w, 1);
+  const d = wt.warTrikes(w)[0];
+  const plain = addDino(w, 'trike', d.x + 200, d.y, { owner: true, tame: 1, growth: 1, age: 600, health: 1 });
+  // a blow that would fell an ordinary trike
+  const blow = dinoMaxHp(plain) * 1.3;
+  hitDino(w, plain, blow, plain.x - 10, plain.y);
+  hitDino(w, d, blow, d.x - 10, d.y);
+  assert.ok(!w.dinos.includes(plain) || plain.health <= 0, 'an ordinary trike goes down');
+  assert.ok(w.dinos.includes(d) && d.health > 0.6, `the war trike shrugs it off (${d.health.toFixed(2)})`);
+  // a bite in a tussle, fire, anything that takes health off directly: an eighth of it
+  run(w, 0.1);
+  const before = d.health;
+  d.health -= 0.8;
+  run(w, DT);
+  assert.ok(d.health > before - 0.8 / IRONHIDE - 0.01, `only an eighth (${(before - d.health).toFixed(3)})`);
+  const low = d.health;
+  run(w, 10);
+  assert.ok(d.health > low, 'and it mends');
+});
+
+test('a war trike takes over from an ordinary trike in the traces, even one its person is riding about on', () => {
+  const w = world(9313, 10);
+  const c = chariot(w, w.camp.x + 150, w.camp.y + 150);
+  const plain = w.dinos.find((d) => d.id === c.trike);
+  assert.ok(plain && !plain.ironhide, 'an ordinary trike pulling it');
+  wt.topUpWarTrikes(w, 2);
+  assert.ok(w.dinos.find((d) => d.id === c.trike)?.ironhide, 'a war trike in the traces now');
+  assert.ok(!plain.chariot, 'the ordinary one stepped out');
+  // the spare: its person rides off on it; a new chariot rolls out: the war trike goes in (they climb down)
+  const spare = wt.warTrikes(w).find((d) => !d.chariot);
+  const h = w.humans.find((x) => x.partner === spare.id);
+  assert.ok(h, 'the spare has its person');
+  spare.rider = h.id; h.riding = spare.id;
+  const c2 = bare(w, w.camp.x - 150, w.camp.y + 150);
+  wt.warTrikesTick(w, 5);
+  assert.equal(c2.trike, spare.id, 'harnessed');
+  assert.ok(!spare.rider && !h.riding, 'they climbed down');
+});

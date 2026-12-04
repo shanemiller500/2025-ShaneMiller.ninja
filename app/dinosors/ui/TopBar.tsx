@@ -267,7 +267,19 @@ function TimePanel({ snap, engine }: Props) {
         <span>🎲 Surprise weather</span>
         <input type="checkbox" checked={snap.weatherAuto} onChange={(e) => engine.setWeatherAuto(e.target.checked)} className="h-5 w-5 accent-amber-400" />
       </label>
-      <p className="mt-2 text-xs text-white/60">Use the 🌦️ toy to change the weather yourself.</p>
+      <button
+        type="button"
+        onClick={() => engine.syncWeather()}
+        className={"mt-2 flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition active:scale-95 " + (snap.weatherAuto ? "bg-white/10 hover:bg-white/20" : "bg-amber-400 text-slate-900 hover:bg-amber-300")}
+      >
+        <RefreshCw className="h-4 w-4" aria-hidden="true" /> Match weather to {snap.season.name}
+      </button>
+      <p className="mt-2 text-xs text-white/60">
+        {snap.weatherAuto
+          ? `${WEATHER_LABEL[snap.weather].icon} ${WEATHER_LABEL[snap.weather].label} — the sky is following the season.`
+          : `${WEATHER_LABEL[snap.weather].icon} ${WEATHER_LABEL[snap.weather].label} is held by you. Tap the button to hand the sky back to the season.`}{" "}
+        Use the 🌦️ toy to change the weather yourself.
+      </p>
     </motion.div>
   );
 }

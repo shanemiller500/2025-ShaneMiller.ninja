@@ -7,10 +7,9 @@ import type { Genes } from "./genetics";
 import type { DragonBreed, DragonCmdKind, DragonSkill } from "../data/dragons";
 
 export const TILE = 32;
-/** The most people a tribe can grow to. */
-/** The most people a tribe can ever have (it needs to be stable to grow past BASE_PEOPLE: population.ts). */
-export const MAX_PEOPLE = 200;
-/** People a tribe can grow to before it has to be stable (fed, safe, housed) to grow on. */
+/** A far-off safety ceiling only (to keep the game smooth): in play, beds are the limit (population.ts). */
+export const MAX_PEOPLE = 1000;
+/** (older saves' notes: the tribe used to need to be stable to grow past this; now beds alone decide) */
 export const BASE_PEOPLE = 100;
 /**
  * The map (tiles). The original valley is the top-left 160 × 112; the land east of it (the
@@ -422,6 +421,8 @@ export interface Dino extends SeedCarrier {
     warTraining?: number;
     /** fitted protection: 0 none, 1 hide and bone, 2 metal */
     warArmor?: number;
+    /** a war trike of the chariots (warTrikes.ts): ironhide, really hard to kill (IRONHIDE times tougher, heals fast) */
+    ironhide?: boolean;
   /** hurrying (running) to meet its rider */
   hurry?: boolean;
     /** seconds until this animal can strike again */
@@ -739,6 +740,8 @@ export interface Human extends SeedCarrier {
   under?: boolean;
   /** carried off by a Neanderthal clan (its id); 0 / missing = free */
   captive?: number;
+  /** sheltering inside a watchtower (its id; towerDefence.ts): nobody can hurt them while it stands (not saved) */
+  inTower?: number;
   /** walking out with this person to protect them (packs) */
   escort?: number;
   /** dropped by a dragon: falling through the air (dragons.ts moves the body) */
@@ -1647,6 +1650,8 @@ export interface ResNode {
   max: number;
   found: boolean;
   variant: number;
+  /** placed by the player this many times on the same spot: the heap grows with each one (1 when unset) */
+  pile?: number;
 }
 
 export type DragonState = "arrive" | "circle" | "hunt" | "strafe" | "land" | "eat" | "flee" | "leave"

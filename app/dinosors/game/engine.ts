@@ -49,7 +49,8 @@ import { dayForSeason, SEASON_DAYS, seasonAt, type SeasonId } from "../sim/seaso
 import { canSendPack, packCap, recallPacks, sendPack } from "../sim/packs";
 import type { DeepKind } from "../data/mine";
 import { CIV_TECH, ENERGY_GEN, PYRAMID_STAGES, buildingGen, SHIELD_HOLD, type CivPath, type CivTechId } from "../data/civ";
-import { buildingCost } from "../data/colony";
+import { buildingCost, NODES } from "../data/colony";
+import type { ResNode } from "../sim/types";
 import { go, say } from "../sim/humans";
 import type { ExperimentResult } from "../sim/civ";
 import type { ExtPhase, ExtStats } from "../sim/extinction";
@@ -71,6 +72,7 @@ import { PRIOS, mineKey, type Prio } from "../sim/priority";
 import { ATLAS_H, ATLAS_PLACES, ATLAS_W } from "../sim/atlas";
 import { SAND_ROLE_NAMES } from "../sim/sandFolk";
 import { YEAR_DAYS } from "../sim/seasons";
+import { WEATHER_LABEL } from "../sim/weather";
 import { commandCollect, commandDeliver, commandTravel, eligible, workOf, type WorkSkill } from "../sim/workDinos";
 import { bond, callRider, chooseRider, giftRiderSquad, jobSpot, rideTeamTo, riderOf, riderReady, unbond } from "../sim/riders";
 import { BREEDS, BREED_LIST, DRAGON_COMMANDS, DRAGON_NAMES, type DragonCmdKind } from "../data/dragons";
@@ -90,12 +92,12 @@ import { ORC_CAMPS, orcCamp } from "../sim/lavaOrcs";
 import { addCampOrcs } from "../sim/orcCampLife";
 import { campOf, PLAN as ORC_PLAN } from "../sim/orcSettlement";
 import { EASTERN_REALMS_FLAG } from "../sim/easternRegions";
-import { bringWarTrikes, driverOf, warTrikesTick } from "../sim/warTrikes";
+import { bringWarTrikes, driverOf, topUpWarTrikes, warTrikesTick } from "../sim/warTrikes";
 import { Renderer, type Camera, type Overlay } from "../render/renderer";
 import { Q, pickedQuality, setQuality, stepQualityDown, type QualityId, type QualityLevel } from "../render/quality";
 import { loadWorld, saveWorld } from "./save";
 import { newId, putSlot, type Slot, type SlotKind } from "./slots";
-import { DEFAULT_TOOL, TOOL_BY_ID, applyTool, toolCursor, type ToolState } from "./tools";
+import { DEFAULT_TOOL, PILE_MAX, TOOL_BY_ID, applyTool, toolCursor, type ToolState } from "./tools";
 
 
 /** The orc camps by ORC_CAMPS index, for the camp panel. */
@@ -751,6 +753,11 @@ export class Engine {
     for (let i = 0; i < steps; i++) w.update(dt / steps);
     // the war trikes come by themselves, once, as soon as there's a war chariot to put them on
     if (!w.flags.has("warTrikes") && w.colony.chariots.length) this.bringWarTrikes();
+    // …and once: six ironhide war trikes, each with a person (a save that had them before gets topped up to six)
+    if (!w.flags.has("warTrikes2") && w.colony.chariots.length) {
+      w.flags.add("warTrikes2");
+      w.toast("🦏", topUpWarTrikes(w));
+    }
     warTrikesTick(w, dt);
     this.perf.sim = this.perf.sim * 0.9 + (performance.now() - t0) * 0.1;
     this.drainEvents();
@@ -3056,6 +3063,14 @@ export class Engine {
       this.hoverHint = body && body.species ? { x: this.hover.x, y: this.hover.y, icon: "🔪", label: `${sp(body.species).nick} · ${STAGE_LABEL[carcassStage(body.carcass!)]} · ${carcassSummary(body)} — tap to harvest` } : target ? { x: this.hover.x, y: this.hover.y, icon: target.icon, label: target.label } : null;
       return;
     }
+    // placing deposits: name the one under the pointer, and say whether a tap heaps more on
+    if (this.hover && this.tool.id === "land" && this.tool.land in NODES) {
+      const dep = this.hoverDeposit(this.hover.x, this.hover.y);
+      const node = dep?.node;
+      this.hoverItem = dep ? { x: dep.x, y: dep.y, radius: dep.radius } : null;
+      this.hoverHint = dep ? { x: this.hover.x, y: this.hover.y, icon: dep.icon, label: dep.label + (node?.kind === this.tool.land ? ((node.pile ?? 1) >= PILE_MAX ? " · pile is full" : " · tap to heap more on") : "") } : null;
+      return;
+    }
     this.hoverItem = null;
     if (!this.hover || !this.selection.length || this.tool.id !== "hand" || this.box) {
       this.hoverHint = null;
@@ -3094,7 +3109,27 @@ export class Engine {
     if (shelter) return { x: shelter.x, y: shelter.y - 18, radius: 34, icon: "🏠", label: "Home · tap to inspect" };
     const building = w.colony.buildingAt(x, y);
     if (building) return { x: building.x, y: building.y - 8, radius: BUILDINGS[building.kind].w * 18, icon: BUILDINGS[building.kind].icon, label: `${BUILDINGS[building.kind].name} · tap to inspect` };
-    return null;
+    return this.hoverDeposit(x, y);
+  }
+
+  /** A deposit under the pointer (heaped piles reach further), named with what's left to dig. */
+  private hoverDeposit(x: number, y: number) {
+    let best: ResNode | null = null;
+    let bestD = Infinity;
+    for (const n of this.world.colony.nodes) {
+      if (!n.found) continue;
+      const s = Math.min(2.3, 1 + ((n.pile ?? 1) - 1) * 0.15);
+      const d = Math.hypot(n.x - x, (n.y - 6 * s - y) * 1.3);
+      if (d < 24 * s && d < bestD) {
+        best = n;
+        bestD = d;
+      }
+    }
+    if (!best) return null;
+    const def = NODES[best.kind];
+    const s = Math.min(2.3, 1 + ((best.pile ?? 1) - 1) * 0.15);
+    const pile = (best.pile ?? 1) > 1 ? ` pile ×${best.pile}` : "";
+    return { x: best.x, y: best.y - 6 * s, radius: 24 * s, icon: def.icon, label: `${def.name}${pile} · ${best.amount} left to dig`, node: best };
   }
 
   private shelterAt(x: number, y: number) {
@@ -3664,6 +3699,13 @@ export class Engine {
   }
   setWeatherAuto(on: boolean) {
     this.world.weather.auto = on;
+  }
+  /** Back to the seasons' own weather after the player has been playing with the sky. */
+  syncWeather() {
+    const w = this.world;
+    const k = w.weather.syncToSeason(w);
+    const s = seasonAt(w.day).def;
+    w.toast(s.icon, `Weather follows ${s.name} again: ${WEATHER_LABEL[k].icon} ${WEATHER_LABEL[k].label}`);
   }
 
   setCampGoal(t: TechId) {

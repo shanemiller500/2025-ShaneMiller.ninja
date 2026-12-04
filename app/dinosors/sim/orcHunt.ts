@@ -227,11 +227,13 @@ export function huntOrcStep(w: World, b: Brute, dt: number) {
       return;
     }
   }
+  // orcs are hardy: cuts close up on their own as they go about (and fast once they're home sleeping it off)
+  if (b.hp < 1) b.hp = Math.min(1, b.hp + dt * 0.004);
   if (b.hp < 0.3) b.orcRecovering = true;
   if (b.orcRecovering) {
     setB(b, "home", home.x, home.y);
     if (dist(b, home) > 90) moveBrute(w, b, dt, 95);
-    else { b.state = "sleep"; b.vx = b.vy = 0; b.hp = Math.min(1, b.hp + dt * 0.025); }
+    else { b.state = "sleep"; b.vx = b.vy = 0; b.hp = Math.min(1, b.hp + dt * 0.04); }
     if (b.hp >= 0.9) { b.orcRecovering = false; b.think = 0; }
     return;
   }

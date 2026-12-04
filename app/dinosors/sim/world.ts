@@ -115,7 +115,8 @@ import { actWorkDino } from "./workDinos";
 import { updateCarcass } from "./carcass";
 import { hitScorpion, type Side } from "./factions";
 import { dragonForBolt, lightningHits, meteorHits } from "./dragonPeril";
-import { strikeGround } from "./lightningStrike";
+import { natureKills, natureKillsBrute, strikeGround } from "./lightningStrike";
+import { dies } from "./death";
 import type { Carcass } from "./types";
 import type { Gear, ShelterPlan } from "./types";
 import { DEEP_WOODS_FLAG, growDeepWoods } from "./deepWoods";
@@ -125,6 +126,9 @@ export const SAVE_VERSION = 2;
 
 /** 24 in-game hours take this many real seconds at 1× speed. */
 export const DAY_SECONDS = 420;
+
+/** A meteor's crater (px, for a full-size one): everything in it is killed. */
+export const METEOR_KILL_R = 100;
 
 export interface Meteor {
   x: number;
@@ -809,9 +813,24 @@ export class World {
     }
     burnPlantsAt(this, x, y, Math.min(1, S));
     for (const p of this.plants) if (Math.hypot(p.x - x, p.y - y) < 140 * S) p.shake = 1;
+    // the crater: everything in it is killed outright, people + animals alike (not a Lava Monster: molten rock)
+    const KR = Math.max(26, METEOR_KILL_R * S);
+    for (const d of this.dinos.slice()) {
+      if (d.species === "lavaFolk" || d.state === "carried" || d.under) continue;
+      if (Math.hypot(d.x - x, d.y - y) <= KR + sizeOf(d) * 0.2) {
+        if (d.owner || this.inView(d.x, d.y)) this.toast("☄️", `${d.name} the ${sp(d.species).nick} was killed by the meteor.`, d.x, d.y);
+        natureKills(this, d);
+      }
+    }
+    for (const h of this.humans.slice()) {
+      if (h.under || h.aloft) continue;
+      if (Math.hypot(h.x - x, h.y - y) <= KR) dies(this, h, `${h.name} was killed by a meteor.`);
+    }
+    for (const b of this.rivals.brutes.slice()) {
+      if (b.hp > 0 && !b.captive && !b.snatched && Math.hypot(b.x - x, b.y - y) <= KR) natureKillsBrute(this, b, "meteor");
+    }
     for (const d of this.dinos) {
       const dist = Math.hypot(d.x - x, d.y - y);
-      if (dist < 90 * S) d.health -= 0.6 * Math.min(1.5, S);
       if (dist < 380 * S && sp(d.species).move === "walk") {
         knock(this, d, 2.2);
         const a = Math.atan2(d.y - y, d.x - x);
@@ -1316,6 +1335,7 @@ export class World {
         caged: d.caged,
         warTraining: r(d.warTraining ?? 0),
         warArmor: d.warArmor ?? 0,
+        ...(d.ironhide ? { ironhide: true } : {}),
         rider: d.rider,
         passengers: [...(d.passengers ?? [])],
         under: d.under || undefined,

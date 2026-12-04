@@ -5,6 +5,7 @@
 /*  Kid-safe cartoon rules: downed dinos poof into drumsticks, and     */
 /*  "gobbled" cave people vanish in a dust cloud.                      */
 /* ------------------------------------------------------------------ */
+import { nearTower, towerFireTick } from "./towerDefence";
 import { peaceAt } from "./hotSprings";
 import { closeGaps } from "./wallLinks";
 import { growWalls } from "./wallGrowth";
@@ -1040,9 +1041,14 @@ export class Tribe {
     if (peaceAt(w, d.x, d.y)) return false;
     if (d.raider) return true;
     if (d.owner) return false;
+    // carrying one of ours off, or fighting one of ours right now: a threat wherever it is
+    if (d.holding && w.humans.some((h) => h.id === d.holding && !h.stranger)) return true;
+    const m = d.combatMemory;
+    if (m && m.phase === "fight" && m.enemyKind === "human" && w.humans.some((h) => h.id === m.enemy && !h.stranger)) return true;
     const def = sp(d.species);
     if (def.diet === "herbivore" || def.move !== "walk" || d.state === "sleep") return false;
-    return sizeOf(d) > 30 && Math.hypot(d.x - w.camp.x, d.y - w.camp.y) < CAMP_LEVELS[this.level].radius + 200;
+    // a big hunter near the camp, or prowling near any of our towers (out on the far walls too: towerDefence.ts)
+    return sizeOf(d) > 30 && (Math.hypot(d.x - w.camp.x, d.y - w.camp.y) < CAMP_LEVELS[this.level].radius + 200 || nearTower(w, d.x, d.y));
   }
 
   /** Throw / shoot at a dino or a dragon. */
@@ -2035,6 +2041,8 @@ export class Tribe {
       w.particles.burst(P.Dust, t.x, t.y - 20, 14, 70, { size: 12, max: 1.2, color: "rgba(160,130,90,0.6)" });
       w.toast("💥", "A watchtower came crashing down!", t.x, t.y);
     }
+    // every finished tower shoots at threats through its arrow slits (towerDefence.ts)
+    towerFireTick(w, dt);
     this.updateProjectiles(w, dt);
     this.updateRaid(w, dt);
     this.updateGrowth(w, dt);

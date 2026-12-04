@@ -1,6 +1,12 @@
 /* ------------------------------------------------------------------ */
-/*  A lightning bolt hitting the ground: anyone standing right where   */
-/*  it lands is killed — people and animals alike — and the weapons    */
+/*  A lightning bolt hitting the ground: anyone it hits is killed —    */
+/*  our people, the other peoples (Neanderthals, orcs, Snow, Sand,     */
+/*  Tree + Sea People) and animals alike; only a Lava Monster shrugs   */
+/*  it off. (A meteor's crater kills the same way: world.ts impact.)   */
+/*  The weapons people are holding are burnt to cinders. Close by, it  */
+/*  still hurts and fries what they're carrying. Indoors, in hiding or */
+/*  down in the deep you're safe. (Dragons up in the sky:              */
+/*  dragonPeril.ts.) A lightning bolt hitting the ground, earlier:     */
 /*  people are holding are burnt to cinders. Close by, it still hurts  */
 /*  and fries what they're carrying. Indoors, in hiding or down in the */
 /*  deep you're safe. (Dragons up in the sky: dragonPeril.ts.)          */
@@ -10,15 +16,16 @@ import { sp } from "../data/species";
 import { makeCarcass } from "./carcass";
 import { dies } from "./death";
 import { sizeOf } from "./dinos";
+import { crumble, isStoneFolk } from "./stoneFolk";
 import { hurtHuman } from "./injury";
 import { P } from "./particles";
-import type { Human } from "./types";
+import type { Brute, Dino, Human } from "./types";
 import type { World } from "./world";
 
 /** A direct hit: killed outright (px). */
-export const KILL_R = 34;
+export const KILL_R = 60;
 /** Close by: hurt, and the weapon in their hands is destroyed (px). */
-export const SHOCK_R = 80;
+export const SHOCK_R = 100;
 
 /** Safe from the bolt: indoors, hiding, underground or up on a dragon's back (that's dragonPeril's job). */
 const sheltered = (h: Human) => !!h.under || !!h.aloft || h.state === "hide" || h.state === "sleep";
@@ -34,6 +41,23 @@ function fryGear(w: World, h: Human): string | null {
   if (!lost.length) return null;
   w.particles.burst(P.Smoke, h.x, h.y, 5, 25, { z: 20, vz: 30, size: 7, max: 1, color: "rgba(60,55,50,0.6)" });
   return lost.join(" + ");
+}
+
+/** Killed outright by lightning or a meteor: the body left behind (a Stone Person just falls apart into rocks). */
+export function natureKills(w: World, d: Dino, burnt = true) {
+  if (isStoneFolk(d)) return crumble(w, d);
+  makeCarcass(w, d, { burnt });
+  w.particles.burst(P.Smoke, d.x, d.y, 8, 30, { vz: 30, size: 10, max: 1.4, color: "rgba(60,55,50,0.6)" });
+  w.removeDino(d);
+}
+
+/** One of the other peoples (or a Neanderthal, an orc) killed outright by lightning or a meteor. */
+export function natureKillsBrute(w: World, b: Brute, what: string) {
+  if (b.hp <= 0) return;
+  b.hp = 0;
+  w.particles.burst(P.Smoke, b.x, b.y, 6, 25, { z: 16, vz: 30, size: 8, max: 1.2, color: "rgba(60,55,50,0.6)" });
+  if (w.inView(b.x, b.y)) w.toast(what === "lightning" ? "⚡" : "☄️", `${b.name} was killed by ${what === "lightning" ? "a lightning strike" : "a meteor"}.`, b.x, b.y);
+  w.rivals.kill(w, b);
 }
 
 export function strikeGround(w: World, x: number, y: number) {
@@ -58,10 +82,13 @@ export function strikeGround(w: World, x: number, y: number) {
     const dist = Math.hypot(d.x - x, d.y - y);
     // bigger animals stand taller: the bolt reaches them from further off
     if (dist <= KILL_R + sizeOf(d) * 0.3) {
-      makeCarcass(w, d, { burnt: true });
-      w.particles.burst(P.Smoke, d.x, d.y, 8, 30, { vz: 30, size: 10, max: 1.4, color: "rgba(60,55,50,0.6)" });
       if (d.owner || w.inView(d.x, d.y)) w.toast("⚡", `${d.name} the ${sp(d.species).nick} was struck by lightning.`, d.x, d.y);
-      w.removeDino(d);
+      natureKills(w, d);
     } else if (dist <= SHOCK_R) d.health = Math.max(0.05, d.health - 0.35 * (1 - dist / SHOCK_R));
+  }
+  // the other peoples (Neanderthals, orcs, Snow / Sand / Tree / Sea People) die of it just the same
+  for (const b of w.rivals.brutes.slice()) {
+    if (b.hp <= 0 || b.captive || b.snatched) continue;
+    if (Math.hypot(b.x - x, b.y - y) <= KILL_R) natureKillsBrute(w, b, "lightning");
   }
 }

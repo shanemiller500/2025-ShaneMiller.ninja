@@ -3,11 +3,13 @@
 /*  the camp's current goal, fish, build, sit by the fire, hide from   */
 /*  dinosaurs and storms, and sleep in the cave at night.              */
 /* ------------------------------------------------------------------ */
+import { towerRefuges, towerShelterTick } from "./towerDefence";
 import { roomOf } from "./riderHall";
 import { shieldedAt } from "./dragonShield";
 import { answersFire, bucketBrigade, douseAim, dropClaim } from "./firefight";
 import { huntThink } from "./chariots";
 import { chariotDutyThink } from "./chariotDuty";
+import { DETOUR, bridgeTheWay, routeLength } from "./autoBridge";
 import { peaceAt, springFor, springWarmth } from "./hotSprings";
 import { wagonCrewTick } from "./waterWagons";
 import { isLavaFolk } from "./lavaFolk";
@@ -266,7 +268,16 @@ function walkHuman(w: World, h: Human, dt: number): boolean {
       if (path === undefined) h.pathKey = 0; // out of budget: ask again next frame
       else {
         h.path = path;
-        if (path === null) noWayFound(w, h);
+        // a long way round (water in the way: it's the only reason it'd be this far): Auto bridges the short way
+        if (path && path.length > 1) {
+          const walk = routeLength([h, ...path.map((n) => nodePos(n))]);
+          if (walk > 12 * TILE && walk > Math.hypot(h.tx - h.x, h.ty - h.y) * DETOUR) bridgeTheWay(w, h, h.tx, h.ty, walk / TILE);
+        }
+        if (path === null) {
+          noWayFound(w, h);
+          // only water in the way: Auto lays a bridge across it (autoBridge.ts)
+          bridgeTheWay(w, h, h.tx, h.ty);
+        }
       }
     }
   }
@@ -502,6 +513,8 @@ function emergencySpot(w: World, h: Human, danger: LocalDanger): { x: number; y:
     const bridge = w.tribe.coveredBridge(w, h);
     if (bridge) candidates.push({ ...bridge, protection: 100, capacity: 3 });
   }
+  // a watchtower: shelter inside it, safe while it stands (towerDefence.ts) — whichever is closest wins
+  if (danger.kind !== "fire" && danger.kind !== "volcano") candidates.push(...towerRefuges(w));
   let best: { x: number; y: number } | null = null;
   let score = Infinity;
   for (const c of candidates) {
@@ -552,6 +565,17 @@ export function homeArea(w: World, h: Human): { x: number; y: number } {
 }
 
 export function sourceFor(w: World, h: Human, r: Resource, cx = homeArea(w, h).x, cy = homeArea(w, h).y, maxDistance = 900): { x: number; y: number; id: number } | null {
+  const src = findSource(w, h, r, cx, cy, maxDistance);
+  // across water from them (our people don't wade): Auto plans a bridge over to it, and meanwhile they fetch
+  // something else (autoBridge.ts). Once the bridge is up it's in reach again.
+  if (src && !h.under && !h.level && !w.nav.sameArea(h.x, h.y, src.x, src.y)) {
+    bridgeTheWay(w, h, src.x, src.y);
+    return null;
+  }
+  return src;
+}
+
+function findSource(w: World, h: Human, r: Resource, cx: number, cy: number, maxDistance: number): { x: number; y: number; id: number } | null {
   switch (r) {
     case "stick":
     case "wood": {
@@ -646,14 +670,26 @@ export function basaltTiles(w: World) {
 function nearestBasalt(w: World, x: number, y: number, max: number): { x: number; y: number } | null {
   let best = -1;
   let bd = max * max;
+  // (somewhere they can walk to first: across water it's a bridge away; failing that, the nearest anyway)
+  let far = -1;
+  let fd = max * max;
   for (const i of basaltTiles(w)) {
     const px = (i % MAP_W) * TILE + TILE / 2;
     const py = Math.floor(i / MAP_W) * TILE + TILE / 2;
     const d = (px - x) ** 2 + (py - y) ** 2;
-    if (d >= bd || w.lava.heat[i] > 0.05 || w.fire.heat[i] > 0.1) continue;
+    if ((d >= bd && d >= fd) || w.lava.heat[i] > 0.05 || w.fire.heat[i] > 0.1) continue;
+    if (!w.nav.sameArea(x, y, px, py)) {
+      if (d < fd) {
+        fd = d;
+        far = i;
+      }
+      continue;
+    }
+    if (d >= bd) continue;
     bd = d;
     best = i;
   }
+  if (best < 0) best = far;
   if (best < 0) return null;
   return { x: (best % MAP_W) * TILE + TILE / 2, y: Math.floor(best / MAP_W) * TILE + TILE / 2 + 6 };
 }
@@ -662,17 +698,28 @@ function nearestBasalt(w: World, x: number, y: number, max: number): { x: number
 function nearestNode(w: World, x: number, y: number, r: Resource, max: number): { x: number; y: number; id: number } | null {
   let best: { x: number; y: number; id: number } | null = null;
   let bd = max;
+  // (one they can walk to first: across water it's a bridge away; failing that, the nearest anyway, and Auto bridges it)
+  let far: { x: number; y: number; id: number } | null = null;
+  let fd = max;
   for (const n of w.colony.nodes) {
     const def = NODES[n.kind];
     if (!n.found || def.gives !== r || n.amount <= 0) continue;
     if (def.needs && !w.camp.learned.has(def.needs)) continue;
     const d = Math.hypot(n.x - x, n.y - y);
+    if (d >= bd && d >= fd) continue;
+    if (!w.nav.sameArea(x, y, n.x + 18, n.y + 10)) {
+      if (d < fd) {
+        fd = d;
+        far = { x: n.x + 18, y: n.y + 10, id: n.id };
+      }
+      continue;
+    }
     if (d < bd) {
       bd = d;
       best = { x: n.x + 18, y: n.y + 10, id: n.id };
     }
   }
-  return best;
+  return best ?? far;
 }
 
 /**
@@ -1755,6 +1802,8 @@ export function updateHuman(w: World, h: Human, dt: number) {
     // aboard a war chariot: it carries them (chariots.ts)
     return;
   }
+  // hiding at a watchtower's door: inside it, safe (towerDefence.ts)
+  if (h.state === "hide" || h.inTower) towerShelterTick(w, h);
   // crewing a water wagon: running to it, or pushing / pumping / aiming it (waterWagons.ts)
   if (h.wagon && wagonCrewTick(w, h, dt)) return;
   if (h.falling) {
@@ -1902,7 +1951,13 @@ export function updateHuman(w: World, h: Human, dt: number) {
           break;
         }
         arrive(w, h);
-      } else if (h.stateT > 40) go(h, "idle", h.x, h.y);
+      } else if (h.stateT > 40) {
+        // a long way round (over a bridge, round a river): still carrying, and there's a way? keep going
+        if (h.state === "carry" && h.carry && h.path !== null) {
+          h.stateT = 0;
+          h.pathKey = 0;
+        } else go(h, "idle", h.x, h.y);
+      }
       break;
     case "gather": {
       h.anim += dt * 4;

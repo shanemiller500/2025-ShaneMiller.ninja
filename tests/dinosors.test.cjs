@@ -439,6 +439,13 @@ test('hidden deposits get discovered by explorers and can be mined', () => {
   h.x = iron.x + 60; h.y = iron.y + 40;
   run(w, 1);
   assert.ok(iron.found, 'walking past finds it');
+  // (this map's iron is over a river from the camp: our people don't wade, so a bridge across first)
+  const { bridgeAcross } = require(path.join(root, 'sim', 'autoBridge.ts'));
+  w.nav.budget = 1e5;
+  bridgeAcross(w, iron, { x: w.camp.pileX, y: w.camp.pileY });
+  // (Auto may have laid it out already as they walked past: finished, either way)
+  for (const b of w.colony.buildings) if (b.kind === 'bridge') b.built = 1;
+  w.colony.version++;
   const cmd = tasks.inferCommand(w, [h], iron.x, iron.y, pickNone);
   assert.equal(cmd.kind, 'mine');
   tasks.issue(w, [h], cmd);
@@ -2286,14 +2293,20 @@ test('inside the walls with auto-defenses up, people keep working through a raid
   assert.ok(!b.w.tribe.safeInside(b.w, b.outside), 'no safety outside');
 });
 
-test('the tribe can grow to 100 people', () => {
+test('the tribe grows as far as its beds go: past 200 when there are beds for them', () => {
   const w = tribeWorld(7901, ['tools', 'fire']);
   const tool = { ...DEFAULT_TOOL, id: 'people', people: 'adult' };
+  const residents = () => w.humans.filter((h) => !h.stranger).length;
+  // beds for everyone: pretend the camp has 260 of them
+  w.population.capacity = () => 260;
   let added = 0;
-  for (let k = 0; k < 140; k++) if (applyTool(w, tool, w.camp.x + (k % 12) * 20 - 120, w.camp.y + 120 + Math.floor(k / 12) * 14, false)) added++;
-  assert.equal(w.humans.length, 100, `capped at 100 (added ${added})`);
-  run(w, 3);
-  assert.ok(w.humans.length >= 99, 'they all live on');
+  for (let k = 0; k < 300; k++) if (applyTool(w, tool, w.camp.x + (k % 15) * 18 - 135, w.camp.y + 120 + Math.floor(k / 15) * 12, false)) added++;
+  assert.equal(residents(), 260, `as many as the beds (added ${added})`);
+  // no more beds: no more people
+  assert.equal(applyTool(w, tool, w.camp.x, w.camp.y + 140, false), false);
+  // more beds: room for more again
+  w.population.capacity = () => 265;
+  assert.ok(applyTool(w, tool, w.camp.x + 4, w.camp.y + 142, false), 'one more bed, one more person');
 });
 
 test('every wall ring gets a grand bone gate entrance: built from bones, shuts dinos out, saves', () => {

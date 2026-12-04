@@ -2213,6 +2213,27 @@ export function drawScorpion(c: CanvasRenderingContext2D, s: Scorpion) {
 
 /* ------------------------------ deposits ------------------------------ */
 
+/** A deposit, heaped up as the player piles more onto it: the base spreads wider and smaller
+ *  heaps of the same stuff stack on top, so ten taps make a proper mound. */
+export function drawNodePile(c: CanvasRenderingContext2D, n: ResNode, t: number) {
+  const p = Math.max(1, n.pile ?? 1);
+  if (p <= 1) return drawNode(c, n, t);
+  const s = Math.min(2.3, 1 + (p - 1) * 0.15);
+  c.save();
+  c.scale(s, s);
+  drawNode(c, n, t);
+  c.restore();
+  const layers = Math.min(4, Math.floor(p / 2));
+  for (let i = 1; i <= layers; i++) {
+    const ls = s * Math.pow(0.74, i);
+    c.save();
+    c.translate((i % 2 ? -3 : 3) * s, -8 * s * i * 0.8);
+    c.scale(ls, ls);
+    drawNode(c, { ...n, variant: (n.variant + i) % 4 }, t);
+    c.restore();
+  }
+}
+
 export function drawNode(c: CanvasRenderingContext2D, n: ResNode, t: number) {
   if (CIV_NODES.includes(n.kind)) return drawCivNode(c, n, t);
   const def = NODES[n.kind];

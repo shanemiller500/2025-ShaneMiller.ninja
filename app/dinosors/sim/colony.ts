@@ -1181,7 +1181,7 @@ export class Colony {
     return {
       buildings: this.buildings.map((b) => ({ id: b.id, kind: b.kind, tx: b.tx, ty: b.ty, built: r(b.built), have: b.have, hp: Math.round(b.hp), ...(b.stage ? { stage: b.stage } : {}), ...(b.grow ? { grow: Math.round(b.grow * 100) / 100 } : {}), ...(b.merged ? { merged: b.merged } : {}), ...(b.label ? { label: b.label, breed: b.breed, size: b.size, ours: b.ours } : {}), ...(b.shield ? { shield: { ...b.shield } } : {}), ...(b.level && b.level > 1 ? { level: b.level } : {}) })),
       scorpions: this.scorpions.map((s) => ({ id: s.id, tx: s.tx, ty: s.ty, x: r(s.x), y: r(s.y), tier: s.tier, built: r(s.built), have: s.have, up: s.up, hp: Math.round(s.hp), mount: s.mount, ...(s.obsidian ? { obsidian: true } : {}), ...(s.obsidianUp ? { obsidianUp: true } : {}) })),
-      nodes: this.nodes.map((n) => [n.kind, Math.round(n.x), Math.round(n.y), n.amount, n.max, n.found ? 1 : 0] as const),
+      nodes: this.nodes.map((n) => [n.kind, Math.round(n.x), Math.round(n.y), n.amount, n.max, n.found ? 1 : 0, n.pile ?? 1] as const),
       armory: this.armory,
       queue: this.queue,
       craftT: r(this.craftT),
@@ -1221,9 +1221,10 @@ export class Colony {
       w.reserveIds(id);
       this.scorpions.push({ ...s, id, aim: Math.PI / 2, reload: 0, crew: 0, kick: 0 });
     }
-    for (const [kind, x, y, amount, max, found] of d.nodes ?? []) {
+    for (const [kind, x, y, amount, max, found, pile] of d.nodes ?? []) {
       if (!NODES[kind]) continue;
-      this.nodes.push({ id: w.nextId(), kind, x, y, amount, max, found: !!found, variant: Math.floor(hash2(x, y, 3) * 4) });
+      // pile: how many times the player heaped this deposit up (older saves have none)
+      this.nodes.push({ id: w.nextId(), kind, x, y, amount, max, found: !!found, variant: Math.floor(hash2(x, y, 3) * 4), ...(pile && pile > 1 ? { pile } : {}) });
     }
     this.armory = { ...(d.armory ?? {}) };
     this.queue = [...(d.queue ?? [])];

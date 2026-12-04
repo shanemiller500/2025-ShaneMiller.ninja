@@ -224,8 +224,9 @@ test('someone who joined a clan keeps their looks, settles in, and in time has a
   const turned = w.rivals.members(c.id).find((b) => b.turned);
   assert.deepEqual(turned.look, look, 'still looks like themselves');
   // a family: settled members make births come sooner, and their child can take after them
+  // (about a third of the clan's children take after a parent who joined: long enough for a few births)
   let baby = null;
-  run(w, 400, () => {
+  run(w, 1200, () => {
     c.food = Math.max(c.food, 30);
     baby = w.rivals.members(c.id).find((b) => (b.age ?? 180) < 180 && b.look) ?? baby;
     return !!baby;

@@ -94,6 +94,9 @@ export interface Missile {
 
 const relKey = (a: number, b: number) => (a < b ? `${a}:${b}` : `${b}:${a}`);
 
+/** Orcs take this share of every blow (0.4: about two and a half times as hard to kill as a Neanderthal). */
+export const ORC_TAKES = 0.4;
+
 export class Rivals {
   clans: Clan[] = [];
   brutes: Brute[] = [];
@@ -332,6 +335,7 @@ export class Rivals {
     }
     if (b.weapon === "catapult") dmg *= 0.35; // a timber frame takes a lot of breaking
     dmg *= 1 - (b.skill ?? 0) * 0.35; // trained at the ring: harder to put down
+    if (b.orc) dmg *= ORC_TAKES; // thick-skinned and stubborn: orcs take a lot of putting down
     if (!byBrute) dmg *= armourOf(clan); // bone armour, then masterwork
     b.hp -= byBrute ? dmg : dmg / BRUTE_TOUGH;
     w.particles.burst(P.Star, b.x, b.y, 2, 30, { z: 26, size: 5, max: 0.6 });

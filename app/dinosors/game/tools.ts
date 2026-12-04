@@ -153,6 +153,8 @@ export const FOLK_PEOPLE = new Set<PeopleOpt>(["treeFolk", "seaFolk", "sandFolk"
 
 /** A new clan can't settle on top of our camp. */
 export const CLAN_MIN_DIST = 700;
+/** How many times one deposit can be heaped up with the place tool. */
+export const PILE_MAX = 10;
 export interface BuildDef extends Opt<BuildOpt> {
   cat: "homes" | "defense" | "work" | "land" | "wonders";
   cost: Cost;
@@ -461,12 +463,29 @@ export function applyTool(w: World, tool: ToolState, x: number, y: number, drag:
           hint(w, NODES[kind].icon, "Deposits need safe, dry ground.");
           return false;
         }
-        if (w.colony.nodes.some((n) => Math.hypot(n.x - x, n.y - y) < 54) || w.colony.buildings.some((b) => Math.hypot(b.x - x, b.y - y) < 40)) {
-          hint(w, NODES[kind].icon, "Leave some room between deposits and buildings.");
-          return false;
-        }
         const def = NODES[kind];
         const amount = Math.round(def.amount[0] + w.rng() * (def.amount[1] - def.amount[0]));
+        // tapping on a deposit of the same kind heaps more onto it: the pile grows with each one
+        const same = w.colony.nodes.filter((n) => n.kind === kind && Math.hypot(n.x - x, n.y - y) < 54).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+        if (same) {
+          const pile = same.pile ?? 1;
+          if (pile >= PILE_MAX) {
+            hint(w, def.icon, `That ${def.name.toLowerCase()} pile is as big as it gets.`);
+            return false;
+          }
+          same.pile = pile + 1;
+          same.amount += amount;
+          same.max += amount;
+          same.found = true;
+          w.particles.burst(P.Rock, same.x, same.y - 6 * same.pile, 6, 40, { vz: 55, g: 180, size: 3, max: 0.7, color: def.color });
+          w.sfx("thud", same.x, same.y, 0.55);
+          w.toast(def.icon, `${def.name} pile ×${same.pile} — ${same.amount} to dig.`, same.x, same.y);
+          return true;
+        }
+        if (w.colony.nodes.some((n) => Math.hypot(n.x - x, n.y - y) < 54) || w.colony.buildings.some((b) => Math.hypot(b.x - x, b.y - y) < 40)) {
+          hint(w, def.icon, "Leave some room between deposits and buildings.");
+          return false;
+        }
         w.colony.nodes.push({ id: w.nextId(), kind, x, y, amount, max: amount, found: true, variant: Math.floor(w.rng() * 4) });
         w.particles.burst(P.Rock, x, y, 5, 36, { vz: 45, g: 180, size: 3, max: 0.7, color: def.color });
         w.sfx("thud", x, y, 0.5);
@@ -615,8 +634,8 @@ export function applyTool(w: World, tool: ToolState, x: number, y: number, drag:
         hint(w, "🛏️", "Every bed is taken. Add a home or a castle wing and finish building it first.");
         return false;
       }
-      if (w.humans.length >= cap) {
-        hint(w, "🛖", cap < MAX_PEOPLE ? `The camp is full at ${cap}! It can grow to ${MAX_PEOPLE} once it's stable: well fed, safe, and a home for everyone.` : "The camp is full!");
+      if (w.humans.filter((h) => !h.stranger).length >= cap) {
+        hint(w, "🛖", `That's ${cap} people: as many as the world can manage.`);
         return false;
       }
       const h = addHuman(w, x, y, tool.people === "child");

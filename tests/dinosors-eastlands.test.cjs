@@ -345,3 +345,32 @@ test('everything new saves + loads', () => {
   assert.equal(back.dragons.list.filter((d) => d.sandTribe).length, w.dragons.list.filter((d) => d.sandTribe).length);
   assert.ok(back.dinos.some((d) => d.species === 'dinoScorpion'));
 });
+
+test('a Sand Dragon loaded from a save never shares its id with a dragon born after (no duplicate dragon ids)', () => {
+  const w = quiet(11);
+  w.sandFolk.enabled = true;
+  w.elapsed = 400;
+  w.sandFolk.update(w, 0.05);
+  const dr = w.dragons.list.find((d) => d.sandTribe);
+  assert.ok(dr, 'a Sand Dragon');
+  // (its id higher than any the dragons themselves saved: the case that clashed)
+  const raw = JSON.parse(JSON.stringify(w.serialize()));
+  const high = 1e8 + 500;
+  for (const s of raw.sandFolk.dragons) if (s.id === dr.id) s.id = high;
+  for (const f of raw.sandFolk.folk) if (f.dragon === dr.id) f.dragon = high;
+  const back = World.deserialize(raw);
+  const sand = back.dragons.list.find((d) => d.sandTribe);
+  assert.equal(sand.id, high, 'it keeps its id');
+  // a wild dragon arrives after the load: a fresh id, not the Sand Dragon's
+  // (however many are born after it: none of them gets its id)
+  const ids = back.dragons.all().map((d) => d.id);
+  for (let k = 0; k < 700; k++) assert.ok(!ids.includes(back.dragons.nextId()), 'every new id is free');
+  // an older save that already has two with one id: the Sand Dragon gets a fresh one, its rider still on it
+  const save = JSON.parse(JSON.stringify(w.serialize()));
+  const clash = { ...w.dragons.list.find((d) => d.sandTribe), sandTribe: undefined, sandRider: undefined, nest: 0 };
+  const w2 = World.deserialize(save);
+  w2.dragons.list.push({ ...clash });
+  w2.sandFolk.load(w2, save.sandFolk ?? JSON.parse(JSON.stringify(w2.sandFolk.serialize(w2))));
+  const all = w2.dragons.all().map((d) => d.id);
+  assert.equal(new Set(all).size, all.length, `every dragon its own id (${all.join(',')})`);
+});

@@ -36,6 +36,88 @@ function fullyTrain(d: Dino) {
   d.warTraining = 1;
   work.auto = false;
   work.focus = null;
+  // ironhide, in metal war armour: really hard to kill (dinos.ts IRONHIDE)
+  d.ironhide = true;
+  d.warArmor = 2;
+  d.health = Math.max(d.health, 1);
+}
+
+/** The war trikes there are now: grown, tame, fully battle-trained Triceratops (alive). */
+export const warTrikes = (w: World) => w.dinos.filter((d) => d.species === "trike" && d.owner && (d.ironhide || (d.warTraining ?? 0) >= 1) && d.health > 0 && d.growth >= 0.9);
+
+/**
+ * Every war chariot gets an ironhide war trike in its traces: one standing about is harnessed (its rider climbs down
+ * first), and an ordinary trike pulling a chariot makes way for one. Returns how many were put in.
+ */
+export function harnessWarTrikes(w: World): number {
+  let n = 0;
+  for (const c of w.colony.chariots) {
+    const cur = c.trike ? w.dinos.find((d) => d.id === c.trike && d.health > 0) : undefined;
+    if (cur?.ironhide) continue;
+    const d = w.dinos.find((x) => x.ironhide && x.owner && x.health > 0.3 && !x.chariot && !x.under && x.species === "trike");
+    if (!d) break;
+    if (d.rider) {
+      const r = w.humans.find((h) => h.id === d.rider);
+      if (r) {
+        r.riding = 0;
+        r.z = 0;
+      }
+      d.rider = 0;
+    }
+    if (cur) {
+      // the plain trike steps out of the traces
+      cur.chariot = undefined;
+      setState(cur, "idle", cur.x, cur.y + 40);
+      cur.y += 40;
+    }
+    d.chariot = c.id;
+    c.trike = d.id;
+    d.x = c.x + c.dir * 70;
+    d.y = c.y + 2;
+    d.dir = c.dir;
+    setState(d, "idle", d.x, d.y);
+    n++;
+  }
+  return n;
+}
+
+/**
+ * Make it six: every war trike there is gets ironhide + armour, new ones come to make up WAR_TRIKES, each goes into the
+ * traces of a chariot without a trike, and every one of them gets a driver of its own. Returns a line for the toast.
+ */
+export function topUpWarTrikes(w: World, n = WAR_TRIKES): string {
+  const have = warTrikes(w);
+  for (const d of have) fullyTrain(d);
+  const added: Dino[] = [];
+  for (let k = have.length; k < n; k++) {
+    const d = addDino(w, "trike", w.camp.x + 120 + (k % 3) * 70, w.camp.y + 140 + Math.floor(k / 3) * 60, { owner: true, tame: 1, growth: 1, age: 600, health: 1, hunger: 0.1, thirst: 0.1, homeX: w.camp.x + 160, homeY: w.camp.y + 160 });
+    d.herd = 0;
+    fullyTrain(d);
+    setState(d, "idle", d.x, d.y);
+    added.push(d);
+  }
+  const team = [...have, ...added];
+  // into the traces: every chariot gets one (an ordinary trike pulling it makes way)
+  harnessWarTrikes(w);
+  // a driver each
+  const named: string[] = [];
+  for (const d of team) {
+    const cur = d.work?.partner ? w.humans.find((h) => h.id === d.work!.partner && h.partner === d.id) : null;
+    if (cur) {
+      named.push(`${cur.name} + ${d.name}`);
+      continue;
+    }
+    const h = drivers(w, d, 1)[0];
+    if (!h) continue;
+    const work = workOf(d);
+    work.partner = h.id;
+    work.missionAt = 0;
+    h.partner = d.id;
+    named.push(`${h.name} + ${d.name}`);
+  }
+  w.celebrate("War trikes!");
+  const hitched = team.filter((d) => d.chariot).length;
+  return `${n} ironhide war Triceratops, fully trained, in metal war armour and really hard to kill${added.length ? ` (${added.length} new)` : ""}: ${hitched} in the chariots' traces${hitched < team.length ? `, ${team.length - hitched} ready for the next chariot` : ""}. Drivers: ${named.length ? named.join(", ") : "nobody free yet"}.`;
 }
 
 let driverT = 0;
@@ -47,10 +129,13 @@ export function warTrikesTick(w: World, dt: number) {
   driverT -= dt;
   if (driverT > 0) return;
   driverT = 3;
-  for (const c of w.colony.chariots) {
-    if (!c.trike || driverOf(w, c)) continue;
-    const d = w.dinos.find((x) => x.id === c.trike && x.health > 0);
-    if (!d || d.species !== "trike" || (d.warTraining ?? 0) < 1 || !d.owner) continue;
+  // a chariot without a war trike in its traces gets one that's standing about (or being ridden)
+  harnessWarTrikes(w);
+  for (const d of w.dinos) {
+    // every ironhide war trike has a person of its own (one in the traces is its chariot's driver)
+    if (!d.ironhide || !d.owner || d.health <= 0) continue;
+    if (d.work?.partner && w.humans.some((h) => h.id === d.work!.partner && h.partner === d.id && !h.captive && !h.stranger)) continue;
+    const c = w.colony.chariots.find((x) => x.trike === d.id) ?? d;
     const h = drivers(w, c, 1)[0];
     if (!h) return;
     const work = workOf(d);

@@ -306,3 +306,22 @@ test('a pack with its prey just the other side of a rock face (close, but no way
   assert.ok(gaveUp, 'it gives up on the one it can\'t get at');
   assert.ok(stuckMax < 11, `never stood stuck for long (${stuckMax.toFixed(1)}s)`);
 });
+
+test('orcs are hard to kill: a blow that floors a Neanderthal only dents an orc, and they heal on their own', () => {
+  const { ORC_TAKES } = require('./rivals.ts');
+  assert.ok(ORC_TAKES <= 0.5);
+  const { w } = fixture();
+  const [a, b] = w.rivals.brutes;
+  assert.ok(a && b && b.orc, 'two orcs');
+  // the same blow on an orc and (with its orc-ness taken away) on an ordinary Neanderthal
+  a.orc = undefined;
+  a.hp = b.hp = 1;
+  w.rivals.hit(w, a, 0.5, a.x + 10, a.y, true);
+  w.rivals.hit(w, b, 0.5, b.x + 10, b.y, true);
+  assert.ok(1 - b.hp < (1 - a.hp) * 0.5, `orc lost ${1 - b.hp}, other lost ${1 - a.hp}`);
+  // left to itself out on the hunt, a hurt orc's cuts close up
+  b.hp = 0.6;
+  const before = b.hp;
+  tick(w, 20);
+  assert.ok(b.hp > before, 'healed a little');
+});

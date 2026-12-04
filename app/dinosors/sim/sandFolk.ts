@@ -1440,13 +1440,20 @@ export class SandFolk {
     this.nextTribe = d.next ?? 1;
     this.settleT = d.settleT ?? 900;
     for (const t of d.tribes ?? []) this.tribes.push({ ...t, tents: t.tents.map((x) => ({ ...x })) });
+    // (their dragons keep their saved ids, and the dragons' own id count moves on past them, so no dragon born
+    //  later gets the same id; an older save where one already did: this one gets a fresh id, its rider follows it)
+    const renamed = new Map<number, number>();
     for (const s of d.dragons ?? []) {
       const t = this.tribe(s.tribe);
       if (!t) continue;
       const roost = t.tents.find((x) => x.kind === "roost") ?? t;
       const dr = this.dragon(w, t, roost);
       if (!dr) continue;
-      Object.assign(dr, { id: s.id, name: s.name, x: s.x, y: s.y, hp: s.hp });
+      const taken = w.dragons.all().some((o) => o !== dr && o.id === s.id);
+      const id = taken ? dr.id : s.id;
+      if (taken) renamed.set(s.id, id);
+      Object.assign(dr, { id, name: s.name, x: s.x, y: s.y, hp: s.hp });
+      w.dragons.idSeq = Math.max(w.dragons.idSeq, id + 1);
     }
     for (const f of d.folk ?? []) {
       const t = this.tribe(f.sand);
@@ -1454,7 +1461,8 @@ export class SandFolk {
       const b = this.add(w, t, f.x, f.y, f.role as Role, { name: f.name, hp: f.hp, age: f.age, tint: f.tint ?? t.color, grp: f.grp });
       const camel = this.dinoOf(w, f.mount);
       if (camel && camel.species === "camel") this.mountUp(w, b, camel);
-      const dr = f.dragon ? w.dragons.list.find((x) => x.id === f.dragon) : null;
+      const dragonId = f.dragon ? renamed.get(f.dragon) ?? f.dragon : 0;
+      const dr = dragonId ? w.dragons.list.find((x) => x.id === dragonId && x.sandTribe === t.id) : null;
       if (dr) this.boardDragon(b, dr);
     }
     this.reindex(w);

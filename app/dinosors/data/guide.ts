@@ -114,7 +114,7 @@ export const HELP: HelpSection[] = [
     icon: "👥",
     title: "Your people",
     scene: "scene-roast",
-    intro: "Keep them fed, warm and safe and the tribe grows — up to 100 people.",
+    intro: "Keep them fed, warm and safe and the tribe grows — as big as you have beds for.",
     steps: [
       "Tap a person to see how they're doing. Tap them, then tap something to give an order.",
       "Shift-drag (or + idle people) to pick a group and send them together.",
@@ -161,7 +161,7 @@ export const HELP: HelpSection[] = [
       "⚔️ Strength in numbers: armed people out on a job size up a threat. One spear is enough for a raptor; an Allosaurus takes about four, a T. rex about six. Too few, and they run for it — even guards.",
       "Bone spikes, traps and totems help too.",
       "⚡ Everyone carries a sidearm: a shock stick or a ray gun (a mix of both, made at the Workshop once you have 🔋 Energy storage; they run on their own crystal cells). With it they stand and fight predators + raiders instead of running; only a dragon, fire or the volcano still sends them for cover. Hostile people are fought off; wild animals that aren't ours or a friendly people's are jolted and driven off our ground (inside the walls and round everything we've built, growing as the camp grows), not killed. Pick a group and press ⚡ Sweep to drive every stray out.",
-      "👥 A tribe grows to 100 people; once it's stable (well fed, safe, nobody down, a roof for everyone) it can grow on to 200. When homes run short you're told how many more to build.",
+      "👥 A tribe grows as long as there are beds: every home, castle wing, cave bed and Deep burrow makes room for one more. Newcomers and babies still need the camp fed and safe. When homes run short you're told how many more to build.",
       "⛓️ Metal gear: mine ore, smelt it at the Refinery (copper, silver + gold bars; iron + coal make ⬛ steel), and the Blacksmith makes copper, iron + steel weapons, helmets, a steel tower shield and body armour (hide, copper scales, iron mail, steel plate, gold-trimmed elite, heavy rider armour), each with arm guards + greaves. People put on the best there is: armour takes a share off every bite and blow, and higher tiers look it.",
       "🐎 Steel saddles + harness (a Blacksmith kit) make every dino + dragon rider hit a quarter harder from the saddle and take less harm, and the mounts take less too. War chariots upgrade from bone plates to iron to the 🏰 Steel war fortress: steel sides with battlements, a ram and scythe-spiked wheels that cut whatever it rolls into.",
       "🛶 Sea People live in villages of shell + driftwood out on the sea: conch and scallop-shell houses, a nautilus longhouse, pearl beds, fish pens and shark pens. All Sea People are friends, and villages join into bigger ones. They train the Mosasaurus, Plesiosaurus + Liopleurodon and ride them to battle (wild ones never hunt them either, and guard their waters). Their war canoes paddle up the rivers and land right by their target: our town, the Neanderthal camps or the Tree People. At night a canoe is a shadow our Scorpions can't see, so light the riverbanks. Tap a spotted village with armed people picked to attack it.",

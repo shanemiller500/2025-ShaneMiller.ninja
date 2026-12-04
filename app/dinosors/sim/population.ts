@@ -7,7 +7,7 @@
 /*    walks in from the wilds. If the camp is safe, fed and has room   */
 /*    they join; otherwise they wait at the edge of camp.              */
 /* ------------------------------------------------------------------ */
-import { BASE_PEOPLE, MAX_PEOPLE } from "./types";
+import { MAX_PEOPLE } from "./types";
 import { deepRoom } from "./deepBuild";
 import { HOUSING } from "../data/colony";
 import { findSpawnSpot } from "./dinos";
@@ -30,9 +30,10 @@ export function stableTribe(w: World) {
   return !w.tribe.raid && !w.dragons.menacing(w) && food >= people.length * 1.2 && !people.some((h) => h.state === "down") && w.population.capacity(w) >= people.length;
 }
 
-/** How many people the tribe can grow to right now: BASE_PEOPLE, or up to MAX_PEOPLE once it's stable. */
+/** How many people the tribe can grow to: as many as it has beds for (homes, castle wings, the cave, the Deep).
+ *  (MAX_PEOPLE is only a far-off safety ceiling.) Newcomers and births still need the camp fed and safe. */
 export function peopleCap(w: World) {
-  return stableTribe(w) ? MAX_PEOPLE : BASE_PEOPLE;
+  return MAX_PEOPLE;
 }
 
 export class Population {
@@ -105,7 +106,7 @@ export class Population {
     const room = this.capacity(w);
     const cap = peopleCap(w);
     const huts = Math.max(1, Math.ceil((Math.min(cap, residents + 10) - room) / 4));
-    w.toast("🛖", `More homes needed! ${residents} people, room for ${room}. Build or upgrade about ${huts} more home${huts === 1 ? "" : "s"} so newcomers can join and families can grow${cap > BASE_PEOPLE ? ` (up to ${MAX_PEOPLE} people)` : residents >= BASE_PEOPLE - 5 ? ` (past ${BASE_PEOPLE} once the tribe is stable: well fed, safe and housed)` : ""}.`, w.camp.x, w.camp.y);
+    w.toast("🛖", `More homes needed! ${residents} people, room for ${room}. Build or upgrade about ${huts} more home${huts === 1 ? "" : "s"} so newcomers can join and families can grow: every bed you add makes room for one more.`, w.camp.x, w.camp.y);
   }
 
   /** The camp stands (almost) empty: a family of wanderers comes and settles in for good. */
@@ -130,12 +131,13 @@ export class Population {
   spawnWanderers(w: World) {
     const c = w.camp;
     let spot: { x: number; y: number } | null = null;
-    for (let k = 0; k < 20 && !spot; k++) {
+    for (let k = 0; k < 30 && !spot; k++) {
       const a = w.rng() * Math.PI * 2;
       const x = c.x + Math.cos(a) * 1500;
       const y = c.y + Math.sin(a) * 1000;
       const s = findSpawnSpot(w, sp("trike"), x, y, 200);
-      if (s && w.nav.passable("human", s.x, s.y)) spot = s;
+      // (somewhere they can walk to the camp from: people don't wade rivers)
+      if (s && w.nav.passable("human", s.x, s.y) && w.nav.sameArea(s.x, s.y, c.x, c.y + 40)) spot = s;
     }
     if (!spot) return [];
     const family = w.rng() < 0.55;
