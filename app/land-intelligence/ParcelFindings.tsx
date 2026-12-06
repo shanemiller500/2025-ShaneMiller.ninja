@@ -84,12 +84,12 @@ export function ParcelFindings({ crashYear = 2024, report, geometry, propertyDet
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2"><span className="mr-auto text-[10px] font-semibold uppercase tracking-wide text-cyan-200">Map filters</span><button type="button" onClick={() => onSetVisible(mappedIds, true)} disabled={!mappedIds.length} className="li-inspection-action rounded-md px-2 py-1 text-[10px] font-medium">Show all</button><button type="button" onClick={() => onSetVisible(mappedIds, false)} disabled={!mappedIds.length} className="li-inspection-action rounded-md px-2 py-1 text-[10px] font-medium">Hide all</button></div>
       <p className="mt-1 text-[10px] text-slate-400">Filters change the map only. All source results remain in the report.</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">{disciplines.map((discipline) => {
+      <div className="li-discipline-list mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">{disciplines.map((discipline) => {
         const expanded = openDiscipline === discipline.id;
         const groupIds = discipline.groups.filter((group) => group.findings.length).map((group) => group.id);
         const visibleCount = groupIds.filter((id) => visible[id] !== false).length;
         const Icon = disciplineIcons[discipline.icon];
-        return <section key={discipline.id} className={`li-inspection-discipline overflow-hidden rounded-xl border ${expanded ? "col-span-2" : ""}`}>
+        return <section key={discipline.id} className={`li-inspection-discipline overflow-hidden rounded-xl border ${expanded ? "md:col-span-2" : ""}`}>
           <button type="button" aria-expanded={expanded} onClick={() => { setOpenDiscipline(expanded ? null : discipline.id); setOpenGroup(null); }} className="flex w-full items-center gap-2 px-3 py-3 text-left hover:bg-white/[0.04]">
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-cyan-300" /><span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-white">{discipline.label}</span><span className="mt-0.5 block text-[10px] text-slate-300">{discipline.groups.length ? `${discipline.findings} mapped · ${discipline.groups.length} source${discipline.groups.length === 1 ? "" : "s"}` : "Property record · source fields vary"}{discipline.unknown ? ` · ${discipline.unknown} unknown coverage` : ""}{discipline.unavailable ? ` · ${discipline.unavailable} limited` : ""}{discipline.unqueried ? ` · ${discipline.unqueried} not queried` : ""}</span></span>
             <ChevronDown className={`h-4 w-4 shrink-0 text-cyan-300 transition-transform ${expanded ? "rotate-180" : ""}`} />

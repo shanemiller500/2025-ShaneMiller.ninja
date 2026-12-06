@@ -79,8 +79,12 @@ export function MapInspection({ crashYear = 2024, onRetrySources, selectedCompar
   /** Comparable-sale markers for the map: the subject and each comparable (empty when none are loaded). */
   onComparablesMap?: (data: GeoJSON.FeatureCollection) => void;
 }) {
-  // Phones only: the sheet can shrink to its title bar so the map stays usable.
-  const [collapsed, setCollapsed] = useState(false);
+  // Phones only: a bottom sheet with three heights. Drag the handle, or tap it to grow; "peek" leaves just the title bar.
+  // A property opens full screen (all of its record, nothing else); other features open at half height over the map.
+  const [sheet, setSheet] = useState<SheetSize>(inspection?.kind === "parcel" ? "full" : "half");
+  const collapsed = sheet === "peek";
+  const setCollapsed = (value: boolean) => setSheet(value ? "peek" : "half");
+  const sheetHandle = useSheetDrag(() => readerRef.current, sheet, setSheet, (size) => parcelKey ? (size === "half" ? "full" : "half") : (size === "peek" ? "half" : "peek"));
   // Single-open sections (one provider call at a time, less clutter); engineering subject areas open independently inside section 7.
   const [activeSection, setActiveSection] = useState<SectionId | null>("overview");
   const [openDiscipline, setOpenDiscipline] = useState<string | null>(null);
@@ -101,7 +105,12 @@ export function MapInspection({ crashYear = 2024, onRetrySources, selectedCompar
   const [market, setMarket] = useState<{ key: string; data: MarketResponse } | null>(null);
   const [fill, setFill] = useState<{ key: string; data: PropertyFill } | null>(null);
   const [scenario, setScenario] = useState<{ key: string; data: Scenario } | null>(null);
-  useEffect(() => setCollapsed(false), [inspection]);
+  // Each new selection opens at its starting height. Reset during render (not in an effect) so the map, which frames a
+  // new parcel in its own effect, measures the sheet at the height it will have.
+  const [sheetFor, setSheetFor] = useState(inspection);
+  if (sheetFor !== inspection) { setSheetFor(inspection); setSheet(inspection?.kind === "parcel" ? "full" : "half"); }
+  // Previewing a comparable sale moves the map: drop a full-screen sheet to half so the sale is in view.
+  useEffect(() => { if (comparablePreview) setSheet((size) => size === "full" ? "half" : size); }, [comparablePreview]);
   useEffect(() => { setActiveSection(parcelKey ? "overview" : null); setOpenDiscipline(null); }, [parcelKey]);
   // A finding picked on the map opens section 7, where ParcelFindings expands its subject area.
   useEffect(() => { if (selectedFindingId) setActiveSection("engineering"); }, [selectedFindingId]);
@@ -130,10 +139,10 @@ export function MapInspection({ crashYear = 2024, onRetrySources, selectedCompar
     if (!parcelKey) return;
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); returnToMap.current(); }
 
-  }} className={`pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex max-h-[62dvh] flex-col rounded-t-2xl border-t border-white/15 li-panel bg-slate-950/95 text-xs shadow-[0_-12px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur-xl md:absolute md:inset-x-auto md:bottom-auto md:right-5 md:top-28 md:max-h-[calc(100dvh-200px)] md:w-[400px] md:rounded-2xl md:border md:shadow-2xl ${parcelKey ? "li-property-reader" : ""}`} aria-label={parcelKey ? undefined : "Map feature details"}>
-    <div className="li-inspection-header shrink-0 px-4 pb-2 pt-2 md:pt-4">
-      {!parcelKey && <button type="button" onClick={() => setCollapsed((value) => !value)} aria-expanded={!collapsed} aria-label={collapsed ? "Expand feature details" : "Minimize feature details"} className="mx-auto mb-1 flex h-5 w-16 items-center justify-center md:hidden"><span className="h-1 w-10 rounded-full bg-white/30" /></button>}
-      <div className="flex items-start justify-between gap-3"><button type="button" onClick={() => setCollapsed(false)} className="min-w-0 text-left md:cursor-default"><div className="font-mono text-[9px] uppercase tracking-[0.18em] text-cyan-300">{parcelKey ? "Your property, in focus" : inspection?.kind === "site" ? "Site intelligence report · location-based" : inspection?.kind === "la-distress" ? "Distressed-property record" : "Map inspection"}</div><h2 id="li-property-reader-title" className="mt-1 truncate text-sm font-semibold text-white md:whitespace-normal">{inspection?.kind === "site" ? inspection.label : inspection?.kind === "la-distress" ? inspection.record.address || inspection.record.classification : inspection?.kind === "soil" ? String(inspection.properties.muname ?? "Soil map unit") : inspection?.kind === "parcel" ? inspection.properties.address || propertyDetail?.parcel.address || unaddressedTitle(inspection.properties, propertyDetail) : inspection?.kind === "crash" ? `Fatal crash · ${inspection.properties.date || "2024"}` : inspection?.kind === "facility" ? inspection.properties.name : inspection?.kind === "well" ? inspection.properties ? `${inspection.properties.name || "Oil and gas well"}` : "Oil and gas well" : "Features at or near this point"}</h2></button><div className="flex shrink-0 items-center gap-1">{inspection && !parcelKey && <button type="button" onClick={onClose} className="li-deselect rounded-lg border border-white/15 px-2 py-1 text-[10px] font-semibold text-slate-200 hover:bg-white/10">Deselect</button>}<button ref={closeRef} type="button" aria-label={parcelKey ? "Close property details and return to map" : "Close feature details"} onClick={onClose} className="li-reader-close shrink-0 rounded-lg p-2 text-slate-300 hover:bg-white/10"><X aria-hidden="true" className="h-4 w-4" />{parcelKey && <span>Close &amp; return to map</span>}</button></div></div>
+  }} data-sheet={sheet} className={`li-sheet pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex max-h-[62dvh] flex-col rounded-t-2xl border-t border-white/15 li-panel bg-slate-950/95 text-xs shadow-[0_-12px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur-xl md:absolute md:inset-x-auto md:bottom-auto md:right-5 md:top-28 md:max-h-[calc(100dvh-200px)] md:w-[400px] md:rounded-2xl md:border md:shadow-2xl ${parcelKey ? "li-property-reader" : ""}`} aria-label={parcelKey ? undefined : "Map feature details"}>
+    <button type="button" {...sheetHandle} aria-label={parcelKey ? `Resize property details (now ${SHEET_LABEL[sheet]})` : collapsed ? "Expand feature details" : "Minimize feature details"} aria-expanded={!collapsed} className="li-sheet-handle md:hidden"><span aria-hidden="true" /></button>
+    <div className="li-inspection-header shrink-0 px-4 pb-2 pt-1 md:pt-4">
+      <div className="flex items-start justify-between gap-3"><button type="button" onClick={() => { if (collapsed) setCollapsed(false); }} className="min-w-0 text-left md:cursor-default"><div className="li-inspection-kicker font-mono text-[9px] uppercase tracking-[0.18em] text-cyan-300">{parcelKey ? "Your property, in focus" : inspection?.kind === "site" ? "Site intelligence report · location-based" : inspection?.kind === "la-distress" ? "Distressed-property record" : "Map inspection"}</div><h2 id="li-property-reader-title" className="mt-1 truncate text-sm font-semibold text-white md:whitespace-normal">{inspection?.kind === "site" ? inspection.label : inspection?.kind === "la-distress" ? inspection.record.address || inspection.record.classification : inspection?.kind === "soil" ? String(inspection.properties.muname ?? "Soil map unit") : inspection?.kind === "parcel" ? inspection.properties.address || propertyDetail?.parcel.address || unaddressedTitle(inspection.properties, propertyDetail) : inspection?.kind === "crash" ? `Fatal crash · ${inspection.properties.date || "2024"}` : inspection?.kind === "facility" ? inspection.properties.name : inspection?.kind === "well" ? inspection.properties ? `${inspection.properties.name || "Oil and gas well"}` : "Oil and gas well" : "Features at or near this point"}</h2></button><div className="flex shrink-0 items-center gap-1">{inspection && !parcelKey && <button type="button" onClick={onClose} className="li-deselect rounded-lg border border-white/15 px-2 py-1 text-[10px] font-semibold text-slate-200 hover:bg-white/10 max-md:min-h-11 max-md:px-3">Deselect</button>}<button ref={closeRef} type="button" aria-label={parcelKey ? "Close property details and return to map" : "Close feature details"} onClick={onClose} className="li-reader-close shrink-0 justify-center rounded-lg p-2 text-slate-300 hover:bg-white/10 max-md:min-w-11"><X aria-hidden="true" className="h-4 w-4" />{parcelKey && <span className="li-reader-close-label">Close &amp; return to map</span>}</button></div></div>
     </div>
     {parcelKey && onBackToSelected && <div className="li-comparable-navigation">
       {comparablePreview && <span><MapPinned aria-hidden="true" className="h-4 w-4" /><span><strong>{comparablePreview.address}</strong><small>{displayMoney(comparablePreview.price)} - {comparablePreview.date}{comparablePreview.outlier ? " - outlier, not used" : " - recorded comparable sale"}</small></span></span>}
@@ -201,6 +210,75 @@ export function MapInspection({ crashYear = 2024, onRetrySources, selectedCompar
     </div>
   </aside>;
 }
+
+type SheetSize = "peek" | "half" | "full";
+const SHEET_LABEL: Record<SheetSize, string> = { peek: "minimized", half: "half screen", full: "full screen" };
+const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
+
+/**
+ * Phone bottom-sheet handle: drag to any height and release to snap (a quick flick moves one step), tap or press
+ * Enter to step through `cycle`, arrow keys grow or shrink. Height is written straight to the element while dragging
+ * so the sheet tracks the finger without re-rendering the inspector.
+ */
+function useSheetDrag(element: () => HTMLElement | null, size: SheetSize, setSize: (size: SheetSize) => void, cycle: (size: SheetSize) => SheetSize) {
+  const drag = useRef<{ id: number; y: number; height: number; moved: boolean; time: number } | null>(null);
+  const dragged = useRef(false);
+  const release = (box: HTMLElement, next: SheetSize) => {
+    box.style.transition = "";
+    box.dataset.sheet = next;
+    setSize(next);
+    // Keep the dragged height for one frame so the CSS transition runs from the finger's position to the snap point.
+    requestAnimationFrame(() => { box.style.height = ""; box.style.maxHeight = ""; box.style.top = ""; });
+  };
+  const end = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const start = drag.current, box = element();
+    drag.current = null;
+    if (!start || start.id !== event.pointerId || !box || !start.moved) return;
+    dragged.current = true;
+    const height = box.getBoundingClientRect().height, viewport = window.innerHeight;
+    const speed = (event.clientY - start.y) / Math.max(1, performance.now() - start.time); // px per ms; positive is downward
+    // Where the finger let go decides; a flick moves at least one step its way even when released near the start.
+    const step = SHEET_ORDER.indexOf(size);
+    const landed = SHEET_ORDER.indexOf(height < viewport * 0.3 ? "peek" : height > viewport * 0.76 ? "full" : "half");
+    const next = speed > 0.5 ? Math.min(landed, Math.max(0, step - 1)) : speed < -0.5 ? Math.max(landed, Math.min(2, step + 1)) : landed;
+    release(box, SHEET_ORDER[next]);
+  };
+  return {
+    onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
+      const box = element();
+      if (!box || event.button > 0) return;
+      dragged.current = false;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      drag.current = { id: event.pointerId, y: event.clientY, height: box.getBoundingClientRect().height, moved: false, time: performance.now() };
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLButtonElement>) => {
+      const start = drag.current, box = element();
+      if (!start || start.id !== event.pointerId || !box) return;
+      const dy = event.clientY - start.y;
+      if (!start.moved && Math.abs(dy) < 6) return;
+      start.moved = true;
+      box.style.transition = "none";
+      box.style.maxHeight = "none";
+      box.style.top = "auto"; // a full-screen property sheet is pinned to the top; let it follow the finger
+      box.style.height = `${Math.round(Math.min(window.innerHeight - (box.classList.contains("li-property-reader") ? 0 : SHEET_TOP_GAP), Math.max(96, start.height - dy)))}px`;
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+    onClick: () => {
+      // A drag ends with a click on the same button; only a real tap (or Enter) steps the size.
+      if (dragged.current) { dragged.current = false; return; }
+      setSize(cycle(size));
+    },
+    onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      const step = SHEET_ORDER.indexOf(size);
+      if (event.key === "ArrowUp" && step < 2) { event.preventDefault(); setSize(SHEET_ORDER[step + 1]); }
+      if (event.key === "ArrowDown" && step > 0) { event.preventDefault(); setSize(SHEET_ORDER[step - 1]); }
+    },
+  };
+}
+/** A full-height feature sheet stops this far below the top, so the collapsed map controls stay in view. A property
+ *  sheet goes truly full screen instead. */
+const SHEET_TOP_GAP = 76;
 
 function RoadOverlayControl({ segmentId, year = 2024 }: { segmentId: string; year?: number }) {
   const [open, setOpen] = useState(false);
@@ -334,7 +412,7 @@ const INSPECTION_PROMPTS: Record<SectionId, string> = { overview: "Start with th
 function InspectionPanel({ id, open, onToggle, status, children }: { id: SectionId; open: boolean; onToggle: (id: SectionId) => void; status?: string; children: () => React.ReactNode }) {
   const section = INSPECTION_SECTIONS.find((item) => item.id === id)!;
   const Icon = INSPECTION_ICONS[id];
-  return <section id={`li-section-${id}`} className={`li-reader-chapter scroll-mt-2 overflow-hidden rounded-xl border ${open ? "border-cyan-300/30 bg-white/[0.02]" : "border-white/10"}`}>
+  return <section id={`li-section-${id}`} data-open={open} className={`li-reader-chapter scroll-mt-2 overflow-hidden rounded-xl border ${open ? "border-cyan-300/30 bg-white/[0.02]" : "border-white/10"}`}>
     <h3><button type="button" id={`li-section-${id}-title`} aria-expanded={open} aria-controls={`li-section-${id}-body`} onClick={() => onToggle(id)} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
       <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border font-mono text-[10px] ${open ? "border-cyan-300/60 bg-cyan-300/15 text-cyan-100" : "border-white/15 text-slate-300"}`}><Icon aria-hidden="true" className="h-4 w-4" /></span>
       <span className="min-w-0 flex-1"><span className="li-reader-chapter-prompt">{sectionNumber(id)}. {INSPECTION_PROMPTS[id]}</span><span className="block text-[11px] font-semibold text-white">{section.title}</span><span className="mt-0.5 block text-[10px] text-slate-400">{status ?? section.summary}</span></span>

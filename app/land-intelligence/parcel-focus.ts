@@ -9,9 +9,18 @@ export function parcelFocusBounds(geometry: ParcelGeometry | null): [[number, nu
   return points.reduce<[[number, number], [number, number]]>((bounds, [lng, lat]) => [[Math.min(bounds[0][0], lng), Math.min(bounds[0][1], lat)], [Math.max(bounds[1][0], lng), Math.max(bounds[1][1], lat)]], [[Infinity, Infinity], [-Infinity, -Infinity]]);
 }
 
-/** Match the inspector's desktop width and mobile sheet, leaving the parcel visible beside it. */
-export function parcelFocusPadding(width: number, height: number) {
-  return width >= 768
-    ? { top: 64, bottom: 64, left: 40, right: Math.min(Math.max(width * 0.48, 400), 860) + 52 }
-    : { top: 24, bottom: Math.round(height * 0.68) + 20, left: 24, right: 24 };
+/**
+ * Match the inspector's desktop width and mobile sheet, leaving the parcel visible beside it. On phones, `cover` gives
+ * the pixels the map controls (top) and the bottom sheet (bottom) actually cover; the parcel is framed in the gap,
+ * which never shrinks below 120px (the sheet side gives way first, then the controls side).
+ */
+export function parcelFocusPadding(width: number, height: number, cover?: { top: number; bottom: number }) {
+  if (width >= 768) return { top: 64, bottom: 64, left: 40, right: Math.min(Math.max(width * 0.48, 400), 860) + 52 };
+  if (!cover) return { top: 24, bottom: Math.round(height * 0.68) + 20, left: 24, right: 24 };
+  const top = Math.max(16, Math.round(cover.top) + 12);
+  const bottom = Math.max(16, Math.round(cover.bottom) + 16);
+  const room = 120;
+  const fitBottom = Math.max(16, Math.min(bottom, height - top - room));
+  const fitTop = Math.max(16, Math.min(top, height - fitBottom - room));
+  return { top: fitTop, bottom: fitBottom, left: 24, right: 24 };
 }

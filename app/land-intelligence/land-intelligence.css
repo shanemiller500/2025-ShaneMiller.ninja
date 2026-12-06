@@ -410,7 +410,6 @@
 .li-app:not(.dark) .li-source-recovery button, .li-app:not(.dark) .li-source-issue-scroll :is(a,summary) { color: #0e7490; }
 .li-app:not(.dark) .li-source-issue-popup h3, .li-app:not(.dark) .li-source-issue-scroll h4 { color: #0f172a; }
 .li-app:not(.dark) .li-source-issue-scroll article { border-color: #d5e0e8; background: #f8fafc; }
-@media (max-width: 767px) { .li-source-issue-backdrop { padding: 10px; } .li-source-issue-popup { max-height: 85dvh; } }
 
 /* Sale qualification pills stay legible against both inspector themes. */
 .li-app .li-sale-status { display: inline-block; max-width: 100%; padding: 3px 8px; border: 1px solid; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.5; }
@@ -428,3 +427,166 @@
 .li-safety-popup p { margin: 8px 0; }
 .li-safety-popup a { color: #087389; text-decoration: underline; }
 .li-community-safety .li-filter-content { padding-bottom: 12px; }
+
+/* Phones: inspector bottom sheet (peek / half / full), thumb-sized controls, no input zoom, popups above everything. */
+.li-sheet-handle { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 100%; height: 30px; touch-action: none; cursor: grab; border-radius: 16px 16px 0 0; }
+.li-sheet-handle:active { cursor: grabbing; }
+.li-sheet-handle > span { width: 42px; height: 5px; border-radius: 999px; background: rgba(148,163,184,.6); }
+.li-sheet-handle:focus-visible { outline: 2px solid #06b6d4; outline-offset: -4px; }
+.li-app:not(.dark) .li-sheet-handle > span { background: #94a3b8; }
+.li-filter-header { position: sticky; top: 0; z-index: 6; margin: 0 -10px; padding: 8px 10px; background: rgba(2,6,23,.97); }
+.li-app:not(.dark) .li-filter-header { background: #fff; }
+@media (max-width: 767px) {
+  .li-sheet { transition: height .24s ease, max-height .24s ease; }
+  .li-sheet[data-sheet="half"] { max-height: 60dvh; }
+  .li-property-reader.li-sheet[data-sheet="half"] { height: 60dvh; max-height: 60dvh; }
+  .li-sheet[data-sheet="full"] { height: calc(100dvh - 76px); max-height: calc(100dvh - 76px); }
+  .li-sheet[data-sheet="peek"] { height: auto; max-height: none; }
+  .li-sheet[data-sheet="peek"] .li-comparable-navigation { display: none; }
+  .li-property-reader .li-inspection-header { padding-top: 2px; }
+  .li-comparable-navigation { padding: 6px 16px; }
+  .li-comparable-navigation button { min-height: 40px; }
+  .li-app :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) { font-size: 16px; }
+  .li-controls-collapsed > :not(header) { display: none !important; }
+  .li-source-issue-backdrop { align-items: flex-end; padding: 0; }
+  .li-source-issue-popup { width: 100%; max-height: 88dvh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+/* The source-check dialog renders at the app root (outside the inspector), so it carries its own type and button styles. */
+.li-source-issue-popup { font-size: 12px; line-height: 1.5; }
+.li-source-issue-popup > header button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 8px; }
+.li-source-issue-scroll article > button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 8px 11px; border: 1px solid #5e8495; border-radius: 8px; color: #a5f3fc; font-size: 12px; font-weight: 500; }
+.li-source-issue-scroll article > button:hover:not(:disabled) { background: rgba(34,211,238,.08); border-color: #22d3ee; }
+.li-source-issue-scroll article > button:disabled { opacity: .55; cursor: default; }
+.li-source-issue-popup :is(button,a,summary):focus-visible { outline: 2px solid #06b6d4; outline-offset: 2px; }
+.li-app:not(.dark) .li-source-issue-scroll article > button { color: #0e7490; border-color: #87b8c4; }
+@media (max-width: 767px) {
+  /* Every button in a phone sheet is at least 40px tall (buttons centre their label, so chips simply grow). */
+  :is(.li-sheet, .li-report-sheet) button:not(.li-sheet-handle) { min-height: 40px; }
+}
+@media (min-width: 768px) {
+  .li-sheet-handle { display: none; }
+}
+/* Short landscape screens (a phone on its side): tighter reader header so the record has room. */
+@media (min-width: 768px) and (max-height: 500px) {
+  .li-property-reader .li-inspection-header { padding: 10px 20px 8px; }
+  .li-property-reader .li-inspection-header h2 { font-size: 17px; margin-top: 2px; }
+  .li-property-reader .li-comparable-navigation { padding: 6px 20px; }
+  .li-property-reader .li-inspection-scroll { padding-left: 20px; padding-right: 20px; }
+}
+@media (min-width: 768px) and (max-height: 500px) {
+  /* The controls fill the left column on a short screen; the key moves to the bottom right. */
+  .li-app .li-key-pill { left: auto; right: 20px; }
+}
+@media (max-width: 767px) {
+  /* The one-row tool strip on phones: no scrollbar, and a soft fade on the right says it scrolls. */
+  .li-tool-row { scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
+  .li-tool-row::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 767px) {
+  /* Phones: a property opens as a full-screen record with a one-line header (title + close). Drag the handle down to
+     see the map again. */
+  .li-property-reader.li-sheet[data-sheet="full"] { top: 0; height: auto; max-height: none; border-radius: 0; border-top: 0; padding-top: env(safe-area-inset-top); }
+  .li-property-reader .li-inspection-kicker, .li-property-reader .li-reader-close-label, .li-property-reader .li-reader-focus-note { display: none; }
+  .li-property-reader .li-inspection-header { padding: 0 10px 10px 16px; }
+  .li-property-reader .li-inspection-header > .flex { flex-wrap: nowrap; align-items: center; }
+  .li-property-reader .li-inspection-header > .flex > button:first-child { flex: 1 1 auto; }
+  .li-property-reader .li-inspection-header h2 { font-size: 18px; margin-top: 0; }
+  .li-property-reader .li-reader-close { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
+  .li-property-reader .li-inspection-scroll { padding-left: 16px; padding-right: 16px; }
+}
+@media (max-width: 767px) {
+  /* Lighter reading on phones: an open chapter drops its card frame (a thin accent rule marks it instead) and the
+     map-findings box loses its border, so content uses the full width: one frame around a card, not three. */
+  .li-app .li-property-reader .li-reader-chapter[data-open="true"] { border-color: transparent; border-top-color: color-mix(in srgb, var(--chapter-accent) 45%, transparent); border-radius: 0; background: transparent; box-shadow: none; }
+  .li-property-reader .li-reader-chapter[data-open="true"] > h3 > button { padding-left: 0; padding-right: 0; }
+  .li-property-reader .li-reader-chapter > [role="region"] { padding: 2px 0 14px; }
+  .li-app .li-property-reader .li-reader-chapter .li-inspection { border: 0; padding: 0; background: transparent; }
+}
+@media (max-width: 767px) {
+  /* Comparison tables fit the phone width instead of scrolling sideways by a few pixels. */
+  .li-property-reader .li-data-table table { min-width: 0; }
+}
+@media (max-width: 767px) {
+  .li-property-reader .li-reader-chapter .li-data-table table { font-size: 11px; line-height: 1.45; }
+  .li-property-reader table :is(th,td) { padding: 7px 3px; }
+  .li-property-reader table :is(th,td):first-child { padding-left: 8px; }
+  .li-property-reader table :is(th,td):last-child { padding-right: 8px; }
+}
+@media (max-width: 767px) {
+  /* Wide tables (five geographies) scroll sideways on phones with the row label pinned. */
+  .li-property-reader .li-data-table :is(th,td):first-child { position: sticky; left: 0; z-index: 1; background: #15283d; }
+  .li-app:not(.dark) .li-property-reader .li-data-table :is(th,td):first-child { background: #fff; }
+}
+/* Community Safety: readable cards (one per source), plain labels, fine print behind "About this data". */
+.li-safety-card { border: 1px solid rgba(148,163,184,.22); border-radius: 14px; padding: 14px; background: rgba(148,163,184,.04); font-size: 13px; line-height: 1.55; }
+.li-safety-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 10px; flex-wrap: wrap; }
+.li-safety-card-head h4 { font-size: 15px; font-weight: 600; line-height: 1.35; color: #f1f5f9; }
+.li-safety-period { border-radius: 999px; background: rgba(34,211,238,.12); color: #a5f3fc; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+.li-safety-years { display: flex; gap: 4px; flex-wrap: wrap; }
+.li-safety-years button { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(148,163,184,.3); font-size: 12px; font-weight: 600; color: #cbd5e1; }
+.li-safety-years button[aria-pressed="true"] { background: #22d3ee; border-color: #22d3ee; color: #082f49; }
+.li-safety-lead { margin-top: 6px; color: #cbd5e1; }
+.li-safety-status { margin-top: 6px; color: #94a3b8; font-weight: 500; }
+.li-safety-status.is-warn { color: #fcd34d; }
+.li-safety-rows { margin-top: 8px; }
+.li-safety-rows > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(148,163,184,.14); }
+.li-safety-rows > div:first-child { border-top: 0; }
+.li-safety-rows dt { min-width: 0; color: #e2e8f0; overflow-wrap: anywhere; }
+.li-safety-rows dd { flex-shrink: 0; font-weight: 600; color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
+.li-safety-more { margin-top: 4px; min-height: 40px; font-size: 13px; font-weight: 600; color: #67e8f9; }
+.li-safety-about { margin-top: 8px; font-size: 12px; color: #94a3b8; }
+.li-safety-about > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; color: #94a3b8; }
+.li-safety-about p { margin-top: 4px; line-height: 1.6; }
+.li-safety-about a { display: inline-block; margin: 6px 12px 0 0; color: #67e8f9; text-decoration: underline; }
+.li-safety-note { font-size: 12px; line-height: 1.6; color: #94a3b8; }
+.li-safety-primary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #22d3ee; color: #082f49; font-size: 14px; font-weight: 700; }
+.li-safety-secondary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(148,163,184,.35); font-size: 13px; font-weight: 600; color: #cffafe; }
+.li-safety-crashes { margin-top: 10px; display: grid; gap: 10px; }
+.li-safety-crashes > div { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; align-items: center; gap: 4px 10px; }
+.li-safety-crash-year { font-weight: 600; color: #cbd5e1; }
+.li-safety-crash-bar { height: 8px; border-radius: 999px; background: rgba(148,163,184,.15); overflow: hidden; }
+.li-safety-crash-bar > span { display: block; height: 100%; border-radius: inherit; background: #22d3ee; }
+.li-safety-crashes strong { font-size: 18px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.li-safety-crash-unit { grid-column: 2 / 4; margin-top: -4px; font-size: 12px; color: #94a3b8; }
+.li-safety-card .li-safety-note { margin-top: 10px; }
+.li-app:not(.dark) .li-safety-card { background: #fff; border-color: #d5e0e8; }
+.li-app:not(.dark) .li-safety-card-head h4, .li-app:not(.dark) .li-safety-rows dd, .li-app:not(.dark) .li-safety-crashes strong { color: #0f172a; }
+.li-app:not(.dark) :is(.li-safety-rows dt, .li-safety-lead, .li-safety-crash-year) { color: #334155; }
+.li-app:not(.dark) :is(.li-safety-note, .li-safety-about, .li-safety-about > summary, .li-safety-status, .li-safety-crash-unit) { color: #52657a; }
+.li-app:not(.dark) .li-safety-period { background: #e0f7fb; color: #0e7490; }
+.li-app:not(.dark) .li-safety-years button { color: #334155; border-color: #cbd5e1; }
+.li-app:not(.dark) .li-safety-years button[aria-pressed="true"] { background: #0891b2; border-color: #0891b2; color: #fff; }
+.li-app:not(.dark) :is(.li-safety-more, .li-safety-about a) { color: #0e7490; }
+.li-app:not(.dark) .li-safety-secondary { color: #075f74; border-color: #87b8c4; }
+.li-app:not(.dark) .li-safety-primary { background: #0891b2; color: #fff; }
+.li-safety-rows > div.is-stacked { display: block; }
+.li-safety-rows > div.is-stacked dd { margin-top: 2px; text-align: left; font-weight: 500; color: #e2e8f0; }
+.li-app:not(.dark) .li-safety-rows > div.is-stacked dd { color: #334155; }
+/* Distressed-property panel: rows never collapse (an overflow row in a height-limited grid can shrink to nothing,
+   which hid the day filters), and text is a readable size. */
+.li-distress-body { grid-auto-rows: max-content; align-content: start; }
+.li-distress-panel { font-size: 14px; }
+.li-distress-panel h2 { font-size: 18px; }
+.li-distress-eyebrow { font-size: 11px; }
+.li-distress-muted, .li-distress-panel label, .li-distress-source-health, .li-distress-result-heading, .li-distress-evidence { font-size: 13px; }
+.li-distress-periods { flex-wrap: wrap; overflow: visible; }
+.li-distress-periods button, .li-distress-card-actions button, .li-distress-actions button { font-size: 13px; }
+.li-distress-record-title span, .li-distress-badge, .li-distress-card-meta, .li-distress-metrics span, .li-distress-card-actions a, .li-distress-coverage strong, .li-distress-sources p, .li-distress-month button, .li-distress-result-heading > button { font-size: 12px; }
+.li-distress-panel .li-distress-record-title { font-size: 15px; }
+.li-distress-panel .li-distress-record-title .li-distress-kind { font-size: 12px; }
+.li-distress-metrics strong { font-size: 14px; }
+/* Site palette, dark theme: the home page's near-black (#1D1D20, brand-900) with soft white overlays replaces the
+   navy surfaces. Accents are unchanged. The light theme already uses the home page's slate-50 / white. */
+.li-app.dark { background-color: #1d1d20; --li-surface: #1d1d20; --li-raised: #26262b; --li-line: #3a3a41; }
+.li-app.dark .li-panel { background-color: rgba(29,29,32,.95); border-color: rgba(255,255,255,.08); }
+.li-app.dark :is(.li-property-reader, .li-zoom-notice, .li-source-issue-popup) { background: var(--li-surface); }
+.li-app.dark .li-property-reader { --reader-muted: #a1a1aa; }
+.li-app.dark .li-inspection { background: rgba(255,255,255,.02); }
+.li-app.dark .li-inspection-overview { background: var(--li-raised); }
+.li-app.dark :is(.li-inspection-discipline, .li-filter-section, .li-inspection-record) { background: #232327; border-color: var(--li-line); }
+.li-app.dark .li-inspection-source { background: #2a2a30; border-color: #45454d; }
+.li-app.dark .li-record-tabs { background: var(--li-surface); border-color: var(--li-line); }
+.li-app.dark .li-filter-header { background: rgba(29,29,32,.97); }
+.li-app.dark .li-distress-panel { --dp-field: #26262b; --dp-line: #3a3a41; background: rgba(29,29,32,.96); }
+.li-app.dark .li-distress-reopen { background: var(--li-surface); }
+.li-app.dark .li-property-reader .li-data-table :is(th,td):first-child, .li-app.dark .li-safety-card { background-color: #232327; }

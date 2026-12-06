@@ -1,6 +1,7 @@
 "use client";
 import { useSafetySnapshot } from "./use-safety-snapshot";
 import { SafetySnapshotView } from "./SafetySnapshotView";
+import { WelcomeDialog } from "./WelcomeDialog";
 
 
 import type { RecentMonths } from "./recent-sales";
@@ -8,7 +9,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, ty
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import maplibregl, { type Map as MlMap } from "maplibre-gl";
-import { Activity, ArrowLeft, Loader2, ArrowRight, Building2, CarFront, Check, ChevronDown, CircleHelp, Crosshair, Database, Download, Droplets, Eraser, Factory, Layers3, Leaf, MapPin, MapPinned, Minus, Moon, Mountain, Pencil, Plus, RotateCcw, Route, Search, Satellite, Sprout, Sun, Undo2, Users, Waves, X } from "lucide-react";
+import { Activity, ArrowLeft, Loader2, ArrowRight, CarFront, Check, ChevronDown, CircleHelp, Crosshair, Download, Droplets, Eraser, Factory, Layers3, Leaf, MapPin, MapPinned, Minus, Moon, Mountain, Plus, RotateCcw, Route, Search, Satellite, Sprout, Sun, Undo2, Users, Waves, X } from "lucide-react";
 import { AtlasMap } from "@/components/atlas/AtlasMap";
 import { useAtlasTheme } from "@/components/atlas/Hud";
 import type { AtlasLayer, Basemap } from "@/components/atlas/types";
@@ -36,7 +37,7 @@ import { PARCEL_INSPECTION_GROUPS, SITE_DEFAULT_RADIUS, circlePolygon, pointInPa
 import { MapKey } from "./MapKey";
 import { appliesToState, roughState, stateAt, type ViewState } from "./view-state";
 import { focusGeoJSON, type FocusScope } from "./report-focus";
-import { PARCEL_SOURCES, registeredParcelSource, type ParcelRecord } from "./parcel-sources";
+import { registeredParcelSource, type ParcelRecord } from "./parcel-sources";
 import { LA_LIVE_PARISHES, LA_PARISHES, laStatusNote } from "./louisiana-parishes";
 import type { ParcelDetail } from "./parcel-detail";
 import type { FatalCrash } from "./crash";
@@ -74,7 +75,7 @@ function ParcelLoadingPopup({ status }: { status: string }) {
     const id = setInterval(() => { setSeconds(Math.floor((Date.now() - started) / 1000)); place(); }, 1000);
     return () => clearInterval(id);
   }, []);
-  const note = status.replace(/^Loading public parcel boundaries…s*/, "");
+  const note = status.replace(/^Loading public parcel boundaries…\s*/, "");
   if (!shown) return null;
   return <div role="status" aria-live="polite" style={below != null ? { top: below } : undefined} className="li-parcel-loading pointer-events-none absolute left-1/2 top-4 z-30 w-max max-w-[min(340px,calc(100vw-32px))] -translate-x-1/2 rounded-2xl border border-cyan-300/30 li-panel bg-slate-950/90 px-3.5 py-2 text-white shadow-2xl backdrop-blur-xl">
     <div className="flex items-center gap-2.5">
@@ -155,9 +156,23 @@ const INSPECTION_SELECTED_LAYER: AtlasLayer = {
 
 // Inspect comes first and is the default; a search result still drops a pin and opens its report.
 const TOOL = [
-  { id: "line" as const, label: "Route", icon: Pencil, hint: "Click points along a road or corridor" },
   { id: "area" as const, label: "Area", icon: Crosshair, hint: "Click around a site or study area" },
 ];
+
+/** Map-control icon buttons: compact on desktop, a 44px touch target on phones. */
+const ICON_BUTTON = "inline-flex items-center justify-center rounded-lg p-2 max-md:h-11 max-md:w-11";
+/** Tool buttons in the controls grid get the same phone touch height. */
+const TOOL_BUTTON = "flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors max-md:min-h-11 max-md:shrink-0 max-md:gap-1.5 max-md:whitespace-nowrap";
+
+/** Phones: how far the map controls reach down and the inspector sheet reaches up, measured, for parcel framing. */
+function phoneCover() {
+  if (window.innerWidth >= 768) return undefined;
+  const controls = document.getElementById("li-map-controls")?.getBoundingClientRect();
+  const element = document.querySelector<HTMLElement>(".li-sheet"), sheet = element?.getBoundingClientRect();
+  // A full-screen sheet hides the map until it is dragged down to half, so frame for the half-height sheet.
+  const halfSheet = Math.round(window.innerHeight * 0.6);
+  return { top: controls?.bottom ?? 0, bottom: !sheet || element?.dataset.sheet === "full" ? halfSheet : window.innerHeight - sheet.top };
+}
 
 const formatLength = (meters: number) => meters >= 1000 ? `${(meters / 1000).toFixed(2)} km` : `${Math.round(meters).toLocaleString()} m`;
 const formatArea = (squareMeters: number) => squareMeters >= 1000000 ? `${(squareMeters / 1000000).toFixed(2)} km²` : `${Math.round(squareMeters).toLocaleString()} m²`;
@@ -195,6 +210,19 @@ export default function LandApp() {
   const [terrainNonce, setTerrainNonce] = useState(0);
   const [showLayers, setShowLayers] = useState(false);
   const [showKey, setShowKey] = useState(true);
+  // Phones (under 768px): the map key starts closed, and the search/tools panel folds to its title bar while a sheet is open.
+  // Short screens (a phone on its side) keep the desktop layout but get the same closed-by-default, out-of-the-way key.
+  const [isPhone, setIsPhone] = useState(false);
+  const [isShort, setIsShort] = useState(false);
+  const [controlsChoice, setControlsChoice] = useState<"auto" | "open" | "closed">("auto");
+  useEffect(() => {
+    const phone = window.matchMedia("(max-width: 767px)"), short = window.matchMedia("(max-height: 500px)");
+    // Also when the window shrinks to phone size later (a rotated tablet, a resized browser), not only on first load.
+    const update = () => { setIsPhone(phone.matches); setIsShort(short.matches); if (phone.matches || short.matches) setShowKey(false); };
+    update();
+    phone.addEventListener("change", update); short.addEventListener("change", update);
+    return () => { phone.removeEventListener("change", update); short.removeEventListener("change", update); };
+  }, []);
   const [showDistressPanel, setShowDistressPanel] = useState(false);
   const [distressToolsOpen, setDistressToolsOpen] = useState(false);
   const [distressFilters, setDistressFilters] = useState<DistressFilters>({ query: "", county: "", kind: "", state: "", from: "", to: "" });
@@ -328,6 +356,13 @@ export default function LandApp() {
 
   const propertyKey = inspection?.kind === "parcel" ? inspection.properties.parcelKey : null;
   const parcelFocused = !!propertyKey;
+  // While the address list is open the controls panel stops scrolling (overflow visible), so the list hangs below it unclipped.
+  const suggestionsOpen = query.trim().length >= 4 && (searching || results.length > 0 || !!searchError);
+  // Phones: fold the controls while an inspector or location-report sheet is open; the header's search button reopens them.
+  const sheetOpen = !!inspection || inspectionLoading || (!!shape && complete && showReport);
+  const controlsCollapsed = isPhone && (controlsChoice === "closed" || (controlsChoice === "auto" && sheetOpen));
+  const inspectionId = !inspection ? null : inspection.kind === "parcel" ? inspection.properties.parcelKey : inspection.kind === "site" ? inspection.key : inspection.kind;
+  useEffect(() => setControlsChoice("auto"), [inspectionId]);
   const focusedSelection = useRef({ inspection, selectedParcel });
   focusedSelection.current = { inspection, selectedParcel };
   useEffect(() => {
@@ -343,8 +378,11 @@ export default function LandApp() {
     setComparablePreview(target);
     setVisibleLayers((current) => ({ ...current, "land-comps": true }));
     map.stop();
-    map.easeTo({ center: target.point, zoom: map.getZoom(), padding: parcelFocusPadding(window.innerWidth, window.innerHeight), duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 });
+    map.easeTo({ center: target.point, zoom: map.getZoom(), padding: parcelFocusPadding(window.innerWidth, window.innerHeight, phoneCover()), duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 });
   }, [map]);
+  // "Back to selected property" appears only once the person has moved on from the property they first opened:
+  // a comparable sale previewed on the map, or a second parcel picked while the first was open.
+  const backAvailable = !!comparablePreview || (inspection?.kind === "parcel" && !!focusOrigin.current && focusOrigin.current.inspection.properties.parcelKey !== inspection.properties.parcelKey);
   const backToSelected = useCallback(() => {
     const origin = focusOrigin.current;
     setComparablePreview(null);
@@ -364,7 +402,7 @@ export default function LandApp() {
       const geometry = feature?.properties?.parcelKey === propertyKey && (feature.geometry.type === "Polygon" || feature.geometry.type === "MultiPolygon") ? feature.geometry as ParcelGeometry : null;
       const bounds = parcelFocusBounds(geometry);
       const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650;
-      const padding = parcelFocusPadding(window.innerWidth, window.innerHeight);
+      const padding = parcelFocusPadding(window.innerWidth, window.innerHeight, phoneCover());
       map.stop();
       if (bounds) map.fitBounds(bounds, { padding, maxZoom: 18.5, bearing: 0, pitch: 0, duration });
       else map.easeTo({ center: selected.point, zoom: 17, padding, bearing: 0, pitch: 0, duration });
@@ -380,7 +418,10 @@ export default function LandApp() {
   // Selection is a research context, not a navigation mode. Filters remain untouched.
   useEffect(() => {
     if (!map) return;
-    const deselect = () => {
+    // Only a zoom the person makes (pinch, wheel, keys, or the zoom buttons) closes the inspector. The camera's own
+    // flights pass through low zooms too: a search result found mid-flight must not be dropped (nor the flight stopped).
+    const deselect = (event: { originalEvent?: unknown; userZoom?: boolean }) => {
+      if (!event.originalEvent && !event.userZoom) return;
       const threshold = LAND_OVERLAYS.find(layer => layer.id === "parcels")!.minzoom;
       if (map.getZoom() >= threshold || focusedSelection.current.inspection?.kind !== "parcel") return;
       addressParcelController.current?.abort(); addressParcelController.current = null;
@@ -1099,6 +1140,12 @@ export default function LandApp() {
   const dismissWelcome = () => {
     setShowWelcome(false);
   };
+  /** From the welcome dialog's state list: frame the whole state. */
+  const goToState = ([west, south, east, north]: readonly [number, number, number, number]) => {
+    dismissWelcome(); setMode("browse"); setShape(null); setComplete(false); setInspection(null); setSelectedParcel(null);
+    const span = Math.max(east - west, (north - south) * 1.4);
+    setFlyTo({ center: [(west + east) / 2, (south + north) / 2], zoom: Math.min(9, Math.log2(360 / span) + 0.6), nonce: Date.now() });
+  };
   const exploreBoulder = () => {
     dismissWelcome(); setMode("browse"); setShape(null); setComplete(false); setInspection(null); setSelectedParcel(null);
     setFlyTo({ center: [-105.2705, 40.015], zoom: 14.2, nonce: Date.now() });
@@ -1182,57 +1229,47 @@ export default function LandApp() {
     <AtlasMap layers={[...LAND_LAYERS, SITE_STUDY_LAYER, ...COMMUNITY_SAFETY_LAYERS, ...INSPECTION_LAYERS, INSPECTION_SELECTED_LAYER, DRAW_LAYER, FOCUS_LAYER, LA_DISTRESS_LAYER]} visible={{ ...Object.fromEntries(PARCEL_INSPECTION_GROUPS.map((group) => [`parcel-inspection-${group.id}`, findingShown(visibleLayers, group.id)])), "parcel-inspection-selected": true, "site-study": true, "la-distress": !!laDistressKey, ...visibleLayers }} data={data} basemap={basemap} terrain="flat" dark={dark} initialView={{ center: [-105.5, 39.1], zoom: 6.5 }} atmosphere onMapReady={onMapReady} flyTo={flyTo} emptyCursor={mode === "browse" ? "grab" : "crosshair"} controls={false} className="absolute inset-0 h-full w-full" />
     <div className="li-map-wash pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/45 via-transparent to-slate-950/30" />
 
-    {showWelcome && <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] [padding-top:max(0.75rem,env(safe-area-inset-top))] sm:p-6">
-      <section role="dialog" aria-modal="true" aria-labelledby="land-welcome-title" className="li-panel my-auto w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/95 p-4 shadow-2xl backdrop-blur-xl sm:rounded-3xl sm:p-6">
-        <div className="flex items-center gap-3"><div className="rounded-2xl border border-cyan-300/25 bg-cyan-300/10 p-3 text-cyan-200"><MapPinned className="h-6 w-6" /></div><div><p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan-300">Atlas · U.S. study tool</p><h2 id="land-welcome-title" className="mt-1 text-xl font-semibold text-white">Land Intelligence</h2></div></div>
-        <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:mt-4">Explore property records and site conditions together on one map.</p>
-        <div className="mt-3 grid gap-2 sm:mt-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 sm:rounded-2xl"><div className="flex items-center gap-2 text-xs font-semibold text-white"><Database className="h-4 w-4 shrink-0 text-cyan-300" />Parcel data in {PARCEL_SOURCES.length + 1} states</div><div className="mt-2 grid grid-cols-2 gap-1">{PARCEL_SOURCES.map((source) => <span key={source.id} className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-2 py-1.5 text-[10px] text-cyan-100">{source.state}</span>)}<span title={LA_LIVE_PARISHES.map((source) => `${source.parish} Parish`).join(", ")} className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-2 py-1.5 text-[10px] text-cyan-100">Louisiana · {LA_LIVE_PARISHES.length} of 64 parishes</span></div></div>
-          <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/[0.06] p-3 sm:rounded-2xl"><div className="flex items-center gap-2 text-xs font-semibold text-white"><Building2 className="h-4 w-4 shrink-0 text-cyan-300" />Richest detail: Boulder County</div><p className="mt-2 text-[11px] leading-relaxed text-slate-300">Owner, value, building, permit, and sale records.</p></div>
-        </div>
-        <p className="mt-3 text-[11px] leading-relaxed text-slate-400">Early concept; coverage varies by county. More data is coming.</p>
-        <div className="mt-4 grid grid-cols-1 gap-2 sm:mt-5 sm:grid-cols-2"><button type="button" onClick={exploreBoulder} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-xs font-semibold text-slate-950 hover:bg-cyan-300"><MapPin className="h-4 w-4" />Explore Boulder County</button><button type="button" onClick={dismissWelcome} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-xs font-semibold text-slate-100 hover:bg-white/10">Continue to the map<ArrowRight className="h-4 w-4" /></button></div>
-      </section>
-    </div>}
+    {showWelcome && <WelcomeDialog onExploreBoulder={exploreBoulder} onContinue={dismissWelcome} onGoTo={goToState} />}
 
-    <aside className="pointer-events-auto absolute left-3 top-3 z-20 flex max-h-[calc(100dvh-24px)] w-[min(290px,calc(100vw-24px))] flex-col overflow-y-auto rounded-2xl border border-white/15 li-panel bg-slate-950/90 p-2.5 shadow-2xl backdrop-blur-xl md:left-5 md:top-5" id="li-map-controls" aria-label="Map controls">
-      <header className="flex items-center gap-1.5 pb-2">
+    <aside className={`pointer-events-auto absolute left-3 top-3 ${isPhone && sheetOpen && !controlsCollapsed ? "z-40" : "z-20"} flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] flex-col ${suggestionsOpen ? "overflow-visible" : "overflow-y-auto"} overscroll-contain md:w-[min(290px,calc(100vw-24px))] rounded-2xl border border-white/15 li-panel bg-slate-950/90 p-2.5 shadow-2xl backdrop-blur-xl md:left-5 md:top-5 ${controlsCollapsed ? "li-controls-collapsed pb-0.5" : ""}`} id="li-map-controls" aria-label="Map controls">
+      <header className={`flex items-center gap-1.5 ${controlsCollapsed ? "" : "pb-2"}`}>
         {visibleLayers["land-distress"] && <button type="button" className="li-distress-tools-toggle" aria-label="Toggle map tools" aria-controls="li-map-controls" aria-expanded={distressToolsOpen} onClick={() => setDistressToolsOpen((v) => !v)}>Tools</button>}
-        <Link href="/projects" aria-label="Back to projects" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"><ArrowLeft className="h-4 w-4" /></Link>
-        <div className="min-w-0 flex-1"><div className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan-300">Atlas / U.S. study tool</div><h1 className="font-aspekta text-[16px] font-semibold leading-5">Land Intelligence</h1></div>
-        <button type="button" onClick={() => setTheme(dark ? "light" : "dark")} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} title={dark ? "Light theme" : "Dark theme"} className="rounded-lg p-2 text-slate-200 hover:bg-white/10">{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
+        <Link href="/projects" aria-label="Back to projects" className={`${ICON_BUTTON} text-slate-300 hover:bg-white/10 hover:text-white`}><ArrowLeft className="h-4 w-4" /></Link>
+        <div className="min-w-0 flex-1"><div className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan-300 max-md:hidden">Atlas / U.S. study tool</div><h1 className="truncate font-aspekta text-[16px] font-semibold leading-5">Land Intelligence</h1></div>
+        <button type="button" onClick={() => setTheme(dark ? "light" : "dark")} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} title={dark ? "Light theme" : "Dark theme"} className={`${ICON_BUTTON} text-slate-200 hover:bg-white/10`}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
+        {isPhone && !visibleLayers["land-distress"] && <button type="button" onClick={() => setControlsChoice(controlsCollapsed ? "open" : "closed")} aria-expanded={!controlsCollapsed} aria-controls="li-map-controls" aria-label={controlsCollapsed ? "Show search and map tools" : "Hide search and map tools"} className={`${ICON_BUTTON} text-cyan-200 hover:bg-white/10`}>{controlsCollapsed ? <Search className="h-4 w-4" /> : <ChevronDown aria-hidden="true" className="h-4 w-4 rotate-180" />}</button>}
       </header>
       <form onSubmit={search} className="relative flex w-full min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-black/10 px-2.5 py-2">
         <Search className="h-4 w-4 shrink-0 text-cyan-300" />
-        <input role="combobox" aria-autocomplete="list" aria-expanded={query.trim().length >= 4 && (searching || results.length > 0 || !!searchError)} aria-controls="land-address-suggestions" value={query} onChange={(event) => { addressSearchController.current?.abort(); addressSearchController.current = null; setSearching(false); setQuery(event.target.value); setResults([]); setSearchError(""); }} placeholder="Address, city, or coordinates" aria-label="Search U.S. address or coordinates" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-400" />
-        {query && <button type="button" onClick={() => { addressSearchController.current?.abort(); addressSearchController.current = null; setSearching(false); setQuery(""); setResults([]); setSearchError(""); }} aria-label="Clear search" className="p-1 text-slate-400 hover:text-white"><X className="h-3.5 w-3.5" /></button>}
-        <button type="submit" disabled={query.trim().length < 4} className="rounded-lg bg-cyan-400 px-2.5 py-1.5 text-xs font-semibold text-slate-950 disabled:opacity-50">Find</button>
-        {query.trim().length >= 4 && (searching || results.length > 0 || !!searchError) && <div id="land-address-suggestions" role="listbox" aria-label="Address suggestions" className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 max-h-64 overflow-y-auto rounded-xl border border-white/15 li-panel bg-slate-950 p-1 shadow-2xl">{searching && !results.length && <p role="status" className="px-3 py-2 text-xs text-slate-300">Searching addresses and nearby places…</p>}{results.map((result) => <button type="button" role="option" aria-selected="false" key={`${result.label}-${result.center.join(",")}`} onClick={() => chooseResult(result)} className="flex w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-white/10"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300" /><span className="min-w-0"><span className="block text-xs font-medium text-slate-100">{result.label}</span><span className="mt-0.5 block text-[10px] text-slate-400">{result.detail || "United States"}</span>{result.provider && <span className="mt-0.5 block text-[9px] text-slate-500">{result.provider}</span>}</span></button>)}{searchError && <p className="px-3 py-2 text-[11px] leading-relaxed text-amber-200">{searchError}</p>}{results.some((result) => result.provider?.includes("OpenStreetMap")) && <div className="border-t border-white/10 px-3 py-2 text-[9px] text-slate-500">Search data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">OpenStreetMap contributors</a> via Photon.</div>}</div>}
+        <input role="combobox" aria-autocomplete="list" aria-expanded={suggestionsOpen} aria-controls="land-address-suggestions" value={query} onChange={(event) => { addressSearchController.current?.abort(); addressSearchController.current = null; setSearching(false); setQuery(event.target.value); setResults([]); setSearchError(""); }} placeholder="Address, city, or coordinates" aria-label="Search U.S. address or coordinates" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-400" />
+        {query && <button type="button" onClick={() => { addressSearchController.current?.abort(); addressSearchController.current = null; setSearching(false); setQuery(""); setResults([]); setSearchError(""); }} aria-label="Clear search" className="inline-flex items-center justify-center p-1 text-slate-400 hover:text-white max-md:-my-1 max-md:h-10 max-md:w-8"><X className="h-3.5 w-3.5" /></button>}
+        <button type="submit" disabled={query.trim().length < 4} className="rounded-lg bg-cyan-400 px-2.5 py-1.5 text-xs font-semibold text-slate-950 disabled:opacity-50 max-md:min-h-10 max-md:px-3">Find</button>
+        {suggestionsOpen && <div id="land-address-suggestions" role="listbox" aria-label="Address suggestions" className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 max-h-64 overflow-y-auto rounded-xl border border-white/15 li-panel bg-slate-950 p-1 shadow-2xl">{searching && !results.length && <p role="status" className="px-3 py-2 text-xs text-slate-300">Searching addresses and nearby places…</p>}{results.map((result) => <button type="button" role="option" aria-selected="false" key={`${result.label}-${result.center.join(",")}`} onClick={() => chooseResult(result)} className="flex w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-white/10"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300" /><span className="min-w-0"><span className="block text-xs font-medium text-slate-100">{result.label}</span><span className="mt-0.5 block text-[10px] text-slate-400">{result.detail || "United States"}</span>{result.provider && <span className="mt-0.5 block text-[9px] text-slate-500">{result.provider}</span>}</span></button>)}{searchError && <p className="px-3 py-2 text-[11px] leading-relaxed text-amber-200">{searchError}</p>}{results.some((result) => result.provider?.includes("OpenStreetMap")) && <div className="border-t border-white/10 px-3 py-2 text-[9px] text-slate-500">Search data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">OpenStreetMap contributors</a> via Photon.</div>}</div>}
       </form>
 
-      <div className="border-t border-white/10 pt-2">
-      <div className="grid grid-cols-2 gap-1.5">
-        <button type="button" onClick={() => setMode("browse")} title="Click mapped features to inspect them" aria-pressed={mode === "browse"} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${mode === "browse" ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><CircleHelp className="h-4 w-4" />Inspect</button>
-        {viewState === "CO" && <button type="button" onClick={() => { setVisibleLayers((current) => ({ ...current, "land-roads": true })); setMode("road"); setShowReport(false); }} title="Tap a Colorado highway segment for crashes, incidents, and conditions" aria-pressed={mode === "road"} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${mode === "road" ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><Route className="h-4 w-4" />Roads</button>}
-        {TOOL.map(({ id, label, icon: Icon, hint }) => <button key={id} type="button" onClick={() => startTool(id)} title={hint} aria-pressed={mode === id} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${mode === id ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><Icon className="h-4 w-4" />{label}</button>)}
-        <button type="button" onClick={() => { setMode((current) => current === "site" ? "browse" : "site"); setShowReport(false); }} title="Click any location for a site intelligence report (no parcel needed)" aria-pressed={mode === "site"} className={`col-span-2 flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${mode === "site" ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><MapPinned className="h-4 w-4" />Site report at a location</button>
+      {/* Phones: the tools become one sideways-scrolling strip beside the basemap/layers buttons, so the panel stays short. */}
+      <div className="border-t border-white/10 pt-2 max-md:mt-2 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-1">
+      <div className="li-tool-row grid grid-cols-2 gap-1.5 max-md:flex max-md:min-w-0 max-md:flex-1 max-md:gap-1 max-md:overflow-x-auto">
+        <button type="button" onClick={() => setMode("browse")} title="Click mapped features to inspect them" aria-pressed={mode === "browse"} className={`${TOOL_BUTTON} ${mode === "browse" ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><CircleHelp className="h-4 w-4" />Inspect</button>
+        {TOOL.map(({ id, label, icon: Icon, hint }) => <button key={id} type="button" onClick={() => startTool(id)} title={hint} aria-pressed={mode === id} className={`${TOOL_BUTTON} ${mode === id ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><Icon className="h-4 w-4" />{label}</button>)}
+        <button type="button" onClick={() => { setMode((current) => current === "site" ? "browse" : "site"); setShowReport(false); }} title="Click any location for a site intelligence report (no parcel needed)" aria-pressed={mode === "site"} className={`col-span-2 ${TOOL_BUTTON} ${mode === "site" ? "bg-cyan-400 text-slate-950" : "text-slate-200 hover:bg-white/10"}`}><MapPinned className="h-4 w-4" /><span className="md:hidden">Site report</span><span className="max-md:hidden">Site report at a location</span></button>
       </div>
-      {(mode === "line" || mode === "area") && <div className="mt-2 space-y-2 rounded-lg border border-cyan-400/25 p-2 text-[11px]"><p role="status">{shape?.points.length||0} points. Add {mode === "area" ? "at least three boundary" : "at least two route"} points, then finish the study.</p><div className="flex gap-2"><button type="button" onClick={undo} disabled={!shape?.points.length} className="min-h-11 rounded border border-current/20 px-3 disabled:opacity-40">Undo point</button><button type="button" data-testid="finish-study" onClick={finish} disabled={!shape||!validShape(shape)} className="min-h-11 rounded bg-cyan-400 px-3 font-semibold text-slate-950 disabled:opacity-40">Finish study</button></div></div>}
-      <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-2">
-        <div className="flex items-center gap-1">
-          <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => map?.zoomIn()} className="rounded-lg p-2 text-slate-200 hover:bg-white/10"><Plus className="h-4 w-4" /></button>
-          <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => map?.zoomOut()} className="rounded-lg p-2 text-slate-200 hover:bg-white/10"><Minus className="h-4 w-4" /></button>
+      {(mode === "line" || mode === "area") && <div className="mt-2 space-y-2 max-md:order-last max-md:w-full rounded-lg border border-cyan-400/25 p-2 text-[11px]"><p role="status">{shape?.points.length||0} points. Add {mode === "area" ? "at least three boundary" : "at least two route"} points, then finish the study.</p><div className="flex gap-2"><button type="button" onClick={undo} disabled={!shape?.points.length} className="min-h-11 rounded border border-current/20 px-3 disabled:opacity-40">Undo point</button><button type="button" data-testid="finish-study" onClick={finish} disabled={!shape||!validShape(shape)} className="min-h-11 rounded bg-cyan-400 px-3 font-semibold text-slate-950 disabled:opacity-40">Finish study</button></div></div>}
+      <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-2 max-md:mt-0 max-md:shrink-0 max-md:border-t-0 max-md:pt-0">
+        <div className="flex items-center gap-1 max-md:hidden">
+          <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => map?.zoomIn({}, { userZoom: true })} className={`${ICON_BUTTON} text-slate-200 hover:bg-white/10`}><Plus className="h-4 w-4" /></button>
+          <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => map?.zoomOut({}, { userZoom: true })} className={`${ICON_BUTTON} text-slate-200 hover:bg-white/10`}><Minus className="h-4 w-4" /></button>
         </div>
         <div className="flex items-center gap-1">
-          <button type="button" title={basemap === "map" ? "Switch to satellite basemap" : "Switch to street basemap"} aria-label="Switch basemap" onClick={() => setBasemap((value) => value === "map" ? "satellite" : "map")} className="rounded-lg p-2 text-slate-200 hover:bg-white/10">{basemap === "map" ? <Satellite className="h-4 w-4" /> : <Layers3 className="h-4 w-4" />}</button>
-          <button type="button" title="Map filters and key" aria-label="Map filters and key" aria-expanded={showLayers} onClick={() => setShowLayers((value) => !value)} className={`rounded-lg p-2 hover:bg-white/10 ${showLayers ? "bg-cyan-400/20 text-cyan-200" : "text-slate-200"}`}><Layers3 className="h-4 w-4" /></button>
-          <button type="button" title="Clear drawing" aria-label="Clear drawing" onClick={clear} disabled={!shape} className="rounded-lg p-2 text-slate-200 hover:bg-white/10 disabled:opacity-35"><Eraser className="h-4 w-4" /></button>
+          <button type="button" title={basemap === "map" ? "Switch to satellite basemap" : "Switch to street basemap"} aria-label="Switch basemap" onClick={() => setBasemap((value) => value === "map" ? "satellite" : "map")} className={`${ICON_BUTTON} text-slate-200 hover:bg-white/10`}>{basemap === "map" ? <Satellite className="h-4 w-4" /> : <Layers3 className="h-4 w-4" />}</button>
+          <button type="button" title="Map filters and key" aria-label="Map filters and key" aria-expanded={showLayers} onClick={() => setShowLayers((value) => !value)} className={`${ICON_BUTTON} hover:bg-white/10 ${showLayers ? "bg-cyan-400/20 text-cyan-200" : "text-slate-200"}`}><Layers3 className="h-4 w-4" /></button>
+          <button type="button" title="Clear drawing" aria-label="Clear drawing" onClick={clear} disabled={!shape} className={`${ICON_BUTTON} ${shape ? "" : "max-md:hidden"} text-slate-200 hover:bg-white/10 disabled:opacity-35`}><Eraser className="h-4 w-4" /></button>
         </div>
       </div>
       </div>
       {viewState === "LA" && <DistressedPropertiesControl visible={laDistressVisible} onToggle={(id) => setLaDistressVisible((current) => ({ ...current, [id]: !current[id] }))} onAll={(on) => setLaDistressVisible(on ? Object.fromEntries(LA_DISTRESS_CATEGORY_IDS.map((id) => [id, true])) : {})} open={laDistressOpen} onOpen={setLaDistressOpen} counts={laDistressCounts} sources={laDistressSources} status={laDistressStatus} />}
       {showLayers && <div className="border-t border-white/10 pt-2">
-        <div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-semibold">Map filters &amp; key</h2><button type="button" aria-label="Close map filters and key" onClick={() => setShowLayers(false)} className="rounded-lg p-1 text-slate-300 hover:bg-white/10"><X className="h-4 w-4" /></button></div>
+        <div className="li-filter-header mb-2 flex items-center justify-between"><h2 className="text-xs font-semibold">Map filters &amp; key</h2><button type="button" aria-label="Close map filters and key" onClick={() => setShowLayers(false)} className={`${ICON_BUTTON} -my-1 p-1 text-slate-300 hover:bg-white/10`}><X className="h-4 w-4" /></button></div>
         <p className="mb-3 text-[11px] leading-relaxed text-slate-400">Choose a section to explore its map layers. Layers appear at their supported zoom level.</p>
         <div className="li-filter-sections">
           <CommunitySafetyFilters viewState={viewState} municipal={{enabled:!!visibleLayers["safety-crime"],toggle:(value)=>setVisibleLayers(current=>({...current,"safety-crime":value})),category:crimeCategory,onCategory:setCrimeCategory,year:crimeYear,onYear:setCrimeYear,status:municipal.status}} map={map} parcelAvailable={inspection?.kind === "parcel"} visible={visibleLayers} toggle={(id, checked) => setVisibleLayers((current) => ({ ...current, [id]: checked }))} status={safety.status} retry={safety.retry} period={safetyPeriod} onPeriod={setSafetyPeriod} year={safetyYear} onYear={setSafetyYear} />
@@ -1259,17 +1296,17 @@ export default function LandApp() {
       </div>}
     </aside>
     {/* Always-on key for whatever is drawn on the map; the full filters live in the layers menu. */}
-    {!showLayers && <div className="pointer-events-auto absolute bottom-14 left-3 z-20 w-[min(300px,calc(100vw-24px))] rounded-xl border border-white/15 li-panel bg-slate-950/95 px-3 py-2 text-white shadow-xl backdrop-blur-xl md:bottom-5 md:left-5">
-      <button type="button" aria-expanded={showKey} onClick={() => setShowKey((value) => !value)} className="flex w-full items-center justify-between gap-2 text-left text-[11px] font-semibold"><span>Map key</span><ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 text-cyan-300 transition-transform ${showKey ? "rotate-180" : ""}`} /></button>
-      {showKey && <div className="max-h-[40dvh] overflow-y-auto [&>div:first-child]:mt-1 [&>div:first-child]:border-t-0 [&>div:first-child]:pt-0">{mapKey}<SafetyMapLegend visible={visibleLayers} /></div>}
+    {!showLayers && !((isPhone || isShort) && sheetOpen) && <div className={`li-key-pill pointer-events-auto absolute bottom-14 left-3 z-20 w-[min(300px,calc(100vw-24px))] ${showKey ? "" : "max-md:w-auto"} rounded-xl border border-white/15 li-panel bg-slate-950/95 px-3 py-2 text-white shadow-xl backdrop-blur-xl md:bottom-5 md:left-5`}>
+      <button type="button" aria-expanded={showKey} onClick={() => setShowKey((value) => !value)} className="flex w-full items-center justify-between gap-2 text-left text-[11px] font-semibold max-md:-my-2 max-md:min-h-11"><span>Map key</span><ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 text-cyan-300 transition-transform ${showKey ? "rotate-180" : ""}`} /></button>
+      {showKey && <div className="max-h-[40dvh] overflow-y-auto max-md:max-h-[30dvh] [&>div:first-child]:mt-1 [&>div:first-child]:border-t-0 [&>div:first-child]:pt-0">{mapKey}<SafetyMapLegend visible={visibleLayers} /></div>}
     </div>}
     {parcelStatus.startsWith("Loading public parcel boundaries") && <ParcelLoadingPopup key={parcelStatus} status={parcelStatus} />}
     {mode === "road" && <div role="status" className="pointer-events-none absolute bottom-5 left-1/2 z-20 w-[min(360px,calc(100vw-24px))] -translate-x-1/2 rounded-xl border border-cyan-300/30 li-panel bg-slate-950/95 px-3 py-2 text-center text-[11px] font-medium text-cyan-200 shadow-xl">Tap a Colorado highway line to inspect that segment. Zoom in to level 9+ to see the road layer.</div>}
     {visibleLayers["land-distress"] && !showDistressPanel && !inspection && <button type="button" onClick={openDistress} className="li-distress-reopen li-panel">Property notices & calendar</button>}
     {visibleLayers["land-distress"] && showDistressPanel && <DistressPanel controller={distress} filteredRows={distressRows} selectedPropertyId={distressSelectedProperty} updating={distressFilters !== deferredDistressFilters} onFit={fitDistress} onClearSelection={() => setSelectedParcel(null)} filters={distressFilters} onFilters={setDistressFilters} onSelect={selectDistress} onClose={closeDistress} selectionError={distressError} selecting={distressSelecting} />}
-    <MapInspection crashYear={safetyYear} onRetrySources={retryParcelInspection} selectedComparableId={comparablePreview?.id ?? null} comparablePreview={comparablePreview} onSelectComparable={previewComparable} onBackToSelected={backToSelected} distressController={distress} distressRows={distress.rows} onOpenDistress={openDistress} inspection={inspection} loading={inspectionLoading} components={soilComponents} error={soilDetailError} propertyDetail={propertyDetailResult?.key === propertyKey ? propertyDetailResult.detail : null} propertyLoading={propertyLoading} propertyError={propertyError} parcelInspection={parcelInspection} parcelGeometry={inspection?.kind === "parcel" && selectedParcel?.properties?.parcelKey === inspection.properties.parcelKey && (selectedParcel.geometry.type === "Polygon" || selectedParcel.geometry.type === "MultiPolygon") ? (parcelInspection?.parcelKey === inspection.properties.parcelKey ? parcelInspection.geometry : null) ?? selectedParcel.geometry as ParcelGeometry : null} parcelInspectionLoading={parcelInspectionLoading} parcelInspectionError={parcelInspectionError} visibleFindingGroups={Object.fromEntries(PARCEL_INSPECTION_GROUPS.map((group) => [group.id, findingShown(visibleLayers, group.id)]))} selectedFindingId={selectedFindingId} onToggleFindingGroup={(id) => setVisibleLayers((current) => ({ ...current, [`parcel-inspection-${id}`]: !findingShown(current, id) }))} onSetFindingGroupsVisible={(ids, shown) => setVisibleLayers((current) => ({ ...current, ...Object.fromEntries(ids.map((id) => [`parcel-inspection-${id}`, shown])) }))} onSelectFinding={(finding: ParcelFinding) => { setSelectedFindingId(finding.id); setVisibleLayers((current) => ({ ...current, [`parcel-inspection-${finding.sourceId}`]: true })); }} onInspectOther={inspectOtherAt} onComparablesMap={(collection) => { setCompsData(collection); if (collection.features.length) setVisibleLayers((current) => ({ ...current, "land-comps": true })); }} onClose={clearSelection} onSiteRadius={changeSiteRadius} onOpenSite={(point) => openSite(point)} />
+    <MapInspection crashYear={safetyYear} onRetrySources={retryParcelInspection} selectedComparableId={comparablePreview?.id ?? null} comparablePreview={comparablePreview} onSelectComparable={previewComparable} onBackToSelected={backAvailable ? backToSelected : undefined} distressController={distress} distressRows={distress.rows} onOpenDistress={openDistress} inspection={inspection} loading={inspectionLoading} components={soilComponents} error={soilDetailError} propertyDetail={propertyDetailResult?.key === propertyKey ? propertyDetailResult.detail : null} propertyLoading={propertyLoading} propertyError={propertyError} parcelInspection={parcelInspection} parcelGeometry={inspection?.kind === "parcel" && selectedParcel?.properties?.parcelKey === inspection.properties.parcelKey && (selectedParcel.geometry.type === "Polygon" || selectedParcel.geometry.type === "MultiPolygon") ? (parcelInspection?.parcelKey === inspection.properties.parcelKey ? parcelInspection.geometry : null) ?? selectedParcel.geometry as ParcelGeometry : null} parcelInspectionLoading={parcelInspectionLoading} parcelInspectionError={parcelInspectionError} visibleFindingGroups={Object.fromEntries(PARCEL_INSPECTION_GROUPS.map((group) => [group.id, findingShown(visibleLayers, group.id)]))} selectedFindingId={selectedFindingId} onToggleFindingGroup={(id) => setVisibleLayers((current) => ({ ...current, [`parcel-inspection-${id}`]: !findingShown(current, id) }))} onSetFindingGroupsVisible={(ids, shown) => setVisibleLayers((current) => ({ ...current, ...Object.fromEntries(ids.map((id) => [`parcel-inspection-${id}`, shown])) }))} onSelectFinding={(finding: ParcelFinding) => { setSelectedFindingId(finding.id); setVisibleLayers((current) => ({ ...current, [`parcel-inspection-${finding.sourceId}`]: true })); }} onInspectOther={inspectOtherAt} onComparablesMap={(collection) => { setCompsData(collection); if (collection.features.length) setVisibleLayers((current) => ({ ...current, "land-comps": true })); }} onClose={clearSelection} onSiteRadius={changeSiteRadius} onOpenSite={(point) => openSite(point)} />
 
-    {shape && complete && <div className={`pointer-events-auto absolute z-20 overflow-hidden rounded-2xl border border-white/15 li-panel bg-slate-950/95 shadow-2xl backdrop-blur-xl transition-all ${showReport ? "bottom-0 left-0 right-0 max-h-[45dvh] rounded-b-none border-x-0 border-b-0 md:bottom-5 md:left-auto md:right-5 md:max-h-[calc(100vh-130px)] md:w-[380px] md:rounded-2xl md:border" : "bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 w-auto md:bottom-5 md:right-5"}`}>
+    {shape && complete && !(isPhone && (inspection || inspectionLoading)) && <div className={`li-report-sheet pointer-events-auto absolute z-20 overflow-hidden rounded-2xl border border-white/15 li-panel bg-slate-950/95 shadow-2xl backdrop-blur-xl transition-all ${showReport ? "bottom-0 left-0 right-0 max-h-[45dvh] rounded-b-none border-x-0 border-b-0 md:bottom-5 md:left-auto md:right-5 md:max-h-[calc(100vh-130px)] md:w-[380px] md:rounded-2xl md:border" : "bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 w-auto md:bottom-5 md:right-5"}`}>
       <button type="button" onClick={() => setShowReport((value) => !value)} className="flex w-full items-center justify-between gap-4 border-b border-white/10 px-4 py-3 text-left text-sm font-semibold"><span>Location report</span>{showReport ? <Minus className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</button>
       {showReport && <div className="max-h-[calc(45dvh-48px)] space-y-3 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:max-h-[calc(100vh-180px)] md:pb-4">
         {reporting && <p className="flex items-center gap-2 text-xs text-cyan-200"><RotateCcw className="h-3.5 w-3.5 animate-spin" />Checking public data…</p>}
