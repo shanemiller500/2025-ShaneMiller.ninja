@@ -330,6 +330,7 @@ function endShow(w: World, finished: boolean) {
   const s = w.dragons.show!;
   w.dragons.show = null;
   const pit = w.colony.buildings.find((b) => b.id === s.pit);
+  if (finished) w.purpose.morale.bump("A dragon show", "🎪", 5, 480);
   for (const id of s.crowd) {
     const h = w.humans.find((x) => x.id === id);
     if (!h) continue;

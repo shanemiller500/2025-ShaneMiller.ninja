@@ -22,6 +22,9 @@ interface Props {
   muted: boolean;
   onMute: () => void;
   onStickers: () => void;
+  /** the Goals panel: morale, the Age, the chief's requests, festivals, heroes (ui/GoalsPanel.tsx) */
+  onGoals: () => void;
+  onMuseum: () => void;
   onAbout: () => void;
   onSave: () => void;
   onSaves: () => void;
@@ -120,6 +123,8 @@ export default function TopBar(p: Props) {
           <button type="button" data-dl-top-trigger className={btn} title="Places" aria-label="Places" onClick={() => toggle("places")}>
             <MapIcon className={ico} />
           </button>
+          <GoalsButton snap={snap} onClick={p.onGoals} className={btn} />
+          <MuseumButton snap={snap} onClick={p.onMuseum} className={btn} />
           <button type="button" className={`${btn} relative !w-auto gap-1.5 px-2.5`} title={`Sticker book: ${snap.discoveries.length} of ${DISCOVERIES.length} found`} aria-label="Sticker book" onClick={p.onStickers}>
             <Trophy className={`${ico} text-amber-300`} />
             <span className="text-[12px] font-semibold tabular-nums text-white/70">
@@ -141,6 +146,36 @@ export default function TopBar(p: Props) {
         </div>
       </div>
     </>
+  );
+}
+
+/** Goals: the Age's icon, the tribe's mood + morale, and a dot for something new (a festival on, a request open). */
+function GoalsButton({ snap, onClick, className }: { snap: Snapshot; onClick: () => void; className: string }) {
+  const g = snap.purpose;
+  const busy = !!g.festival.on;
+  return (
+    <button type="button" className={`${className} relative !w-auto gap-1 px-2.5`} onClick={onClick}
+      title={`Goals: ${g.age.name} · morale ${g.morale.value} (${g.morale.label})${g.requests.length ? ` · ${g.requests.length} request${g.requests.length > 1 ? "s" : ""}` : ""}${busy ? " · festival on!" : ""}`}
+      aria-label={`Goals. Morale ${g.morale.value}, ${g.morale.label}`}>
+      <span className="text-[15px] leading-none">{g.age.icon}</span>
+      <span className="text-[15px] leading-none">{g.morale.icon}</span>
+      <span className="text-[12px] font-semibold tabular-nums text-white/70">{g.morale.value}</span>
+      {(busy || g.requests.length > 0) && <span className={`absolute -right-1 -top-1 h-3 w-3 rounded-full ring-2 ring-slate-900 ${busy ? "animate-pulse bg-amber-300" : "bg-sky-300"}`} />}
+    </button>
+  );
+}
+
+/** The Trophy Hall: a dot while a legend is being hunted (pulsing once it's been seen). */
+function MuseumButton({ snap, onClick, className }: { snap: Snapshot; onClick: () => void; className: string }) {
+  const d = snap.discovery;
+  const h = d.hunt;
+  return (
+    <button type="button" className={`${className} relative`} onClick={onClick}
+      title={`Trophy Hall: ${d.pieces.length} finds${h ? ` · legend: ${h.name} (${h.phase === "sighted" ? "sighted!" : h.phase === "tracks" ? "tracks found" : "a rumour"})` : ""}`}
+      aria-label={`Trophy Hall and legends${h ? `. ${h.name} is about` : ""}`}>
+      <span className="text-[17px] leading-none">🏛️</span>
+      {h && <span className={`absolute -right-1 -top-1 h-3 w-3 rounded-full ring-2 ring-slate-900 ${h.phase === "sighted" ? "animate-pulse bg-amber-300" : "bg-orange-300"}`} />}
+    </button>
   );
 }
 
@@ -375,6 +410,8 @@ function MobileActionsPanel(p: Props & { close: () => void; openPlaces: () => vo
         {action("Your tribe", p.snap.tribe.levelIcon, run(p.onCamp), p.campOpen)}
         {action("Diplomacy", <Handshake className="h-5 w-5" />, run(p.onDiplomacy), p.diplomacyOpen)}
         {action("Places", <MapIcon className="h-5 w-5" />, p.openPlaces)}
+        {action("Goals", <span className="text-lg leading-none">{p.snap.purpose.morale.icon}</span>, run(p.onGoals), !!p.snap.purpose.festival.on)}
+        {action("Trophies", <span className="text-lg leading-none">🏛️</span>, run(p.onMuseum), !!p.snap.discovery.hunt)}
         {action("Stickers", <Trophy className="h-5 w-5 text-amber-300" />, run(p.onStickers))}
         {action(p.muted ? "Sound on" : "Mute", p.muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />, p.onMute, p.muted)}
       </div>

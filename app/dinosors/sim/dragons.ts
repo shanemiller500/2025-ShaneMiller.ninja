@@ -14,6 +14,7 @@
 /*  live in `owned` (see dragonKeep.ts), never in `list`, so nothing   */
 /*  that fights wild dragons ever turns on them.                       */
 /* ------------------------------------------------------------------ */
+import { blowFrom, creditDeed } from "./heroes";
 import { hitChariot } from "./chariots";
 import { assignWards } from "./warGuard";
 import { sp } from "../data/species";
@@ -630,7 +631,14 @@ export class Dragons {
     }
     if (byUs) {
       w.camp.stock.gold += 3;
-      w.toast("🏆", `${dr.name} crashed down and fell! The tribe found 3 gold dragon scales, and its bones lie where it fell.`, dr.x, dr.y);
+      // whoever of ours was closest to it fighting gets the credit (heroes.ts), and the tribe will want to celebrate (purpose.ts)
+      const slayer = blowFrom(w, null, dr.x, dr.y, 700);
+      creditDeed(w, slayer, "dragon");
+      w.purpose.dragonsDown++;
+      // a scale + a claw for the Trophy Hall (museum.ts)
+      const breed = String(dr.breed ?? "wild");
+      w.discovery.museum.add(w, `dragon:${breed}`, "dragon", `A ${breed} dragon's scale and claw`, "🐉");
+      w.headline("🏆", `${dr.name} crashed down and fell${slayer ? ` (${slayer.name} led the fight)` : ""}! The tribe found 3 gold dragon scales, and its bones lie where it fell.`, dr.x, dr.y);
       w.discover("dragonSlayer", dr.x, dr.y);
       w.celebrate("Hooray!");
     }

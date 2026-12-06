@@ -5240,6 +5240,7 @@ export class Renderer {
 
   /** The last screen pass: sun shafts at golden hour, a touch of haze far out, a gentle filmic grade. */
   private post(c: CanvasRenderingContext2D, z: number) {
+    this.aurora(c);
     if (Q.post === 0) return;
     const w = this.world;
     const sun = this.sun;
@@ -5279,6 +5280,41 @@ export class Renderer {
       c.fillRect(0, 0, this.w, this.h);
       c.restore();
     }
+  }
+
+  /** A foretold aurora (skyLore.ts): soft green + violet curtains rippling over the top of the night. */
+  private aurora(c: CanvasRenderingContext2D) {
+    const w = this.world;
+    const k = w.discovery.skyLore.aurora(w) * (1 - w.daylight) * (1 - w.weather.cloud * 0.8);
+    if (k < 0.02) return;
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    const cols = ["90,255,170", "150,110,255", "80,220,255"];
+    const steps = 48;
+    for (let i = 0; i < 3; i++) {
+      // one wavy band per ribbon: a bright lower hem fading up into the dark
+      const base = this.h * (0.12 + i * 0.09);
+      const tall = this.h * (0.16 + i * 0.04);
+      const amp = this.h * 0.04;
+      const sway = this.t * (0.35 + i * 0.1) + i * 2;
+      const hem = (s: number) => base + Math.sin(s * 0.22 + sway) * amp;
+      c.beginPath();
+      for (let s = 0; s < steps; s++) c.lineTo((s / (steps - 1)) * this.w, hem(s));
+      // (the top runs along where the glow has faded to nothing: no edge to see)
+      c.lineTo(this.w, base - tall - amp);
+      c.lineTo(0, base - tall - amp);
+      c.closePath();
+      const g = c.createLinearGradient(0, base - tall - amp, 0, base + amp);
+      const a = k * (0.15 + 0.05 * Math.sin(this.t * 0.7 + i * 1.3));
+      g.addColorStop(0, `rgba(${cols[i]},0)`);
+      g.addColorStop(0.38, `rgba(${cols[i]},0)`);
+      g.addColorStop(0.72, `rgba(${cols[i]},${(a * 0.55).toFixed(3)})`);
+      g.addColorStop(0.92, `rgba(${cols[i]},${a.toFixed(3)})`);
+      g.addColorStop(1, `rgba(${cols[i]},0)`);
+      c.fillStyle = g;
+      c.fill();
+    }
+    c.restore();
   }
 
   private screenWeather(c: CanvasRenderingContext2D, dt: number, cam: Camera) {

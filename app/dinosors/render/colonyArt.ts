@@ -1646,6 +1646,18 @@ export function drawBuilding(c: CanvasRenderingContext2D, b: Building, w: number
       drawZoo(c, W, h * T, night);
       break;
     }
+    case "museum": {
+      drawMuseum(c, W, night);
+      break;
+    }
+    case "observatory": {
+      drawObservatory(c, W, night);
+      break;
+    }
+    case "wonderHall": {
+      drawWonderHall(c, W, night);
+      break;
+    }
     case "healer": {
       // it grows with its tier (hospital.ts): leafy hut → timber infirmary with a wing → two-storey stone hospital
       if ((b.level ?? 1) >= 2) {
@@ -2529,6 +2541,279 @@ function drawWard(c: CanvasRenderingContext2D, W: number, level: number, glow: s
  * A zoo enclosure (sim/zoo.ts): stone corner pillars, iron bars all round, a gate and a sign.
  * Only posts + bars are painted (no floor): the beast inside is drawn first, and shows through them.
  */
+/** The Trophy Hall (museum.ts): a pale stone hall with columns, a great skull over the door and banners. */
+function drawMuseum(c: CanvasRenderingContext2D, W: number, night: boolean) {
+  const stone = night ? "#9a9488" : "#d8d0bf";
+  const shade = night ? "#77716a" : "#b3aa97";
+  const dark = night ? "#4c4741" : "#7d7465";
+  const x0 = -W / 2 + 6;
+  const x1 = W / 2 - 6;
+  // steps
+  for (let i = 0; i < 3; i++) {
+    c.fillStyle = i % 2 ? shade : stone;
+    c.fillRect(x0 - 4 + i * 4, -6 - i * 5, x1 - x0 + 8 - i * 8, 6);
+  }
+  const base = -20;
+  const top = -70;
+  // the back wall + the door, lit inside at night
+  c.fillStyle = shade;
+  c.fillRect(x0 + 8, top, x1 - x0 - 16, base - top);
+  c.fillStyle = night ? "#f5c56a" : "#3b332b";
+  c.beginPath();
+  c.moveTo(-11, base);
+  c.lineTo(-11, base - 30);
+  c.arc(0, base - 30, 11, Math.PI, 0);
+  c.lineTo(11, base);
+  c.closePath();
+  c.fill();
+  // a skeleton's outline glimpsed inside
+  c.strokeStyle = night ? "rgba(90,60,20,0.7)" : "rgba(230,220,200,0.75)";
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.moveTo(-7, base - 12);
+  c.quadraticCurveTo(0, base - 24, 8, base - 16);
+  for (let i = 0; i < 4; i++) {
+    c.moveTo(-4 + i * 3.5, base - 17 - (i === 1 || i === 2 ? 3 : 0));
+    c.lineTo(-4 + i * 3.5, base - 11);
+  }
+  c.stroke();
+  // columns
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + 6 + (i * (x1 - x0 - 12)) / (n - 1);
+    if (Math.abs(x) < 16) continue;
+    c.fillStyle = stone;
+    c.fillRect(x - 4, top + 4, 8, base - top - 4);
+    c.fillStyle = shade;
+    c.fillRect(x + 1.5, top + 4, 2, base - top - 4);
+    c.fillStyle = stone;
+    c.fillRect(x - 6, base - 3, 12, 3);
+    c.fillRect(x - 6, top + 2, 12, 3);
+  }
+  // the beam + the pediment
+  c.fillStyle = stone;
+  c.fillRect(x0, top - 6, x1 - x0, 9);
+  c.fillStyle = shade;
+  c.fillRect(x0, top + 1, x1 - x0, 2);
+  c.fillStyle = stone;
+  c.beginPath();
+  c.moveTo(x0 - 4, top - 6);
+  c.lineTo(0, top - 30);
+  c.lineTo(x1 + 4, top - 6);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = dark;
+  c.lineWidth = 1.2;
+  c.stroke();
+  // the great skull over the door
+  c.fillStyle = night ? "#cfc6b0" : "#f4eedf";
+  c.beginPath();
+  c.ellipse(-2, top - 16, 9, 5.5, -0.1, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.moveTo(4, top - 18);
+  c.lineTo(13, top - 15);
+  c.lineTo(5, top - 12);
+  c.closePath();
+  c.fill();
+  c.fillStyle = dark;
+  c.beginPath();
+  c.arc(-4, top - 17, 1.8, 0, Math.PI * 2);
+  c.fill();
+  // banners
+  for (const bx of [x0 + 2, x1 - 10]) {
+    c.fillStyle = "#b8452f";
+    c.beginPath();
+    c.moveTo(bx, top + 6);
+    c.lineTo(bx + 8, top + 6);
+    c.lineTo(bx + 8, top + 26);
+    c.lineTo(bx + 4, top + 22);
+    c.lineTo(bx, top + 26);
+    c.closePath();
+    c.fill();
+    c.fillStyle = "#f0c64a";
+    c.fillRect(bx + 3, top + 11, 2, 6);
+  }
+}
+
+/** The Grand Observatory: a round stone tower, a domed top with its slit open, a bronze sighting ring. */
+function drawObservatory(c: CanvasRenderingContext2D, W: number, night: boolean) {
+  const stone = night ? "#8f8a80" : "#cfc6b3";
+  const shade = night ? "#6c675f" : "#a89e8a";
+  const dark = night ? "#45413b" : "#6f6656";
+  const r = Math.min(W / 2 - 10, 30);
+  // the base steps
+  for (let i = 0; i < 3; i++) {
+    c.fillStyle = i % 2 ? shade : stone;
+    c.fillRect(-r - 14 + i * 5, -6 - i * 5, (r + 14 - i * 5) * 2, 6);
+  }
+  const base = -20;
+  const top = -96;
+  // the tower (shaded on the right like a round wall)
+  const g = c.createLinearGradient(-r, 0, r, 0);
+  g.addColorStop(0, shade);
+  g.addColorStop(0.35, stone);
+  g.addColorStop(1, dark);
+  c.fillStyle = g;
+  c.fillRect(-r, top, r * 2, base - top);
+  // stone courses
+  c.strokeStyle = "rgba(0,0,0,0.12)";
+  c.lineWidth = 1;
+  for (let y = base - 10; y > top; y -= 11) {
+    c.beginPath();
+    c.moveTo(-r, y);
+    c.lineTo(r, y);
+    c.stroke();
+  }
+  // a door and two slit windows, warm at night
+  c.fillStyle = night ? "#f5c56a" : "#3b332b";
+  c.beginPath();
+  c.moveTo(-8, base);
+  c.lineTo(-8, base - 20);
+  c.arc(0, base - 20, 8, Math.PI, 0);
+  c.lineTo(8, base);
+  c.closePath();
+  c.fill();
+  c.fillRect(-r * 0.55 - 2, top + 26, 4, 12);
+  c.fillRect(r * 0.55 - 2, top + 26, 4, 12);
+  // the dome, its slit open to the sky
+  c.fillStyle = night ? "#7d8a96" : "#9fb2c0";
+  c.beginPath();
+  c.arc(0, top, r + 2, Math.PI, 0);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = dark;
+  c.lineWidth = 1.2;
+  c.stroke();
+  c.fillStyle = night ? "#10162a" : "#2d3a4a";
+  c.beginPath();
+  c.moveTo(-4, top);
+  c.lineTo(-3, top - r - 1);
+  c.lineTo(5, top - r + 1);
+  c.lineTo(6, top);
+  c.closePath();
+  c.fill();
+  // the bronze sighting ring, tipped toward the sky
+  c.strokeStyle = night ? "#c99a4a" : "#b9822f";
+  c.lineWidth = 2.5;
+  c.beginPath();
+  c.ellipse(9, top - r - 8, 15, 6, -0.5, 0, Math.PI * 2);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(9, top - r - 8);
+  c.lineTo(22, top - r - 22);
+  c.stroke();
+  if (night) {
+    c.fillStyle = "rgba(255,240,190,0.9)";
+    c.beginPath();
+    c.arc(24, top - r - 25, 1.8, 0, Math.PI * 2);
+    c.fill();
+  }
+}
+
+/** The Hall of Wonders: a long colonnaded wing, a gilded roof, the giant skeleton's skull over the doors. */
+function drawWonderHall(c: CanvasRenderingContext2D, W: number, night: boolean) {
+  const stone = night ? "#a29b8c" : "#e4dccb";
+  const shade = night ? "#7c766c" : "#bdb3a0";
+  const dark = night ? "#4c4741" : "#7d7465";
+  const gold = night ? "#c9a24a" : "#e8bd4f";
+  const x0 = -W / 2 + 8;
+  const x1 = W / 2 - 8;
+  for (let i = 0; i < 4; i++) {
+    c.fillStyle = i % 2 ? shade : stone;
+    c.fillRect(x0 - 6 + i * 5, -6 - i * 5, x1 - x0 + 12 - i * 10, 6);
+  }
+  const base = -26;
+  const top = -92;
+  c.fillStyle = shade;
+  c.fillRect(x0 + 10, top, x1 - x0 - 20, base - top);
+  // three great doors, glowing at night
+  for (const dx of [-W * 0.22, 0, W * 0.22]) {
+    const w2 = dx === 0 ? 13 : 9;
+    c.fillStyle = night ? "#f5c56a" : "#3b332b";
+    c.beginPath();
+    c.moveTo(dx - w2, base);
+    c.lineTo(dx - w2, base - (dx === 0 ? 36 : 26));
+    c.arc(dx, base - (dx === 0 ? 36 : 26), w2, Math.PI, 0);
+    c.lineTo(dx + w2, base);
+    c.closePath();
+    c.fill();
+  }
+  // a long neck of the giant skeleton glimpsed through the middle door
+  c.strokeStyle = night ? "rgba(90,60,20,0.75)" : "rgba(235,225,205,0.8)";
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.moveTo(-9, base - 8);
+  c.quadraticCurveTo(-2, base - 40, 9, base - 30);
+  c.stroke();
+  // columns
+  const n = 10;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + 8 + (i * (x1 - x0 - 16)) / (n - 1);
+    if (Math.abs(x) < 18 || Math.abs(Math.abs(x) - W * 0.22) < 12) continue;
+    c.fillStyle = stone;
+    c.fillRect(x - 4.5, top + 4, 9, base - top - 4);
+    c.fillStyle = shade;
+    c.fillRect(x + 1.5, top + 4, 2.5, base - top - 4);
+    c.fillStyle = stone;
+    c.fillRect(x - 7, base - 3, 14, 3);
+    c.fillRect(x - 7, top + 2, 14, 3);
+  }
+  // the beam, a gilded band, the long pediment
+  c.fillStyle = stone;
+  c.fillRect(x0, top - 8, x1 - x0, 11);
+  c.fillStyle = gold;
+  c.fillRect(x0, top - 2, x1 - x0, 2.5);
+  c.fillStyle = stone;
+  c.beginPath();
+  c.moveTo(x0 - 6, top - 8);
+  c.lineTo(0, top - 40);
+  c.lineTo(x1 + 6, top - 8);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = dark;
+  c.lineWidth = 1.2;
+  c.stroke();
+  // the giant skull in the pediment, a gilded star at the peak
+  c.fillStyle = night ? "#d6cdb6" : "#f7f1e3";
+  c.beginPath();
+  c.ellipse(-4, top - 20, 14, 8, -0.1, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.moveTo(6, top - 24);
+  c.lineTo(22, top - 19);
+  c.lineTo(8, top - 15);
+  c.closePath();
+  c.fill();
+  c.fillStyle = dark;
+  c.beginPath();
+  c.arc(-7, top - 21, 2.6, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = gold;
+  c.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+    const rr = k % 2 ? 3 : 7;
+    c.lineTo(Math.cos(a) * rr, top - 46 + Math.sin(a) * rr);
+  }
+  c.closePath();
+  c.fill();
+  // banners
+  for (const bx of [x0 + 2, x1 - 12]) {
+    c.fillStyle = "#6d3fb0";
+    c.beginPath();
+    c.moveTo(bx, top + 6);
+    c.lineTo(bx + 10, top + 6);
+    c.lineTo(bx + 10, top + 32);
+    c.lineTo(bx + 5, top + 27);
+    c.lineTo(bx, top + 32);
+    c.closePath();
+    c.fill();
+    c.fillStyle = gold;
+    c.fillRect(bx + 4, top + 12, 2, 8);
+  }
+}
+
 function drawZoo(c: CanvasRenderingContext2D, W: number, H: number, night: boolean) {
   const x0 = -W / 2 + 6;
   const x1 = W / 2 - 6;

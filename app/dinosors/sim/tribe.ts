@@ -5,6 +5,7 @@
 /*  Kid-safe cartoon rules: downed dinos poof into drumsticks, and     */
 /*  "gobbled" cave people vanish in a dust cloud.                      */
 /* ------------------------------------------------------------------ */
+import { blowFrom, creditKill } from "./heroes";
 import { nearTower, towerFireTick } from "./towerDefence";
 import { peaceAt } from "./hotSprings";
 import { closeGaps } from "./wallLinks";
@@ -1205,7 +1206,7 @@ export class Tribe {
     const alpha = ids.some((id) => (w.dinoById(id)?.tier ?? 0) >= 2);
     this.raid = { phase: "warn", t: 0, ids, fromX: from.x, fromY: from.y, breached: false, label };
     w.sfx("drums", c.x, c.y, 1.2);
-    w.toast("🥁", `${label} is coming to raid the camp!${alpha ? " 👑 An ALPHA leads them!" : ""}`, from.x, from.y);
+    w.headline("🥁", `${label} is coming to raid the camp!${alpha ? " 👑 An ALPHA leads them!" : ""}`, from.x, from.y);
     this.assignT = 0;
     return true;
   }
@@ -1273,7 +1274,7 @@ export class Tribe {
         this.evolution = Math.floor(this.raidsWon / 2);
         w.discover("defended", w.camp.x, w.camp.y);
         w.celebrate("We did it!");
-        w.toast("🛡️", `Raid defeated! (${this.raidsWon} won) The dinos are evolving…`, w.camp.x, w.camp.y);
+        w.headline("🛡️", `Raid defeated! (${this.raidsWon} won) The dinos are evolving…`, w.camp.x, w.camp.y);
       }
       return;
     }
@@ -1312,7 +1313,7 @@ export class Tribe {
       this.raidsWon++;
       w.discover("defended", w.camp.x, w.camp.y);
       w.celebrate("We did it!");
-      w.toast("🛡️", `We drove off the Neanderthals! (${this.raidsWon} raids won)`, w.camp.x, w.camp.y);
+      w.headline("🛡️", `We drove off the Neanderthals! (${this.raidsWon} raids won)`, w.camp.x, w.camp.y);
     } else if (r.took) w.toast("😞", `The Neanderthals are heading home… we lost ${r.took} of our people to them.`, w.camp.x, w.camp.y);
   }
 
@@ -2179,12 +2180,19 @@ export function hitDino(w: World, d: Dino, dmg: number, fx: number, fy: number, 
   d.health -= dmg / dinoMaxHp(d);
   // a capture party's quarry is netted once it's worn down, never killed
   if (captureHit(w, d)) return;
+  // a legendary beast worn down, with nets + a free zoo enclosure: taken alive (legends.ts)
+  if (w.discovery.legends.captureHit(w, d)) return;
   // big animals barely flinch
   d.fear = Math.min(1, d.fear + 0.35 / Math.max(1, bulk));
   w.particles.burst(P.Star, d.x, d.y, 2, 30, { z: sizeOf(d) * 0.5, size: 5, max: 0.6 });
   w.particles.spawn(P.Ring, d.x, d.y, { z: sizeOf(d) * 0.4, size: 5, max: 0.35, color: "rgba(255,255,255,0.9)" });
   w.sfx("thunk", d.x, d.y, 0.7);
   if (d.health <= 0) {
+    // the killing blow: a deed toward a hero's name (heroes.ts)
+    const by = blowFrom(w, attacker, fx, fy);
+    creditKill(w, d, by);
+    // a legendary beast: its trophy, a hero's name, the word spreading (legends.ts)
+    w.discovery.legends.felled(w, d, by);
     downDino(w, d);
     return;
   }
@@ -2248,7 +2256,9 @@ export function downDino(w: World, d: Dino) {
   w.sfx("bonk", d.x, d.y, 0.9);
   if (d.tier >= 2) {
     w.discover("alpha", d.x, d.y);
-    w.toast("👑", `The ALPHA ${def.nick} is down!`, d.x, d.y);
+    w.headline("👑", `The ALPHA ${def.nick} is down!`, d.x, d.y);
+    // its skull for the Trophy Hall (museum.ts)
+    if (w.discovery.museum.add(w, `alpha:${d.species}`, "alpha", `Skull of an alpha ${def.nick}`, "💀")) w.toast("💀", `The alpha ${def.nick}'s skull goes to the Trophy Hall.`, d.x, d.y);
   } else if (!w.flags.has("firstHunt")) {
     w.flags.add("firstHunt");
     w.toast("🏹", `The hunters got a ${def.nick}! Harvest it for meat, hide and bones.`, d.x, d.y, FACTS.foodChain);

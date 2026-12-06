@@ -120,6 +120,9 @@ import { dies } from "./death";
 import type { Carcass } from "./types";
 import type { Gear, ShelterPlan } from "./types";
 import { DEEP_WOODS_FLAG, growDeepWoods } from "./deepWoods";
+import { Purpose, type PurposeSave } from "./purpose";
+import { Discovery, type DiscoverySave } from "./discovery";
+import { headline } from "./headlines";
 
 /** Save format version. v1 = before the colony upgrade (still loads). */
 export const SAVE_VERSION = 2;
@@ -291,6 +294,10 @@ export class World {
   sky = new Sky();
   /** the big seasonal events, planned a season ahead (droughts, cold snaps, meteor showers…) */
   almanac = new Almanac();
+  /** morale, festivals, the Ages, the chief's requests, heroes (purpose.ts) */
+  purpose = new Purpose();
+  /** legendary beasts, the Trophy Hall's collection (discovery.ts) */
+  discovery = new Discovery();
   /** The Deep: the mine under the cave (its own grid + random numbers) */
   mine: Mine;
   /** Lifted ore waits on the surface until a trained dinosaur carries it. */
@@ -647,6 +654,10 @@ export class World {
   toast(icon: string, text: string, x?: number, y?: number, fact?: string) {
     this.events.push({ type: "toast", icon, text, x, y, fact });
   }
+  /** A big-event message: a banner even with pop-ups off (headlines.ts). */
+  headline(icon: string, text: string, x?: number, y?: number, fact?: string) {
+    headline(this, icon, text, x, y, fact);
+  }
   shake(amount: number, time: number) {
     this.events.push({ type: "shake", amount, time });
   }
@@ -932,7 +943,8 @@ export class World {
         this.day++;
       }
     }
-    this.daylight = daylightAt(this.time);
+    // (a foretold eclipse dims the noon: skyLore.ts)
+    this.daylight = daylightAt(this.time) * (1 - this.discovery.skyLore.eclipse(this));
 
     this.weather.update(this, dt);
     this.nav.budget = 24000;
@@ -1071,6 +1083,8 @@ export class World {
     }
     this.sky.update(this, dt);
     this.almanac.update(this, dt);
+    this.purpose.update(this, dt);
+    this.discovery.update(this, dt);
     this.particles.update(dt);
 
     if (this.pois.length > 20) this.pois.splice(0, this.pois.length - 20);
@@ -1435,6 +1449,10 @@ export class World {
       flags: Array.from(this.flags).filter((flag) => flag !== "rallyDinos"),
       // missions, orders + kit that carry on through a reload (persist.ts)
       extras: saveExtras(this),
+      // morale, festivals, the Ages, the chief's requests, heroes (purpose.ts)
+      purpose: this.purpose.serialize(),
+      // legends, the Trophy Hall (discovery.ts)
+      discovery: this.discovery.serialize(),
     };
   }
 
@@ -1694,6 +1712,8 @@ export class World {
     }
     // missions, orders + kit, back as they were (persist.ts)
     loadExtras(w, (data as { extras?: Extras }).extras);
+    w.purpose.load(w, (data as { purpose?: PurposeSave }).purpose);
+    w.discovery.load(w, (data as { discovery?: DiscoverySave }).discovery);
     loadCombat(w, data.combatMissions);
     return w;
   }

@@ -3,6 +3,9 @@
 /*  the camp's current goal, fish, build, sit by the fire, hide from   */
 /*  dinosaurs and storms, and sleep in the cave at night.              */
 /* ------------------------------------------------------------------ */
+import { festivalThink } from "./festival";
+import { tameMul } from "./legends";
+import { creditDeed } from "./heroes";
 import { towerRefuges, towerShelterTick } from "./towerDefence";
 import { roomOf } from "./riderHall";
 import { shieldedAt } from "./dragonShield";
@@ -110,6 +113,9 @@ function repairWaiting(w: World) {
 }
 
 /** How much rain + wet this person's clothes keep off (0..1). */
+/** Work that goes faster (or slower) with the tribe's morale (morale.ts). */
+const WORK_STATES = new Set<HumanState>(["gather", "fish", "build", "farm", "repair", "smith", "craft", "research", "resonate", "cook", "press", "clear"]);
+
 export function rainGuard(h: Human) {
   const o = h.gear.outfit ? OUTFIT_BY_ID[h.gear.outfit] : null;
   return o ? o.rain : 0;
@@ -1373,6 +1379,8 @@ function think(w: World, h: Human) {
 
   // the feast table: carrying the dragon roast over, or in line for a plate (feast.ts)
   if (feastThink(w, h, !!task)) return;
+  // a festival on: come and dance round the fire (festival.ts)
+  if (festivalThink(w, h, !!task)) return;
 
   // 5. hungry → eat from the stockpile
   if (h.hunger > (task ? 0.85 : 0.6) && tribe.foodTotal(w) + (h.hunger > 0.9 ? camp.stock.meat : 0) > 0) {
@@ -1935,6 +1943,14 @@ export function updateHuman(w: World, h: Human, dt: number) {
     }
   }
 
+  // morale: a happy tribe works a little faster, a miserable one a little slower (morale.ts)
+  if (WORK_STATES.has(h.state)) {
+    const mul = w.purpose.morale.workMul();
+    if (mul !== 1) {
+      h.stateT += dt * (mul - 1);
+      dt *= mul;
+    }
+  }
   if (roleAct(w, h, dt)) return;
 
   switch (h.state) {
@@ -2115,10 +2131,12 @@ export function updateHuman(w: World, h: Human, dt: number) {
         // a snack makes friends faster
         const snack = (["crop", "berries"] as Resource[]).find((r) => w.camp.stock[r] > 0);
         if (snack) w.camp.stock[snack]--;
-        d.tame = Math.min(1, d.tame + (snack ? 0.34 : 0.15));
+        // (a legendary beast takes a lot more winning over: legends.ts)
+        d.tame = Math.min(1, d.tame + (snack ? 0.34 : 0.15) * tameMul(w, d));
         say(h, d.tame >= 1 ? "Friends!" : pick(w.rng, ["Easy there…", "Good dino!", "Nice and slow…"]));
         h.stateT = 0;
         if (d.tame >= 1) {
+          creditDeed(w, h, "tame");
           d.owner = true;
           d.homeX = w.camp.x + 160;
           d.homeY = w.camp.y + 160;
@@ -2130,6 +2148,7 @@ export function updateHuman(w: World, h: Human, dt: number) {
           d.herd = 0;
           w.celebrate("New friend!");
           w.toast("🐾", `${h.name} befriended ${d.name} the ${sp(d.species).nick}!${sp(d.species).size > 60 ? " Select a person and tap it to ride." : ""}`, d.x, d.y);
+          w.discovery.legends.tamed(w, d, h);
           go(h, "idle", h.x, h.y);
           h.think = 0;
         }
@@ -2200,7 +2219,7 @@ export function updateHuman(w: World, h: Human, dt: number) {
       h.dir = aim.x >= h.x ? 1 : -1;
       // the bucket brigade (no fire station) throws as fast as it can
       if (h.stateT > (bucketBrigade(w) ? 0.45 : 0.8)) {
-        w.fire.extinguish(w, aim.x, aim.y, TILE * 2.2);
+        creditDeed(w, h, "fire", w.fire.extinguish(w, aim.x, aim.y, TILE * 2.2));
         w.particles.burst(P.Splash, (h.x + aim.x) / 2, (h.y + aim.y) / 2 - 10, 10, 70, { vz: 80, g: 220, size: 2.5, max: 0.7 });
         w.particles.burst(P.Steam, aim.x, aim.y - 4, 4, 20, { vz: 30, size: 10, max: 1.2, color: "rgba(230,230,230,0.6)" });
         w.sfx("hiss", h.x, h.y, 0.7);

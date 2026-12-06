@@ -82,7 +82,7 @@ export const LA_ARC_GROUPS: ArcSpec[] = [
     fields: "OBJECTID,RecallNumber,BRKEY,RouteID,OnUnder,StructureType", name: (p) => `Bridge ${t(p.RecallNumber) || t(p.BRKEY)}`.trim(), detail: (p) => join(p.BRKEY && `structure key ${t(p.BRKEY)}`, p.RouteID && `route ${t(p.RouteID).replace(/_/g, " ")}`), recordId: (p) => t(p.BRKEY) || t(p.OBJECTID),
     note: "LDOTD bridge route events (12,961 statewide). Proximity is context only; condition ratings are in the federal National Bridge Inventory under the structure key." },
   { id: "rail-lines", label: "Rail lines within 250 m", source: "usdot-bts-rail", sourceUrl: "https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_North_American_Rail_Network_Lines/FeatureServer/0", url: "https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_North_American_Rail_Network_Lines/FeatureServer/0", nearbyMeters: 250, empty: "no_features",
-    fields: "OBJECTID,FRAARCID,RROWNER1,TRKRGHTS1,SUBDIV,BRANCH,YARDNAME,NET,TRACKS,PASSNGR", name: (p) => `${t(p.RROWNER1) || "Rail"} line${t(p.SUBDIV) ? `, ${t(p.SUBDIV)} subdivision` : ""}`, detail: (p) => join(p.TRACKS && `${t(p.TRACKS)} track(s)`, p.YARDNAME && `yard ${t(p.YARDNAME)}`, p.PASSNGR && `passenger ${t(p.PASSNGR)}`, p.TRKRGHTS1 && `trackage rights ${t(p.TRKRGHTS1)}`), recordId: (p) => t(p.FRAARCID) || t(p.OBJECTID),
+    fields: "OBJECTID,FRAARCID,RROWNER1,TRKRGHTS1,SUBDIV,BRANCH,YARDNAME,NET,TRACKS,PASSNGR", name: (p) => `${t(p.RROWNER1) || "Rail"} line${t(p.SUBDIV) ? `, ${t(p.SUBDIV)} subdivision` : ""}`, detail: (p) => join(num(p.TRACKS) ? `${t(p.TRACKS)} track(s)` : "", p.YARDNAME && `yard ${t(p.YARDNAME)}`, p.PASSNGR && `passenger ${t(p.PASSNGR)}`, p.TRKRGHTS1 && `trackage rights ${t(p.TRKRGHTS1)}`), recordId: (p) => t(p.FRAARCID) || t(p.OBJECTID),
     note: "USDOT BTS national rail network lines within 250 m. Line positions are network-scale, not survey alignments." },
   // Oil, gas and geology (SONRIS, rights pending)
   { id: "la-oil-gas-wells", label: "Louisiana oil and gas wells (SONRIS) within 2,000 ft", source: "sonris", sourceUrl: `${SONRIS}/OC/MapServer/0`, url: `${SONRIS}/OC/MapServer/0`, nearbyMeters: LA_WELL_RADIUS_METERS, empty: "no_features",
@@ -185,6 +185,15 @@ export async function laLocalZoningGroup(geometry: ParcelGeometry, signal?: Abor
 }
 
 export const laArcGroups = (geometry: ParcelGeometry, signal?: AbortSignal) => LA_ARC_GROUPS.map((spec) => arcGroup(spec, geometry, signal));
+
+/** The national federal groups above (cleared U.S. government sources), reused outside Louisiana. */
+export const FEDERAL_GROUP_IDS = ["rail-lines", "epa-cleanups", "critical-habitat", "huc12-watershed", "nri-tract", "la-levees", "la-leveed-areas", "opportunity-zone"] as const;
+const FEDERAL_NOTES: Partial<Record<(typeof FEDERAL_GROUP_IDS)[number], string>> = {
+  "epa-cleanups": "EPA Superfund, RCRA corrective action and brownfield sites within 500 m. A nearby site is not evidence of contamination on this parcel; state remediation files are not connected.",
+};
+export const federalArcGroups = (geometry: ParcelGeometry, signal?: AbortSignal) => LA_ARC_GROUPS
+  .filter((spec) => (FEDERAL_GROUP_IDS as readonly string[]).includes(spec.id))
+  .map((spec) => arcGroup({ ...spec, note: FEDERAL_NOTES[spec.id as (typeof FEDERAL_GROUP_IDS)[number]] ?? spec.note }, geometry, signal));
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Socrata (data.brla.gov Public Domain; data.nola.gov CC0): parcel-bounded queries, never personal columns.

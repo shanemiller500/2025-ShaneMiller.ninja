@@ -129,14 +129,15 @@ test('statewide records carry the decoded use; Utah stays grey for the building-
   assert.equal(ut.categorySource, undefined);
 });
 
-test('Utah parcels take the county property class from UGRC LIR parcels; only PARCEL_ID and PROP_CLASS are read', async () => {
+test('Utah parcels take the county property class and market value from UGRC LIR parcels; only class, value and acres are read', async () => {
   const calls = [];
   const fetcher = async (url, init) => {
     calls.push({ url, body: String(init.body) });
     return { ok: true, json: async () => ({ features: [
-      { attributes: { PARCEL_ID: '15012510030000', PROP_CLASS: 'Commercial - Office Space' } },
+      { attributes: { PARCEL_ID: '15012510030000', PROP_CLASS: 'Commercial - Office Space', TOTAL_MKT_VALUE: 2000000, PARCEL_ACRES: 0.5 } },
       { attributes: { PARCEL_ID: '15012510040000', PROP_CLASS: 'Commercial - Apartment & Condo' } },
-      { attributes: { PARCEL_ID: '15012520070000', PROP_CLASS: 'Tax Exempt - Government' } },
+      { attributes: { PARCEL_ID: '15012520070000', PROP_CLASS: 'Tax Exempt - Government', TOTAL_MKT_VALUE: 900000, PARCEL_ACRES: null } },
+      { attributes: { PARCEL_ID: '15012540030000', PROP_CLASS: 'Residential', TOTAL_MKT_VALUE: 450000, PARCEL_ACRES: 0.25 } },
       { attributes: { PARCEL_ID: '15012540020000', PROP_CLASS: 'Unknown' } },
     ] }) };
   };
@@ -145,9 +146,15 @@ test('Utah parcels take the county property class from UGRC LIR parcels; only PA
   await classify.fillParcelCategories(features, fetcher);
   assert.equal(calls.length, 1, 'one batched query for the county; unknown counties and classified parcels are skipped');
   assert.match(calls[0].url, /Parcels_SaltLake_LIR\/FeatureServer\/0\/query$/);
-  assert.equal(new URLSearchParams(calls[0].body).get('outFields'), 'PARCEL_ID,PROP_CLASS');
+  assert.equal(new URLSearchParams(calls[0].body).get('outFields'), 'PARCEL_ID,PROP_CLASS,TOTAL_MKT_VALUE,PARCEL_ACRES', 'no owner or mailing fields');
   assert.deepEqual(features.map((f) => f.properties.category), ['commercial', 'residential', 'public', 'other', 'public', 'other']);
   assert.match(features[0].properties.categorySource, /UGRC LIR/);
   assert.equal(features[0].properties.landUse, 'Commercial - Office Space');
   assert.equal(features[3].properties.categorySource, undefined, '"Unknown" leaves the parcel for the building-use step');
+  // Value per acre for "Parcel value per acre": the county's market value over the county's own acreage.
+  assert.deepEqual([features[0].properties.totalValue, features[0].properties.valuePerAcre, features[0].properties.valueBasis], [2000000, 4000000, 'County market value']);
+  assert.equal(features[2].properties.valuePerAcre, null, 'no county acreage: the map leaves the parcel unshaded');
+  assert.equal(features[4].properties.category, 'public', 'an already-classified parcel keeps its class');
+  assert.equal(features[4].properties.valuePerAcre, 1800000, 'but still gets its value');
+  assert.equal(features[3].properties.totalValue, undefined, 'no published value, no value');
 });

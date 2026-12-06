@@ -11,6 +11,8 @@
 /*  Their surface body waits at the cave mouth, hidden ("hide") and    */
 /*  skipped by the surface brain while `h.under` is set.              */
 /* ------------------------------------------------------------------ */
+import { addArtifact, addDeepFind } from "./museum";
+import { creditDeed } from "./heroes";
 import { CAVE_IN, DEEP_DEFS, FIND_AMOUNT, FLOODED, LANDMARKS, LIFT_X, M, MATERIALS, MINE_W } from "../data/mine";
 import { cellsOf, finished, lit, type DeepBuilding } from "./deepBuild";
 import { HELMET_BY_ID } from "../data/colony";
@@ -670,7 +672,8 @@ function work(w: World, m: Miner, h: Human, dt: number) {
         return;
       }
       const skill = Math.min(0.35, Math.floor(m.experience ?? 0) / 12 * 0.07);
-      if (m.t < mine.digTime(cx(job.cell), cy(job.cell), tools) * (lit(mine, cx(job.cell), cy(job.cell)) ? 0.8 : 1) * (1 - skill)) return;
+      // (Deepjaw's jaw over the mine: legends.ts)
+      if (m.t < mine.digTime(cx(job.cell), cy(job.cell), tools) * (lit(mine, cx(job.cell), cy(job.cell)) ? 0.8 : 1) * (1 - skill) * (w.discovery.legends.has("deepjaw") ? 0.87 : 1)) return;
       const r = mine.dig(cx(job.cell), cy(job.cell), tools);
       if (r.ok) m.experience = (m.experience ?? 0) + 1;
       if (r.ok && r.left) {
@@ -699,6 +702,7 @@ function work(w: World, m: Miner, h: Human, dt: number) {
         mine.discoveries.push({ kind: "nugget", name: `${size} ${metal} nugget`, detail: `Found by ${h.name} at ${cy(job.cell) * 6} ft. Worth ${amount} extra ${metal}.`, cell: job.cell });
         m.bubble = { text: `${size.toUpperCase()} ${metal} nugget!`, t: 3 };
         w.toast(metal === "gold" ? "🟡" : "⚪", `${h.name} found a ${size} ${metal} nugget (+${amount} ${metal})!`);
+        if (size === "large" || size === "giant") creditDeed(w, h, "deep");
         mine.sfx.push({ s: "chime", cell: job.cell });
         mine.finds.push({ cell: job.cell, t: 0, metal });
       }
@@ -706,17 +710,20 @@ function work(w: World, m: Miner, h: Human, dt: number) {
         landmarkEvent(w, r.landmark.kind, r.landmark.first, r.landmark.done);
         if (r.landmark.first) mine.discoveries.push({ kind: "landmark", name: LANDMARKS[r.landmark.kind].name, detail: LANDMARKS[r.landmark.kind].signal, cell: job.cell });
         if (r.landmark.first) m.bubble = { text: "What IS this?!", t: 2.5 };
+        if (r.landmark.first) creditDeed(w, h, "deep");
       }
       if (r.r === "diamond" && !w.flags.has("deepDiamond")) {
         w.flags.add("deepDiamond");
         w.discover("diamond");
-        w.toast("💎", `${h.name} found a DIAMOND! Two of them make a diamond drill at the Blacksmith.`);
+        w.headline("💎", `${h.name} found a DIAMOND! Two of them make a diamond drill at the Blacksmith.`);
+        creditDeed(w, h, "deep");
       }
       if (r.event === "cavern") wakeCavern(w, job.cell);
       if (r.fossil) {
         const base = FOSSIL_FINDS[Math.abs((job.cell * 2654435761 + mine.seed) | 0) % FOSSIL_FINDS.length];
         const name = r.damaged ? `cracked ${base}` : base;
-        mine.discoveries.push({ kind: "fossil", name, detail: `Recovered by ${h.name} at ${cy(job.cell) * 6} ft. Stored with the settlement's bone collection.`, cell: job.cell });
+        mine.discoveries.push({ kind: "fossil", name, detail: `Recovered by ${h.name} at ${cy(job.cell) * 6} ft. Kept in the Trophy Hall's collection.`, cell: job.cell });
+        addDeepFind(w, base, !!r.damaged);
         m.bubble = { text: r.damaged ? "Oh no, it cracked!" : "A fossil!", t: 2.5 };
         w.toast("🦴", `${h.name} uncovered a ${name} in the Deep!${r.damaged ? crackHint(w) : ""}`);
         w.discover("fossil");
@@ -728,6 +735,8 @@ function work(w: World, m: Miner, h: Human, dt: number) {
         w.toast("🏺", `${h.name} uncovered a ${name}!${r.damaged ? crackHint(w) : ""}`);
         w.discover("artifact");
         w.civ.addRp(w, r.damaged ? 4 : tools.chisel ? 10 : 8);
+        addArtifact(w, r.artifact, "🏺", !!r.damaged);
+        creditDeed(w, h, "deep");
       } else if (r.r && (r.r === "gold" || r.r === "crystal" || r.r === "meteorite") && !w.flags.has(`deepFind-${r.r}`)) {
         w.flags.add(`deepFind-${r.r}`);
         w.toast(r.r === "gold" ? "🪙" : r.r === "crystal" ? "🔮" : "☄️", `${h.name} struck ${r.r} down in the Deep!`);

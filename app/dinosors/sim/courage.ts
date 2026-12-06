@@ -114,6 +114,7 @@ export function bandDps(w: World, band: Human[], at: { x: number; y: number }) {
 export function courageScore(w: World, h: Human, band: Human[], foes: Foe[]) {
   const hp = foes.reduce((s, f) => s + toughness(f), 0);
   if (hp <= 0) return Infinity;
-  const nerve = Math.min(COURAGE.maxWindow, COURAGE.window + COURAGE.perAlly * Math.max(0, band.length - 1));
+  // (a joyful tribe stands a little longer, a miserable one a little less: morale.ts)
+  const nerve = Math.max(1, Math.min(COURAGE.maxWindow, COURAGE.window + COURAGE.perAlly * Math.max(0, band.length - 1) + w.purpose.morale.courage() + (w.discovery.legends.has("whiteTyrant") ? 0.5 : 0)));
   return (bandDps(w, band, h) * nerve) / hp;
 }

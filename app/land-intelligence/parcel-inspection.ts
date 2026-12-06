@@ -128,6 +128,10 @@ export const PARCEL_INSPECTION_GROUPS = [
   { id: "la-leveed-areas", label: "USACE leveed area", color: "#a8a29e" },
   { id: "opportunity-zone", label: "Qualified Opportunity Zone", color: "#34d399" },
   { id: "la-zoning-local", label: "Parish and city zoning (preview)", color: "#c4b5fd" },
+  // Utah (app/api/land-intelligence/parcel-inspection/utah.ts); queried for Utah parcels and site studies only.
+  { id: "utah-bridges", label: "UDOT bridges and structures within 250 m", color: "#facc15" },
+  { id: "utah-traffic", label: "UDOT traffic counts", color: "#f97316" },
+  { id: "utah-landslides", label: "Mapped landslides (UGS)", color: "#a16207" },
 ] as const;
 
 export function parcelBounds(geometry: ParcelGeometry): [number, number, number, number] {

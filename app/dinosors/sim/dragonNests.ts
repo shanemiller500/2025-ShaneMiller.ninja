@@ -579,7 +579,7 @@ export function hatch(w: World, egg: DragonEgg) {
       parent.waves = 0;
       newDragonStats(parent);
       w.sfx("screech", w.camp.x, w.camp.y, 1.4, 0.3);
-      w.toast("😡", `Far away, ${parent.name} lets out a terrible roar. It knows its egg hatched here. It's growing bigger, and it's coming for the town…`, w.camp.x, w.camp.y);
+      w.headline("😡", `Far away, ${parent.name} lets out a terrible roar. It knows its egg hatched here. It's growing bigger, and it's coming for the town…`, w.camp.x, w.camp.y);
     }
   }
   w.particles.burst(P.Poof, egg.x, egg.y, 14, 70, { size: 10, max: 1, color: "rgba(255,240,220,0.9)" });
@@ -587,7 +587,7 @@ export function hatch(w: World, egg: DragonEgg) {
   for (let i = 0; i < 10; i++) w.particles.spawn(P.Crumb, egg.x, egg.y - 8, { z: 12, vz: 70 + w.dragons.rng() * 60, vx: (w.dragons.rng() - 0.5) * 120, g: 240, size: 3, max: 1, color: i % 2 ? def.look.egg : def.look.spots });
   w.sfx("crack", egg.x, egg.y, 1.2, 1);
   w.sfx("screech", egg.x, egg.y, 0.5, 2.2);
-  w.toast("🐣", `A ${def.name.toLowerCase()} hatched${egg.rare ? " from a golden-flecked egg" : ""}! Meet ${name}. An animal trainer will feed it, calm it and start its lessons.`, egg.x, egg.y);
+  w.headline("🐣", `A ${def.name.toLowerCase()} hatched${egg.rare ? " from a golden-flecked egg" : ""}! Meet ${name}. An animal trainer will feed it, calm it and start its lessons.`, egg.x, egg.y);
   w.discover("dragonHatch", egg.x, egg.y);
   w.celebrate("A baby dragon!");
   return dr;

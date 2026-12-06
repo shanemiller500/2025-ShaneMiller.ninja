@@ -7,6 +7,7 @@ import type { CountySalesLive } from "./county-sales";
 import type { ElPasoLookup } from "./elpaso-property";
 import { validParcelGeometry, type ParcelGeometry } from "./parcel-inspection";
 import { floridaSaleClass, type SaleStatus } from "./property-history";
+import { UTAH_LIR_ATTRIBUTION, utahLirRecord, type UtahLirRecord } from "./utah-lir";
 
 /** `status`/`comparable` only when the source publishes a qualification; otherwise the sale is of unknown market character. */
 export type ParcelSale = {
@@ -65,6 +66,18 @@ export type ParcelDetail = {
   publicLand?: string;
   specialFeaturesValue?: number | null;
   schoolDistrict?: string;
+  /** Utah county record (UGRC LIR): taxing-district number, floors, primary-residence flag, exemption type, material. */
+  taxDistrict?: string;
+  floors?: number | null;
+  primaryResidence?: string;
+  taxExemptType?: string;
+  constructionMaterial?: string;
+  /** Shown in place of "Not in this feed" when the source deliberately publishes no owner name (Utah). */
+  ownerNote?: string;
+  /** Public office contact for the county recorder, as published on the statewide record (Utah). */
+  recorderContact?: string;
+  /** Utah: whether the county Land Information Record answered for this parcel. */
+  utahRecord?: { status: "ready" | "no_record" | "unavailable"; county: string; asOf: string; attribution: string };
   /** The recorded document the statewide record cites (North Carolina deed book/page). */
   sourceDocument?: { reference: string; date: string };
   /** Louisiana parish layer: which parish publisher answered, its rights state and its further published facts. */
@@ -81,7 +94,7 @@ export type ParcelDetail = {
 // Louisiana parish layers list theirs in louisiana-parishes.ts (laDetailFields).
 export const PARCEL_DETAIL_FIELDS: Record<StatewideParcelSource["id"], string> = {
   co: "OBJECTID,parcel_id,countyName,situsAdd,sitAddCty,landAcres,zoningCode,zoningDesc,landUseDsc,dateReceived,URL,owner,owner2,account,subName,block,lot,saleDate,salePrice,apprValTot,asedValTot,legalDesc,landSqft",
-  ut: "OBJECTID,PARCEL_ID,PARCEL_ADD,PARCEL_CITY,OWN_TYPE,ParcelsCur,County,CoParcel_URL,RECORDER",
+  ut: "OBJECTID,PARCEL_ID,PARCEL_ADD,PARCEL_CITY,PARCEL_ZIP,OWN_TYPE,ParcelsCur,County,CoParcel_URL,RECORDER",
   wa: "OBJECTID,PARCEL_ID_NR,ORIG_PARCEL_ID,SITUS_ADDRESS,SITUS_CITY_NM,COUNTY_NM,FIPS_NR,LANDUSE_CD,VALUE_LAND,VALUE_BLDG,DATA_LINK",
   fl: "OBJECTID,PARCEL_ID,ALT_KEY,CO_NO,PHY_ADDR1,PHY_CITY,DOR_UC,LND_SQFOOT,LND_VAL,ASMNT_YR,OWN_NAME,JV,AV_SD,AV_NSD,TV_SD,TV_NSD,ACT_YR_BLT,EFF_YR_BLT,TOT_LVG_AR,NO_BULDNG,S_LEGAL,SALE_PRC1,SALE_YR1,SALE_MO1,OR_BOOK1,OR_PAGE1,CLERK_NO1,QUAL_CD1,VI_CD1,M_PAR_SAL1,SALE_PRC2,SALE_YR2,SALE_MO2,OR_BOOK2,OR_PAGE2,CLERK_NO2,QUAL_CD2,VI_CD2,M_PAR_SAL2,NO_RES_UNT,IMP_QUAL,CONST_CLAS,JV_HMSTD,DT_LAST_IN,PUBLIC_LND,SPEC_FEAT_",
   nc: "objectid,parno,altparno,cntyname,siteadd,scity,gisacres,parusedesc,owntype,landval,revisedate,ownname,parval,improvval,saledate,saledatetx,sourceref,sourcedate,structno,legdecfull,structyear",
@@ -185,7 +198,18 @@ export async function queryParcelDetail(key: string): Promise<ParcelDetail | nul
     const attributes = json.features?.[0]?.attributes;
     return attributes && typeof attributes === "object" ? attributes as Record<string, unknown> : null;
   };
-  if (!isLaSource(source)) { const attributes = await read(PARCEL_DETAIL_FIELDS[source.id]); return attributes ? normalizeParcelDetail(source, attributes) : null; }
+  if (!isLaSource(source)) {
+    const attributes = await read(PARCEL_DETAIL_FIELDS[source.id]);
+    if (!attributes) return null;
+    const detail = normalizeParcelDetail(source, attributes);
+    // Utah: the county's Land Information Record adds values, acres and building facts. A failure keeps the statewide record.
+    if (source.id === "ut") {
+      const county = detail.parcel.county;
+      try { applyUtahLir(detail, await utahLirRecord(county, detail.parcel.id)); }
+      catch { detail.utahRecord = { status: "unavailable", county, asOf: "", attribution: UTAH_LIR_ATTRIBUTION }; }
+    }
+    return detail;
+  }
   // Some parish servers silently return no rows when one requested field misbehaves (EBR's SALE_YEAR did): retry once
   // with the light map fields, so a schema change shows fewer facts instead of losing the record.
   const attributes = await read(laDetailFields(source)) ?? await read(source.fields);
@@ -243,6 +267,16 @@ export function normalizeParcelDetail(source: ParcelSource, a: Record<string, un
     detail.valueLabels.market = "County actual value";
     detail.valueLabels.taxable = "Statewide taxable value";
     detail.valueNote = "Actual value is the county assessor's valuation, not a sale price. The statewide taxable value can differ from the county's assessed value and tax bill; use the county assessor for those.";
+  } else if (source.id === "ut") {
+    // The statewide layer publishes a generalised ownership class only; names are left out by design (UGRC: counties'
+    // data-sales attributes are excluded), so no owner is ever inferred from neighbouring parcels or other sources.
+    const ownType = str(a.OWN_TYPE);
+    detail.ownerNote = `Not published: Utah's statewide parcel layer gives an ownership class only${ownType ? ` (${ownType})` : ""}, not owner names. The county recorder holds the owner of record.`;
+    const phone = str(a.RECORDER);
+    if (/^[\d\s()+.-]{7,20}$/.test(phone)) detail.recorderContact = `County recorder's office: ${phone}`;
+    const zip = str(a.PARCEL_ZIP);
+    if (zip && parcel.address && !parcel.address.includes(zip)) parcel.address = `${parcel.address} ${zip}`;
+    detail.valueNote = "Utah does not disclose sale prices. County values come from the assessor's Land Information Record when it answers.";
   } else if (source.id === "wa") {
     detail.assessedLand = positive(a.VALUE_LAND);
     detail.assessedImprovements = positive(a.VALUE_BLDG);
@@ -315,5 +349,40 @@ export function normalizeParcelDetail(source: ParcelSource, a: Record<string, un
     detail.valueYear = str(a.TAXROLLYEAR);
     detail.schoolDistrict = str(a.SCHOOLDIST);
   }
+  return detail;
+}
+
+const day = (raw: unknown) => { const n = Number(raw); return raw != null && raw !== "" && Number.isFinite(n) && n > 0 ? new Date(n).toISOString().slice(0, 10) : ""; };
+/**
+ * Adds a Utah county Land Information Record (UGRC LIR, CC BY 4.0) to the statewide record. Values are the county
+ * assessor's market values, never sale prices; nothing is calculated from them here.
+ */
+export function applyUtahLir(detail: ParcelDetail, lir: UtahLirRecord | null) {
+  const county = detail.parcel.county;
+  if (!lir) { detail.utahRecord = { status: "no_record", county, asOf: "", attribution: UTAH_LIR_ATTRIBUTION }; return detail; }
+  const asOf = day(lir.CURRENT_ASOF);
+  detail.utahRecord = { status: "ready", county: str(lir.COUNTY_NAME) || county, asOf, attribution: UTAH_LIR_ATTRIBUTION };
+  detail.estimatedMarketValue = positive(lir.TOTAL_MKT_VALUE);
+  detail.assessedLand = positive(lir.LAND_MKT_VALUE);
+  detail.valueLabels.market = "County market value";
+  detail.valueLabels.land = "County land market value";
+  if (asOf) detail.valueYear = `as of ${asOf}`;
+  detail.deedAcres = positive(lir.PARCEL_ACRES);
+  detail.yearBuilt = year(lir.BUILT_YR);
+  detail.effectiveYearBuilt = year(lir.EFFBUILT_YR);
+  const sqft = positive(lir.BLDG_SQFT);
+  if (sqft != null) detail.buildingSqft = sqft;
+  detail.floors = positive(lir.FLOORS_CNT);
+  detail.residentialUnits = positive(lir.HOUSE_CNT);
+  detail.constructionMaterial = str(lir.CONST_MATERIAL);
+  detail.subdivision = str(lir.SUBDIV_NAME) || detail.subdivision;
+  detail.accountNumber = str(lir.SERIAL_NUM) || detail.accountNumber;
+  detail.taxDistrict = str(lir.TAX_DISTRICT);
+  detail.taxExemptType = str(lir.TAXEXEMPT_TYPE);
+  const primary = str(lir.PRIMARY_RES).toUpperCase();
+  detail.primaryResidence = primary === "Y" ? "Yes (county flag)" : primary === "N" ? "No (county flag)" : "";
+  const propertyClass = [str(lir.PROP_CLASS), str(lir.PROP_TYPE)].filter((part) => part && !/^unknown$/i.test(part)).join(" · ");
+  if (propertyClass && !detail.parcel.landUse) detail.parcel = { ...detail.parcel, landUse: propertyClass };
+  detail.valueNote = `County market and land values are the ${detail.utahRecord.county} assessor's figures${asOf ? ` (record as of ${asOf})` : ""}, not sale prices; Utah does not disclose sale prices. Primary residences are taxed on 55% of market value (Utah's 45% residential exemption); the county treasurer has the bill. ${UTAH_LIR_ATTRIBUTION}`;
   return detail;
 }

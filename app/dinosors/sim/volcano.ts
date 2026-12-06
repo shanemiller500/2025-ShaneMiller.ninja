@@ -275,7 +275,7 @@ export class Volcano {
     w.shake(16, 6);
     w.sfx("rumble", this.x, this.y, 1.6);
     w.alarm(this.x, this.y, 6000, 1, "😱", true);
-    if (!quiet) w.toast("☄️", "The asteroid cracked the volcano! The ground is shaking — MEGA ERUPTION incoming!", this.x, this.y);
+    if (!quiet) w.headline("☄️", "The asteroid cracked the volcano! The ground is shaking — MEGA ERUPTION incoming!", this.x, this.y);
     return true;
   }
 
@@ -464,9 +464,9 @@ export class Volcano {
     w.discover("eruption", this.x, this.y);
     if (mega) {
       w.discover("megaEruption", this.x, this.y);
-      w.toast("🌋", "MEGA ERUPTION!!! Lava rivers, flying rocks and an ash cloud — everybody take cover!", this.x, this.y, FACTS.volcano);
+      w.headline("🌋", "MEGA ERUPTION!!! Lava rivers, flying rocks and an ash cloud — everybody take cover!", this.x, this.y, FACTS.volcano);
       w.celebrate("RUN!!");
-    } else w.toast("🌋", "ERUPTION! Everybody run!", this.x, this.y, FACTS.volcano);
+    } else w.headline("🌋", "ERUPTION! Everybody run!", this.x, this.y, FACTS.volcano);
   }
 
   private launchRock(w: World, power = 1) {

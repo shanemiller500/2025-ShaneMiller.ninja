@@ -6,7 +6,7 @@ import { HostSkippedError, hostSkipped, noteHostFailure, noteHostSuccess } from 
 export type SiteLocation = { state: string; stateFips: string; county: { fips: string; name: string } | null; method: "census" | "parish_box" | "unknown" };
 const TIGER = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query";
 const cache = new Map<string, SiteLocation>();
-const STATES: Record<string, string> = { "22": "Louisiana", "08": "Colorado" };
+const STATES: Record<string, string> = { "22": "Louisiana", "08": "Colorado", "49": "Utah" };
 
 export function parishByBox([lng, lat]: [number, number]) {
   const hits = LA_PARISHES.filter((p) => lng >= p.bbox[0] && lng <= p.bbox[2] && lat >= p.bbox[1] && lat <= p.bbox[3]);

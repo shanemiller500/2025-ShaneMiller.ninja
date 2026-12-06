@@ -19,7 +19,8 @@ import { coloradoAmlGroup, mineGroup, underminedGroup } from "./underground";
 import { coloradoDistrictsGroup, expansiveSoilsGroup, schoolsGroup, structuresGroup, wildfireGroup } from "./open-enrichments";
 import { LOCAL_GROUPS, localGisGroups } from "./local-gis";
 import { isLaKey, laWithheld } from "@/app/land-intelligence/louisiana-parishes";
-import { LA_ARC_GROUPS, louisianaGroups } from "./louisiana";
+import { FEDERAL_GROUP_IDS, federalArcGroups, LA_ARC_GROUPS, louisianaGroups } from "./louisiana";
+import { UTAH_GROUP_IDS, utahGroups } from "./utah";
 import { nfipTractGroup } from "./louisiana-nfip";
 
 export const runtime = "nodejs";
@@ -28,13 +29,13 @@ const reportCache = new Map<string, { expires: number; report: ParcelInspectionR
 const geometryCache = new Map<string, { expires: number; geometry: ParcelGeometry }>();
 const geometryInFlight = new Map<string, Promise<ParcelGeometry | null>>();
 const reportsInFlight = new Map<string, Flight>();
-// 11: Louisiana site studies and streaming (L3) merged with per-source retries (main).
-const INSPECTION_VERSION = "11";
+// 11: Louisiana site studies and streaming (L3) merged with per-source retries (main). 12: Utah groups (UDOT, UGS, federal).
+const INSPECTION_VERSION = "12";
 /** Every group shares this budget: a provider that has not answered by then is reported as such, not waited for. */
 const INSPECTION_BUDGET_MS = 10_000;
 /** Louisiana groups (Louisiana parcels and Louisiana site studies only). */
 const LA_GROUP_IDS = [...LA_ARC_GROUPS.map((group) => group.id), "la-buildings", "la-permits", "la-planning", "nsi-structures", "la-subsidence", "la-zoning-local", "la-distress", "nfip-tract-claims"];
-const RETRY_IDS = new Set([...Object.keys(PROVIDER_POLICY), "karst", "mines", "undermined-areas", "colorado-aml", "survey-control", "groundwater-sites", "colorado-local-roads", "colorado-bridges", "denver-storm", "colorado-tanks", "oil-gas-wells", "florida-subsidence", "structures", "expansive-soils", "wildfire-hazard", "colorado-districts", "schools", ...LOCAL_GROUPS.map((group) => group.id), ...LA_GROUP_IDS]);
+const RETRY_IDS = new Set([...Object.keys(PROVIDER_POLICY), "karst", "mines", "undermined-areas", "colorado-aml", "survey-control", "groundwater-sites", "colorado-local-roads", "colorado-bridges", "denver-storm", "colorado-tanks", "oil-gas-wells", "florida-subsidence", "structures", "expansive-soils", "wildfire-hazard", "colorado-districts", "schools", ...LOCAL_GROUPS.map((group) => group.id), ...LA_GROUP_IDS, ...UTAH_GROUP_IDS]);
 
 function waitForReport(promise: Promise<ParcelInspectionReport>, signal?: AbortSignal) {
   if (!signal) return promise;
@@ -237,6 +238,7 @@ async function buildReport(cacheKey: string, parcelKey: string, geometry: Parcel
   const isColorado = site ? inColoradoBox(parcelBounds(geometry)) : parcelKey.startsWith("co:");
   // Louisiana groups: Louisiana parish parcels, and site studies located in Louisiana (Census county, else the parish boxes).
   const isLouisiana = site ? site.state === "Louisiana" || (!site.state && inLouisianaBox(site.center)) : isLaKey(parcelKey);
+  const isUtah = site ? site.state === "Utah" : parcelKey.startsWith("ut:");
   // Groups stop at the shared budget; the caller's cancel still stops everything.
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(INSPECTION_BUDGET_MS)]);
   const jobs: { ids: string[]; run: () => Promise<InspectionGroup | InspectionGroup[]> }[] = [
@@ -261,6 +263,8 @@ async function buildReport(cacheKey: string, parcelKey: string, geometry: Parcel
     { ids: LOCAL_GROUPS.map((group) => group.id), run: () => localGisGroups(geometry, parcelKey, signal, retryGroups) },
     // Louisiana only: other states' reports are unchanged.
     ...(isLouisiana ? [{ ids: LA_GROUP_IDS, run: () => Promise.all([...louisianaGroups(geometry, signal, !!site), nfipTractGroup(geometry, signal)]) }] : []),
+    // Utah: UDOT bridges and traffic, UGS landslides, and the national federal groups first built for Louisiana.
+    ...(isUtah ? [{ ids: [...UTAH_GROUP_IDS, ...FEDERAL_GROUP_IDS], run: () => Promise.all([...utahGroups(geometry, signal), ...federalArcGroups(geometry, signal)]) }] : []),
   ];
   const selected = retryGroups ? jobs.filter((job) => job.ids.some((id) => retryGroups.includes(id))) : jobs;
   // Each group is streamed (onGroup) the moment it answers, with its own wall time.

@@ -12,14 +12,19 @@ export interface Toast {
   fact?: string;
   x?: number;
   y?: number;
+  /** a headline (sim/headlines.ts): a banner even with pop-ups off, and under "Big events" in the list */
+  major?: boolean;
 }
 
 /**
  * Messages: they no longer pop up over the game (too many). They go into a 🔔 list under the clock instead
  * (newest first, with 📍 to fly there and 💡 for the fact); pop-ups can be switched back on from the list.
  */
-export default function Toasts({ toasts, log, unread, popups, onDismiss, onGo, onTogglePopups, onRead }: {
+export default function Toasts({ toasts, headline, onHeadlineDone, log, unread, popups, onDismiss, onGo, onTogglePopups, onRead }: {
   toasts: Toast[];
+  /** the latest big event, shown as a banner whatever the pop-up setting */
+  headline: Toast | null;
+  onHeadlineDone: (id: number) => void;
   log: Toast[];
   unread: number;
   popups: boolean;
@@ -33,12 +38,14 @@ export default function Toasts({ toasts, log, unread, popups, onDismiss, onGo, o
   useClickAway(open, boxRef, () => setOpen(false), false);
   return (
     <>
-      {popups && (
-        <div className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+84px)] z-30 flex flex-col items-center gap-2 px-3 sm:top-4">
+      {(popups || headline) && (
+        <div className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+84px)] z-30 flex flex-col items-center gap-2 px-3 sm:top-[84px]">
           <AnimatePresence initial={false} mode="wait">
-            {toasts.slice(-1).map((t) => (
-              <ToastPill key={t.id} t={t} onDismiss={onDismiss} onGo={onGo} />
-            ))}
+            {headline ? (
+              <ToastPill key={headline.id} t={headline} onDismiss={onHeadlineDone} onGo={onGo} />
+            ) : (
+              popups && toasts.slice(-1).map((t) => <ToastPill key={t.id} t={t} onDismiss={onDismiss} onGo={onGo} />)
+            )}
           </AnimatePresence>
         </div>
       )}
@@ -72,6 +79,8 @@ export function MessageFeed({ log, popups, onTogglePopups, onGo }: {
   onTogglePopups: (on: boolean) => void;
   onGo: (x: number, y: number) => void;
 }) {
+  const [big, setBig] = useState(false);
+  const shown = big ? log.filter((t) => t.major) : log;
   return (
     <>
       <div className="flex items-center justify-between gap-2 px-1 pb-2">
@@ -81,9 +90,17 @@ export function MessageFeed({ log, popups, onTogglePopups, onGo }: {
           Pop-ups
         </label>
       </div>
-      {log.length === 0 && <p className="px-1 py-3 text-[13px] text-white/55">Nothing yet. News from the tribe will collect here.</p>}
+      <div role="tablist" aria-label="Which messages" className="mb-2 flex gap-1 px-1">
+        {([["All", false], ["⭐ Big events", true]] as const).map(([label, on]) => (
+          <button key={label} type="button" role="tab" aria-selected={big === on} onClick={() => setBig(on)}
+            className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold transition active:scale-95 ${big === on ? "bg-amber-300 text-slate-900" : "bg-white/10 text-white/75 hover:bg-white/15"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {shown.length === 0 && <p className="px-1 py-3 text-[13px] text-white/55">{big ? "No big events yet. Sieges, raids, eruptions, heroes and new Ages will show up here." : "Nothing yet. News from the tribe will collect here."}</p>}
       <div className="space-y-1">
-        {log.map((t) => <LogRow key={t.id} t={t} onGo={onGo} />)}
+        {shown.map((t) => <LogRow key={t.id} t={t} onGo={onGo} />)}
       </div>
     </>
   );
@@ -93,7 +110,7 @@ function LogRow({ t, onGo }: { t: Toast; onGo: (x: number, y: number) => void })
   const [fact, setFact] = useState(false);
   const where = t.x !== undefined && t.y !== undefined && t.x >= 0;
   return (
-    <div className="rounded-2xl bg-white/5 px-2.5 py-1.5">
+    <div className={`rounded-2xl px-2.5 py-1.5 ${t.major ? "bg-amber-300/10 ring-1 ring-amber-300/30" : "bg-white/5"}`}>
       <div className="flex items-start gap-2">
         <span className="text-lg leading-tight">{t.icon}</span>
         <span className="flex-1 text-[12.5px] leading-snug text-white/90">{t.text}</span>
@@ -120,9 +137,9 @@ function ToastPill({ t, onDismiss, onGo }: { t: Toast; onDismiss: (id: number) =
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;
   useEffect(() => {
-    const id = window.setTimeout(() => dismiss.current(t.id), 6000);
+    const id = window.setTimeout(() => dismiss.current(t.id), t.major ? 8000 : 6000);
     return () => window.clearTimeout(id);
-  }, [t.id]);
+  }, [t.id, t.major]);
   const where = t.x !== undefined && t.y !== undefined && t.x >= 0;
   return (
     <motion.div
@@ -132,14 +149,16 @@ function ToastPill({ t, onDismiss, onGo }: { t: Toast; onDismiss: (id: number) =
       animate={{ y: 0, opacity: 1, scale: 1 }}
       exit={{ y: -24, opacity: 0, scale: 0.96 }}
       transition={{ type: "spring", stiffness: 420, damping: 30 }}
-      className="dl-glass pointer-events-auto w-full max-w-[min(92vw,30rem)] rounded-3xl px-4 py-2.5 shadow-xl"
+      className={`dl-glass pointer-events-auto w-full max-w-[min(92vw,30rem)] rounded-3xl px-4 py-2.5 shadow-xl ${t.major ? "ring-2 ring-amber-300/60" : ""}`}
+      role={t.major ? "status" : undefined}
     >
+      {t.major && <div className="mb-0.5 text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">⭐ Big event</div>}
       <div className="flex items-center gap-2.5">
         <span className="text-2xl leading-none">{t.icon}</span>
         <span className="text-[15px] font-semibold leading-snug">{t.text}</span>
         {where && (
           <button type="button" title="Show me" onClick={() => onGo(t.x!, t.y!)} className="ml-1 shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-sm font-bold hover:bg-white/25 active:scale-95">
-            📍
+            📍{t.major && <span className="ml-1 hidden text-xs sm:inline">Show me</span>}
           </button>
         )}
         {t.fact && (

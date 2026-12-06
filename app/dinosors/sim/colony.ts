@@ -3,6 +3,8 @@
 /*  resource deposits, the armory and the forge queue. Walls, towers,  */
 /*  farms and raids stay in tribe.ts; huts stay in camp.ts.            */
 /* ------------------------------------------------------------------ */
+import { BED_FOSSILS, addArtifact, addFossil } from "./museum";
+import { greatWorkBlock } from "./greatWorks";
 import { hallTick } from "./riderHall";
 import { castleReservedTiles } from "./castleCompound";
 import { armourHit, scorpionMaxHp, scorpionWorks } from "./scorpionArmor";
@@ -110,6 +112,8 @@ export class Colony {
 
   canPlace(w: World, kind: BuildingKind, x: number, y: number): string | null {
     if (ANIMAL_KINDS.has(kind) && insideWalls(w, x, y)) return "Animals live outside the walls: put it outside the gates.";
+    const great = greatWorkBlock(w, kind);
+    if (great) return great;
     const def = BUILDINGS[kind];
     const fp = this.footprint(kind, x, y);
     const occupied = this.occupied(w, kind !== "path");
@@ -535,14 +539,16 @@ export class Colony {
     n.amount -= take;
     w.particles.burst(P.Rock, n.x, n.y, 4, 40, { vz: 60, g: 200, size: 2.5, max: 0.7, color: def.color });
     if (n.kind === "artifact") {
+      // a relic for the Trophy Hall (museum.ts), and its carvings give the researchers a clue
       const a = ARTIFACTS[Math.floor(w.rng() * ARTIFACTS.length)];
-      w.toast(a.icon, `The diggers found ${a.name}!`, n.x, n.y);
+      const first = addArtifact(w, a.name, a.icon);
+      w.civ.addRp(w, first ? 6 : 2);
+      w.toast(a.icon, first ? `The diggers found ${a.name}! It goes to the Trophy Hall${this.finished("museum") ? "" : " (build one to show it off)"}, and the researchers study it.` : `The diggers found another ${a.name.replace(/^(a|an) /, "")}: a fine spare for the Trophy Hall.`, n.x, n.y);
       w.discover("artifact", n.x, n.y);
-      w.camp.stock.gold += 1;
-    } else if (n.kind === "fossil") {
-      const s = ["trex", "trike", "brachio", "stego", "raptor", "ptera"][Math.floor(w.rng() * 6)] as Dino["species"];
-      w.addItem("fossil", n.x + 20, n.y + 8, { species: s });
-      w.toast("🦴", `A ${sp(s).nick} fossil came out of the bone bed!`, n.x, n.y);
+    } else if (n.kind === "fossil" && !w.discovery.mysteries.giantDig(w, n)) {
+      // (the hidden giant bone bed is the Giant Bones mystery's; otherwise the same one roll as ever picks the animal: any of the fossil sets' species)
+      const s = BED_FOSSILS[Math.floor(w.rng() * BED_FOSSILS.length)];
+      if (!addFossil(w, s, n.x, n.y, "from the bone bed")) w.toast("🦴", `Another ${sp(s).nick} fossil came out of the bone bed: a spare for the Trophy Hall.`, n.x, n.y);
       w.discover("fossil", n.x, n.y);
     }
     if (n.amount <= 0) {
@@ -717,7 +723,8 @@ export class Colony {
     const cost = this.craftCost(id);
     if (this.craftT <= 0 && !this.affordable(w, cost)) return false;
     if (this.craftT <= 0) for (const [r, n] of Object.entries(cost) as [Resource, number][]) w.camp.stock[r] -= n;
-    this.craftT += dt;
+    // Ashback's fire-proof scales line the forge (legends.ts)
+    this.craftT += dt * (w.discovery.legends.has("ashback") ? 1.25 : 1);
     if (w.rng() < dt * 5) w.particles.spawn(P.Spark, h.x + h.dir * 10, h.y, { z: 10, vz: 40, vx: (w.rng() - 0.5) * 60, g: 200, size: 1.6, max: 0.4, color: "#ffd27a" });
     if (w.rng() < dt * 3) w.sfx("clack", h.x, h.y, 0.4);
     if (this.craftT < 6) return false;
@@ -1039,6 +1046,7 @@ export class Colony {
         b.hp -= dt * 30 * heat * (STONEWORK.has(b.kind) ? 0.15 : b.kind === "blacksmith" ? 0.3 : 1);
         if (b.hp <= 0) {
           w.toast("🔥", `The ${BUILDINGS[b.kind].name.toLowerCase()} burned down!`, b.x, b.y);
+          w.purpose.morale.bump("A building burned down", "🔥", -4, 420);
           w.particles.burst(P.Smoke, b.x, b.y, 10, 40, { vz: 30, size: 14, max: 2, color: "rgba(60,55,50,0.6)" });
           b.built = 0.01;
           b.have = {};

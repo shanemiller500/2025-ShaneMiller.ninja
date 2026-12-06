@@ -522,7 +522,7 @@ function JobsTab({ snap, engine }: { snap: Snapshot; engine: Engine }) {
             <div key={p.id} className="rounded-2xl bg-white/5 p-2">
               <div className="flex items-center justify-between text-[13px] font-bold">
                 <button type="button" onClick={() => { const h = engine.world.humans.find((x) => x.id === p.id); if (h) { engine.select(h.id); engine.flyTo(h.x, h.y); } }} className="hover:underline">
-                  {ROLE_BY_ID[eff]?.icon} {p.name}
+                  {ROLE_BY_ID[eff]?.icon} {p.name}{p.title && <span className="text-amber-300"> {p.title}</span>}
                   {p.protectedAs && <span title={p.guarded ? `${PROTECTED_INFO[p.protectedAs].name}: protected from bulk job changes` : `${PROTECTED_INFO[p.protectedAs].name} (not protected right now)`} className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] ${p.guarded ? "bg-indigo-400/25 text-indigo-100" : "bg-white/10 text-white/50"}`}>{PROTECTED_INFO[p.protectedAs].icon} {PROTECTED_INFO[p.protectedAs].name}</span>}
                 </button>
                 <span className="text-[11px] font-semibold text-white/50">{p.role === "auto" ? `Auto → ${ROLE_BY_ID[eff]?.name}` : ROLE_BY_ID[p.role].name}</span>

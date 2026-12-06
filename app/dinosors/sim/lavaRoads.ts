@@ -750,7 +750,7 @@ function done(w: World, s: State, wk: LavaWork) {
   const road = s.roads.get(wk.vi);
   if (road && road.works.every(standing) && !w.flags.has("lavaRoadDone")) {
     w.flags.add("lavaRoadDone");
-    w.toast("🛤️", "The FIRE ROAD is finished: from the Lava Castle all the way to the Yeti castle. Expect FIRE MARCHES.", wk.x, wk.y);
+    w.headline("🛤️", "The FIRE ROAD is finished: from the Lava Castle all the way to the Yeti castle. Expect FIRE MARCHES.", wk.x, wk.y);
   }
 }
 
@@ -955,10 +955,10 @@ function marchTick(w: World, s: State, road: Road, subs: Dino[]) {
       emote(d, "🔥", 1.6);
     }
     if (sp.to === "camp") {
-      w.toast("🔥", `A FIRE MARCH is coming for OUR CAMP! ${pick.length} Lava Monsters in lava suits are on the fire road${sp.works.some((o) => o.kind === "bridge") ? " over the lava bridge" : ""}. Fill the water stores: buckets, hoses, water cannons and water wagons are what beat them.`, pick[0].x, pick[0].y);
+      w.headline("🔥", `A FIRE MARCH is coming for OUR CAMP! ${pick.length} Lava Monsters in lava suits are on the fire road${sp.works.some((o) => o.kind === "bridge") ? " over the lava bridge" : ""}. Fill the water stores: buckets, hoses, water cannons and water wagons are what beat them.`, pick[0].x, pick[0].y);
     } else if (!w.flags.has("lavaMarch")) {
       w.flags.add("lavaMarch");
-      w.toast("🔥", `A FIRE MARCH! ${pick.length} Lava Monsters in their lava suits are walking the fire road to the Yeti castle, two of them carrying a HEARTH (a cauldron of lava on poles) to keep them warm on the snow. Smash the hearth and they'll freeze.`, pick[0].x, pick[0].y);
+      w.headline("🔥", `A FIRE MARCH! ${pick.length} Lava Monsters in their lava suits are walking the fire road to the Yeti castle, two of them carrying a HEARTH (a cauldron of lava on poles) to keep them warm on the snow. Smash the hearth and they'll freeze.`, pick[0].x, pick[0].y);
     }
     return;
   }
@@ -987,7 +987,7 @@ function marchTick(w: World, s: State, road: Road, subs: Dino[]) {
     b.t = 0;
     if (b.sp.to === "yeti" && !w.flags.has("lavaMarchArrive")) {
       w.flags.add("lavaMarchArrive");
-      w.toast("⚔️", "The fire march has reached the Yeti castle! Fire and ice, at each other's door.", b.sp.goal.x, b.sp.goal.y);
+      w.headline("⚔️", "The fire march has reached the Yeti castle! Fire and ice, at each other's door.", b.sp.goal.x, b.sp.goal.y);
     }
   } else if ((b.phase === "fight" && b.t > FIGHT_LEN) || (b.phase === "out" && b.t > 420)) {
     b.phase = "home";

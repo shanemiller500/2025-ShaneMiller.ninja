@@ -13,6 +13,7 @@ import { go, say } from "./humans";
 import { pick } from "./rng";
 import type { Human, WeatherKind } from "./types";
 import { season } from "./seasons";
+import { GREAT_WORK } from "./greatWorks";
 import type { World } from "./world";
 
 export const SKY_LEVELS: { at: number; name: string; icon: string; text: string }[] = [
@@ -82,7 +83,8 @@ export class Sky {
     }
     if (this.watcher && cur) {
       const before = this.level();
-      this.knowledge += dt * GAIN;
+      // (a Grand Observatory: twice as fast)
+      this.knowledge += dt * GAIN * (w.discovery.greatWorks.has(w, "observatory") ? GREAT_WORK.skyGain : 1);
       if (w.rng() < dt * 0.04) say(cur, pick(w.rng, ["So many stars…", "The moon moved!", "That one's bright.", "Ooh, a shooting star!"]));
       const after = this.level();
       if (after > before) {

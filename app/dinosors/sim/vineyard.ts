@@ -142,6 +142,7 @@ export function maybeDrink(w: World, h: Human) {
   h.drankAt = w.elapsed;
   h.energy = Math.min(1, h.energy + 0.25);
   h.fear = Math.max(0, h.fear - 0.3);
+  w.purpose.morale.bump("A cup of wine by the fire", "🍷", 0.5, 300);
   if (w.rng() < 0.4) say(h, pick(w.rng, ["Cheers! 🍷", "Good wine!", "Ahh, that's nice.", "To the tribe!"]));
   return true;
 }

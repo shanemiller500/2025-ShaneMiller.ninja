@@ -193,17 +193,17 @@ export class Almanac {
           p.homeY = y + (w.rng() - 0.5) * 300;
           setState(p, "migrate", p.homeX, p.homeY);
         }
-        if (pack[0]) w.toast("🐾", `${d.start} (${sp(species).nick}s)`, pack[0].x, pack[0].y);
+        if (pack[0]) w.headline("🐾", `${d.start} (${sp(species).nick}s)`, pack[0].x, pack[0].y);
         return;
       }
       case "newcomers":
-        if (w.population.spawnWanderers(w).length) w.toast(d.icon, d.start);
+        if (w.population.spawnWanderers(w).length) w.headline(d.icon, d.start);
         return;
       case "eruption":
-        if (w.fireMountain.trigger(w, false)) w.toast(d.icon, d.start, w.fireMountain.x, w.fireMountain.y);
+        if (w.fireMountain.trigger(w, false)) w.headline(d.icon, d.start, w.fireMountain.x, w.fireMountain.y);
         return;
       default:
-        w.toast(d.icon, d.start);
+        w.headline(d.icon, d.start);
     }
   }
 

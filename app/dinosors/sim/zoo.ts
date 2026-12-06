@@ -307,7 +307,7 @@ export function zooView(w: World, b: Building) {
   const d = beastIn(w, b);
   const meal = d ? meals.get(d) : null;
   return {
-    beast: d ? { id: d.id, name: beastName(d), emoji: d.species === "yeti" ? "❄️" : "🦂", health: d.health, hungry: !!meal?.missed, nextMeal: meal ? Math.max(0, Math.round(FEED_EVERY - (w.elapsed - meal.at))) : FEED_EVERY } : null,
+    beast: d ? { id: d.id, name: beastName(d), emoji: d.species === "yeti" ? "❄️" : d.species === "dinoScorpion" ? "🦂" : "🌟", health: d.health, hungry: !!meal?.missed, nextMeal: meal ? Math.max(0, Math.round(FEED_EVERY - (w.elapsed - meal.at))) : FEED_EVERY } : null,
     nets: w.colony.kits.has(NETS_KIT),
     meal: MEAL,
   };

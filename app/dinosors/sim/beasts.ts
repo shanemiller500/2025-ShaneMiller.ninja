@@ -31,7 +31,8 @@ import type { World } from "./world";
 export const isBigGame = (d: Pick<Dino, "species">) => d.species === "yeti" || d.species === "dinoScorpion";
 /** Still out there: not ours, not netted, not down. */
 export const wildBeast = (d: Dino) => isBigGame(d) && !d.owner && !d.caged && !d.netted && d.health > 0 && d.state !== "faint";
-export const beastName = (d: Pick<Dino, "species">) => (d.species === "yeti" ? "Yeti" : "Dinosaur Scorpion");
+/** (a legendary beast in the zoo goes by its own name: legends.ts) */
+export const beastName = (d: Pick<Dino, "species"> & { name?: string }) => (d.species === "yeti" ? "Yeti" : d.species === "dinoScorpion" || !d.name ? "Dinosaur Scorpion" : d.name.replace(/^The /, ""));
 
 /** People with no business there keep this far from a den (px). */
 export const FEAR_R = 430;

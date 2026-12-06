@@ -184,7 +184,8 @@ export class Civ {
   /** Researchers add points here. */
   addRp(w: World, n: number) {
     if (!this.current || !this.ready(w)) return;
-    this.rp += n;
+    // finished fossil sets help the researchers for good (museum.ts)
+    this.rp += n * w.discovery.museum.researchMul();
     if (this.rp >= this.rpOf(this.current)) this.finish(w, this.current);
   }
 
@@ -922,6 +923,8 @@ export class Civ {
     if (this.has("huntingHorns") && w.tribe.roleOf(h) === "hunter") m *= 1.2;
     if (this.has("cavalry") && h.riding) m *= 2;
     if (proj === "beam" && this.tuned.has("meteorite")) m *= 1.3;
+    // spear tips set with Blackfang's teeth (legends.ts)
+    if (w.discovery.legends.has("blackfang")) m *= 1.08;
     return m;
   }
 

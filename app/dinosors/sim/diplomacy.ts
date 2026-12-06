@@ -6,6 +6,7 @@ import { seaRoute } from "./seaFolk";
 import { hurtHuman } from "./injury";
 import { ARMORS, OUTFITS, RES_INFO, WEAPONS } from "../data/colony";
 import { zooBeasts } from "./zoo";
+import { museumTip } from "./museum";
 
 export type NationKind = "clan" | "sea" | "sand" | "tree" | "snow";
 export type NationId = "us" | `${NationKind}:${number}`;
@@ -362,7 +363,13 @@ export class Diplomacy {
           this.add(w, "gold", beasts * 2);
           this.change(w, "us", c.faction, beasts * 2, "Marvelled at the beasts in our zoo");
         }
-        this.announce(w, "us", c.faction, `${c.gift ? "Gift delivered. Relations improved." : "Caravan arrived. Goods exchanged."}${beasts ? ` The traders marvelled at the zoo and left ${beasts * 2} gold.` : ""}`);
+        // the Trophy Hall (museum.ts): they pay to see it too
+        const tip = museumTip(w);
+        if (tip) {
+          this.add(w, "gold", tip);
+          this.change(w, "us", c.faction, 1, "Saw the wonders in our Trophy Hall");
+        }
+        this.announce(w, "us", c.faction, `${c.gift ? "Gift delivered. Relations improved." : "Caravan arrived. Goods exchanged."}${beasts ? ` The traders marvelled at the zoo and left ${beasts * 2} gold.` : ""}${tip ? ` They toured the Trophy Hall and left ${tip} gold.` : ""}`);
         c.phase = "returning"; c.route.reverse(); c.step = 0;
         continue;
       }

@@ -1548,6 +1548,11 @@ export type BuildingKind = "storage" | "workshop" | "blacksmith" | "foodStore" |
   | "tradingPost"
   /** an iron-barred enclosure for one captured great beast (zoo.ts) */
   | "zoo"
+  /** the Trophy Hall: fossils, artifacts + trophies on show (museum.ts) */
+  | "museum"
+  /** Great Works (greatWorks.ts): the Grand Observatory, and the Trophy Hall's Hall of Wonders */
+  | "observatory"
+  | "wonderHall"
   | "warChariot"
   | "waterWagon"
   | "riderHall"
@@ -1921,7 +1926,8 @@ export type Danger = "calm" | "normal" | "wild";
 
 export type GameEvent =
   | { type: "sfx"; sound: string; x: number; y: number; vol?: number; pitch?: number }
-  | { type: "toast"; icon: string; text: string; x?: number; y?: number; fact?: string }
+  /** `major`: a headline (headlines.ts): a banner even with pop-ups off, and under "Big events" */
+  | { type: "toast"; icon: string; text: string; x?: number; y?: number; fact?: string; major?: boolean }
   | { type: "discover"; id: string }
   | { type: "shake"; amount: number; time: number }
   | { type: "flash"; amount: number; color: string }

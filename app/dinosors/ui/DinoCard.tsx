@@ -275,7 +275,10 @@ function HumanBody({ info, engine, onCamp, onClose }: { info: HumanInfo; engine:
           </span>
         )}
         <div className="min-w-0">
-          <div className="text-xl font-bold">{info.name}</div>
+          <div className="text-xl font-bold">
+            {info.name}
+            {info.title && <span className="ml-1.5 text-amber-300" title={info.title.why}>{info.title.icon} {info.title.title}</span>}
+          </div>
           <div className="text-sm font-semibold text-amber-200">
             {info.child ? "Cave kid" : `${effRole?.icon} ${effRole?.name}${info.role === "auto" ? " (auto)" : ""}`}
           </div>

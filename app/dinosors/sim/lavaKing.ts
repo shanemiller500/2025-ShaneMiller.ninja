@@ -197,7 +197,7 @@ export function kingRule(w: World, d: Dino): boolean {
       c.orderAt = -99;
       if (!w.flags.has("lavaKingWar") && w.inView(d.x, d.y, 300)) {
         w.flags.add("lavaKingWar");
-        w.toast("👑", "The Lava King rises from his throne and goes to war beside his Lava warriors! He hurls BIG LAVA SPEARS and cuts down whatever gets close with his flame sword.", d.x, d.y);
+        w.headline("👑", "The Lava King rises from his throne and goes to war beside his Lava warriors! He hurls BIG LAVA SPEARS and cuts down whatever gets close with his flame sword.", d.x, d.y);
       }
     }
     c.fight = fp.id;

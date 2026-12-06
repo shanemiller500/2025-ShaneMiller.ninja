@@ -332,7 +332,7 @@ export function clanTick(w: World, dt: number) {
     c.formed = true;
     c.nextWar = w.elapsed + (c.built >= 0.3 ? 180 : WAR_EVERY * BUILDING_PEACE);
     const s = castleSite(w)!;
-    w.toast("🏔️", `${wild.length} Yetis have come together as one CLAN under a warlord! They're quarrying the mountain to build a great stone-and-snow castle, and they'll go to war in formation: on the Lava Monsters first of all, and on anyone else they choose. Leave them be (they never forget a Yeti killed).`, s.x, s.y);
+    w.headline("🏔️", `${wild.length} Yetis have come together as one CLAN under a warlord! They're quarrying the mountain to build a great stone-and-snow castle, and they'll go to war in formation: on the Lava Monsters first of all, and on anyone else they choose. Leave them be (they never forget a Yeti killed).`, s.x, s.y);
   }
   // (a Yeti hidden up an ambush tree still belongs to the clan: yetiAmbush.ts)
   if (wild.length + w.dinos.filter((d) => yetiTucked(w, d)).length < CLAN_HOLD) {
@@ -343,7 +343,7 @@ export function clanTick(w: World, dt: number) {
     if (c.slain >= 2) {
       c.fallenUntil = w.elapsed + FALLEN_FOR;
       c.grudgeUntil = 0;
-      w.toast("🏆", "We've broken the Yeti clan! Their warlord's banners are down and the castle stands empty on the snowfield. Only a few Yetis will dare come down to the peaks for days (but they'll be back to gather again in the end).");
+      w.headline("🏆", "We've broken the Yeti clan! Their warlord's banners are down and the castle stands empty on the snowfield. Only a few Yetis will dare come down to the peaks for days (but they'll be back to gather again in the end).");
     } else w.toast("❄️", "The Yeti clan has broken up: too few of them are left. The castle stands empty on the snowfield.");
     c.slain = 0;
     return;
@@ -503,7 +503,7 @@ function warTick(w: World, c: Clan, wild: Dino[]) {
     }
     w.sfx("roar", gate.x, gate.y, 1.3, 0.3);
     // (a stealthy clan musters in silence: the first we know of it may be the ambush)
-    if (!stealth) w.toast("⚔️", `The Yeti clan is mustering a war party of ${ids.length} at their castle gate, armoured and in formation: they're going after ${next.label}!`, gate.x, gate.y);
+    if (!stealth) w.headline("⚔️", `The Yeti clan is mustering a war party of ${ids.length} at their castle gate, armoured and in formation: they're going after ${next.label}!`, gate.x, gate.y);
     return;
   }
   const party = wild.filter((d) => war.ids.includes(d.id));
@@ -554,7 +554,7 @@ function warTick(w: World, c: Clan, wild: Dino[]) {
         war.demand = { gold: TRIBUTE.gold + TRIBUTE.perTier * c.tier, workers: TRIBUTE.workers, until: w.elapsed + DEMAND_WAIT };
         w.sfx("roar", lead.x, lead.y, 1.2, 0.4);
         w.alarm(lead.x, lead.y, 300, 0.3, "😨", false);
-        w.toast("📜", `The Yeti warlord stands at our gates and demands tribute: bow and pay ${war.demand.gold} gold, or hand over ${war.demand.workers} workers to labour at their castle. Refuse, and it's war.`, lead.x, lead.y);
+        w.headline("📜", `The Yeti warlord stands at our gates and demands tribute: bow and pay ${war.demand.gold} gold, or hand over ${war.demand.workers} workers to labour at their castle. Refuse, and it's war.`, lead.x, lead.y);
       }
       return;
     }
@@ -578,7 +578,7 @@ function warTick(w: World, c: Clan, wild: Dino[]) {
       }
       if (w.inView(lead.x, lead.y, 400) || war.kind === "town" || w.flags.has("yetiWar") === false) {
         w.flags.add("yetiWar");
-        w.toast("❄️", `AMBUSH! The Yeti war party burst up out of the snow on ${war.label}: a volley of ice from every one of them at once, then the charge!`, lead.x, lead.y);
+        w.headline("❄️", `AMBUSH! The Yeti war party burst up out of the snow on ${war.label}: a volley of ice from every one of them at once, then the charge!`, lead.x, lead.y);
       }
     } else if (!foes.length && t > 20) endWar(w, c, false);
     return;
@@ -672,7 +672,7 @@ function endWar(w: World, c: Clan, won: boolean) {
   c.nextWar = w.elapsed + WAR_EVERY * (c.built >= 1 ? 0.85 : BUILDING_PEACE);
   if (war.phase !== "muster" && war.kind !== "envoy") {
     const where = { x: war.x, y: war.y };
-    if (won) w.toast("🏔️", `The Yeti war party routed ${war.label}! They roar their victory and march home to their castle.`, where.x, where.y);
+    if (won) w.headline("🏔️", `The Yeti war party routed ${war.label}! They roar their victory and march home to their castle.`, where.x, where.y);
     else if (war.phase === "attack") w.toast("❄️", `The Yeti war party has pulled back from ${war.label} and is marching home.`, where.x, where.y);
   }
   war.phase = "home";
@@ -1080,7 +1080,7 @@ function refuse(w: World, c: Clan, war: War, lead: Dino, why: string) {
   setPhase(w, war, "attack");
   w.sfx("roar", lead.x, lead.y, 1.5, 0.3);
   w.alarm(lead.x, lead.y, 700, 0.9, "😱", false);
-  w.toast("⚔️", `${why} It roars WAR: its spearmen attack, and the whole clan is our enemy now.`, lead.x, lead.y);
+  w.headline("⚔️", `${why} It roars WAR: its spearmen attack, and the whole clan is our enemy now.`, lead.x, lead.y);
 }
 
 /* ------------------------------ the way over the mountains ------------------------------ */

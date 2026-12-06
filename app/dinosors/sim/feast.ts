@@ -225,6 +225,7 @@ function queueStep(w: World, h: Human, n: number, table: { x: number; y: number 
   f.eaten++;
   h.hunger = -0.3;
   h.energy = Math.min(1, h.energy + 0.2);
+  w.purpose.morale.bump("Feasting on dragon roast", "🍽️", 0.6, 300);
   w.particles.burst(P.Crumb, h.x, h.y, 4, 30, { z: 14, vz: 40, g: 200, size: 2.2, max: 0.5, color: "#a0522d" });
   w.sfx("munch", h.x, h.y, 0.5);
   say(h, pick(w.rng, ["Yum! Dragon roast!", "Best roast ever!", "Thank you, dragon!", "Smoky and good!"]));

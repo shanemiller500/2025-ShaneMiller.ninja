@@ -7,18 +7,19 @@ import type { ParcelInspectionReport } from "./parcel-inspection";
 import { COMPOSITE_COUNTIES, COMPOSITE_COVERAGE } from "./colorado-coverage";
 import { restrictedPublishersFor } from "./source-rights-guard";
 import { LA_COVERAGE_LABELS, laSourceLive, parishByName, parishCoverage } from "./louisiana-parishes";
+import { UTAH_LIR_ATTRIBUTION, UTAH_LIR_FILL, UTAH_LIR_MEASURED, utahLirCounty } from "./utah-lir";
 
 export type SectionId = "overview" | "ownership" | "sales" | "listings" | "comparables" | "market" | "engineering" | "feasibility" | "safety";
 export type InspectionSection = { id: SectionId; title: string; summary: string; sources: SourceId[]; lazy: boolean };
 
 export const INSPECTION_SECTIONS: InspectionSection[] = [
   { id: "overview", title: "Property overview", summary: "Parcel, address, land use, mapped area and what records exist here", sources: ["statewide-parcels", "la-parish-parcels", "co-addresses"], lazy: false },
-  { id: "ownership", title: "Ownership and legal", summary: "Owners, legal description, assessor accounts and values", sources: ["statewide-parcels", "la-parish-parcels", "boulder-assessor", "adams-values", "co-entities"], lazy: false },
+  { id: "ownership", title: "Ownership and legal", summary: "Owners, legal description, assessor accounts and values", sources: ["statewide-parcels", "la-parish-parcels", "ugrc-lir", "boulder-assessor", "adams-values", "co-entities"], lazy: false },
   { id: "sales", title: "Sales history", summary: "Recorded sales and deeds with qualification, permits and tax estimate", sources: ["statewide-parcels", "boulder-assessor", "denver-sales", "adams-sales", "douglas-sales", "adams-values"], lazy: false },
   { id: "listings", title: "Listings and market availability", summary: "County listing inventory, days on market, price cuts, value and rent indexes; links to public listing, foreclosure and tax lien searches", sources: ["realtor-inventory", "zillow-research", "listing-links"], lazy: true },
   { id: "comparables", title: "Comparables and valuation", summary: "Qualified nearby sales and a backtested value range; recent recorded sales elsewhere in Colorado", sources: ["boulder-assessor", "denver-sales", "adams-sales", "douglas-sales", "statewide-parcels"], lazy: true },
   { id: "market", title: "Market intelligence", summary: "Census housing, FHFA prices, permits, rates and rents", sources: ["census-acs", "fhfa-hpi", "census-bps", "fred-pmms", "hud-fmr"], lazy: true },
-  { id: "engineering", title: "Land and engineering research", summary: "Mapped public records across 12 subject areas", sources: ["federal-gis", "la-public-sources", "ecmc-wells", "usa-structures", "usfs-whp", "dola-districts", "nces-schools"], lazy: false },
+  { id: "engineering", title: "Land and engineering research", summary: "Mapped public records across 12 subject areas", sources: ["federal-gis", "la-public-sources", "utah-public-sources", "ecmc-wells", "usa-structures", "usfs-whp", "dola-districts", "nces-schools"], lazy: false },
   { id: "feasibility", title: "Development feasibility", summary: "Zoning, mapped constraints and scenario calculators", sources: ["zoning", "user-input", "local-permits", "la-public-sources", "blm-notices", "blm-sma"], lazy: true },
   { id: "safety", title: "Community Safety", summary: "Public facilities, reported crime context, traffic history and official registry links", sources: [], lazy: true },
 ];
@@ -31,7 +32,7 @@ export const sectionTitle = (id: SectionId) => `${sectionNumber(id)}. ${INSPECTI
 // unresolved (Boulder) is withheld by the server, so it never reaches the client unless publication is approved.
 
 export type SourceId = "la-parish-parcels" | "la-public-sources" | "fbi-national-2025" | "boulder-crashes" | "boulder-calls" | "milwaukee-crime" | "usfa-fire-2023" | "seattle-crime" | "seattle-calls" | "seattle-mcpp" | "seattle-code" | "denver-crime" | "usgs-structures" | "fars-2023" | "fars-2024" | "fbi-national-2024" | "statewide-parcels" | "boulder-assessor" | "denver-sales" | "adams-sales" | "douglas-sales" | "adams-values" | "co-entities" | "ecmc-wells" | "listings" | "realtor-inventory" | "zillow-research" | "listing-links" | "local-permits" | "blm-notices" | "blm-sma" | "census-acs" | "fhfa-hpi" | "census-bps" | "fred-pmms" | "hud-fmr" | "federal-gis" | "zoning" | "user-input"
-  | "co-addresses" | "dola-districts" | "usfs-whp" | "csfs-cowra" | "nces-schools" | "usa-structures" | "elpaso-assessor" | "elpaso-gis" | "cos-gis";
+  | "ugrc-lir" | "utah-public-sources" | "co-addresses" | "dola-districts" | "usfs-whp" | "csfs-cowra" | "nces-schools" | "usa-structures" | "elpaso-assessor" | "elpaso-gis" | "cos-gis";
 export type SourceRights = { label: string; basis: string; display: boolean; export: boolean; attribution?: string; reviewed: string };
 
 export const SOURCE_RIGHTS: Record<SourceId, SourceRights> = {
@@ -43,6 +44,10 @@ export const SOURCE_RIGHTS: Record<SourceId, SourceRights> = {
   // Louisiana Phase L2: cleared state, city and federal sources (louisiana-sources.ts). Pending ones (SONRIS, CPRA, LDWF,
   // NSI, TanGIS assessments) are gated per finding group and never listed here, so no section is hidden for them.
   "la-public-sources": { label: "Louisiana public sources: LDOTD, Baton Rouge and New Orleans open data, OpenFEMA, FEMA NRI, NOAA, USDOT BTS, EPA, USFWS, USGS", basis: "LDOTD states no use limitations; data.brla.gov Public Domain; data.nola.gov CC0; the federal sources are U.S. government works", display: true, export: true, attribution: "Louisiana DOTD; City-Parish of East Baton Rouge Open Data (Public Domain); City of New Orleans Open Data (CC0); FEMA OpenFEMA and National Risk Index; NOAA; USDOT BTS; U.S. EPA; USFWS; USGS.", reviewed: "2026-11-29" },
+  // Utah (TEXAS_UTAH_IMPLEMENTATION_PLAN.md, approved for Utah 2026-12-05): county Land Information Records, and UDOT and
+  // UGS layers for the inspection. County owner-name services are not connected (terms unconfirmed).
+  "ugrc-lir": { label: "Utah county Land Information Records (UGRC)", basis: "UGRC items licensed CC BY 4.0 (checked 2026-12-05); queried live per parcel and per map view; no owner or mailing fields exist in these layers", display: true, export: true, attribution: UTAH_LIR_ATTRIBUTION, reviewed: "2026-12-05" },
+  "utah-public-sources": { label: "Utah public sources: UDOT bridges and traffic counts, Utah Geological Survey landslides", basis: "UDOT open data supplied for reference and informational purposes, to be field verified (UDOT and UPLAN statements); UGS data via UGRC, provided as is; queried live", display: true, export: true, attribution: "Bridges and traffic counts: Utah Department of Transportation (for reference; field verify). Landslides: Utah Geological Survey via UGRC.", reviewed: "2026-12-05" },
   "boulder-assessor": { label: "Boulder County Assessor files", basis: "Republication not yet confirmed by the county: served only where approved (LAND_BOULDER_DATA_APPROVED)", display: true, export: true, reviewed: "2026-11-01" },
   "denver-sales": { label: "City and County of Denver, Real Property Sales and Transfers", basis: "Denver Open Data Catalog, CC BY 3.0 (per the city's GIS page); queried live per parcel", display: true, export: true, attribution: "Contains information from the City and County of Denver Open Data Catalog, licensed under CC BY 3.0.", reviewed: "2026-11-02" },
   "adams-values": { label: "Adams County Assessor, Property Values", basis: "Adams County open data, CC BY 4.0 (stated on the dataset); queried live per parcel", display: true, export: true, attribution: "Contains Adams County Assessor data, licensed under CC BY 4.0.", reviewed: "2026-11-02" },
@@ -104,7 +109,7 @@ type StateCoverage =Record<"owner" | "value" | "salePrice" | "buildings" | "tax"
 // From the field maps in parcel-sources.ts and parcel-detail.ts (checked against live records, Phases 1–5).
 const STATE_COVERAGE: Record<string, StateCoverage> = {
   Colorado: { owner: ["yes", "Statewide parcel owner"], value: ["yes", "County actual value"], salePrice: ["partial", "Last sale only, unqualified"], buildings: ["partial", "Footprints only (FEMA USA Structures); no assessor building facts in the statewide file"], tax: ["partial", "Statewide taxable value, not the bill"], legal: ["yes", "Legal description"] },
-  Utah: { owner: ["partial", "Owner type only"], value: ["no", "Not published statewide"], salePrice: ["no", "Utah does not disclose sale prices"], buildings: ["partial", "Footprints only (FEMA USA Structures); no assessor building facts statewide"], tax: ["no", "Not published statewide"], legal: ["no", "Not published statewide"] },
+  Utah: { owner: ["partial", "Ownership class only (private, federal, state, tribal); names are in county recorder records"], value: ["partial", "County market and land value from the county Land Information Record, where the county publishes it"], salePrice: ["no", "Utah does not disclose sale prices"], buildings: ["partial", "Year built, building area and floors from the county record where published; footprints from FEMA USA Structures"], tax: ["partial", "Tax district number and exemption type from the county record; no bill"], legal: ["no", "Not published statewide"] },
   Washington: { owner: ["no", "Not published statewide"], value: ["yes", "Market land and building value"], salePrice: ["no", "Not published statewide"], buildings: ["partial", "Footprints only (FEMA USA Structures); no assessor building facts statewide"], tax: ["no", "Not published statewide"], legal: ["no", "Not published statewide"] },
   Florida: { owner: ["yes", "DOR tax roll owner"], value: ["yes", "Just, assessed and taxable value"], salePrice: ["yes", "Two most recent sales with DOR qualification"], buildings: ["yes", "Year built, living area, quality"], tax: ["partial", "Taxable value, not the bill"], legal: ["yes", "Short legal description"] },
   "North Carolina": { owner: ["yes", "NC OneMap owner"], value: ["yes", "Assessed parcel value"], salePrice: ["partial", "Sale date only, no price"], buildings: ["partial", "Structure count and year"], tax: ["no", "Not published statewide"], legal: ["yes", "Legal description"] },
@@ -133,6 +138,22 @@ function coloradoCounty(county: string, statewide: StateCoverage): StateCoverage
     salePrice: f.salePrice >= 0.2 ? ["partial", `Last sale only, unqualified (${pct(f.salePrice)} of parcels in the ${when})`] : ["no", `No sale price in the statewide parcel file for this county (${pct(f.salePrice)} filled)`],
     tax: f.value >= 0.2 ? statewide.tax : ["no", "No value in the statewide file, so no taxable value"],
     legal: row(f.legal, "Legal description", "No legal description in the statewide parcel file for this county"),
+  };
+}
+
+/** Utah's statewide row, corrected by what this county's Land Information Record fills (utah-lir.ts, measured). */
+function utahCounty(county: string, statewide: StateCoverage): StateCoverage {
+  const layer = utahLirCounty(county);
+  const measured = layer ? UTAH_LIR_FILL[layer] : undefined;
+  if (!measured) return statewide;
+  const when = `county Land Information Record, measured ${UTAH_LIR_MEASURED}`;
+  const row = (share: number, yes: string, none: string): [CoverageLevel, string] => share >= 0.2 ? [filledLevel(share), `${yes} (${pct(share)} of records in the ${when})`] : ["no", `${none} (${pct(share)} filled in the ${when})`];
+  return {
+    ...statewide,
+    value: row(measured.value, "County market and land value", "Few values in this county's record"),
+    // Year built stands for the building facts; footprints come from FEMA nationwide, so never better than partial.
+    buildings: measured.yearBuilt >= 0.2 ? ["partial", `Year built, building area and floors (${pct(measured.yearBuilt)} of records in the ${when}); footprints from FEMA USA Structures`] : statewide.buildings,
+    tax: measured.taxDistrict >= 0.2 ? ["partial", `Tax district number (${pct(measured.taxDistrict)} of records) and exemption type; no bill`] : ["no", `No tax district in this county's record (${pct(measured.taxDistrict)} filled)`],
   };
 }
 
@@ -175,7 +196,7 @@ export function coverageProfile(state: string, county: string, countyStatus?: st
   if (state === "Louisiana") return louisianaCoverage(county);
   const base = STATE_COVERAGE[state];
   if (!base) return [];
-  const statewide = state === "Colorado" ? coloradoCounty(county, base) : base;
+  const statewide = state === "Colorado" ? coloradoCounty(county, base) : state === "Utah" ? utahCounty(county, base) : base;
   const withheld = restrictedPublishersFor(state, county);
   const measured = state === "Colorado" ? COMPOSITE_COUNTIES[Object.keys(COMPOSITE_COUNTIES).find((name) => name.toLowerCase() === county.toLowerCase()) ?? ""] : undefined;
   const boulder = state === "Colorado" && county.toLowerCase() === "boulder";
@@ -218,6 +239,8 @@ export function coverageProfile(state: string, county: string, countyStatus?: st
     ["wildfire", "yes", state === "Colorado" ? "USFS national hazard class per parcel; CSFS Colorado risk map layer" : "USFS national hazard class per parcel (conterminous U.S.)"],
   );
   if (state === "Colorado") rows.push(["districts", "yes", "DOLA district boundaries (screening; the treasurer's tax area decides)"], ["wells", "yes", "ECMC well locations and status statewide (live)"]);
+  const utahDetail = state === "Utah" ? rows.find((row) => row[0] === "countyDetail") : undefined;
+  if (utahDetail && utahLirCounty(county)) { utahDetail[1] = "partial"; utahDetail[2] = "County Land Information Record (values, acres, building facts, tax district) where the county publishes it; owner names are not connected"; }
   return rows.map(([family, level, note]) => ({ family, label: COVERAGE_FAMILIES[family], level, note }));
 }
 

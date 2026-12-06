@@ -239,7 +239,7 @@ function start(w: World, s: State) {
     const d = w.dinoById(id);
     if (d) emote(d, "🧊", 2);
   }
-  w.toast("🧊", `ICE SIEGE! The Yeti clan is hauling ${lances.length > 1 ? `${lances.length} ICICLE LANCES` : "an ICICLE LANCE"} toward the Lava Kingdom: giant crossbows that shoot huge icicles clean through Lava Monsters, and smash their castle. The fire and ice war is on!`, lances[0].x, lances[0].y);
+  w.headline("🧊", `ICE SIEGE! The Yeti clan is hauling ${lances.length > 1 ? `${lances.length} ICICLE LANCES` : "an ICICLE LANCE"} toward the Lava Kingdom: giant crossbows that shoot huge icicles clean through Lava Monsters, and smash their castle. The fire and ice war is on!`, lances[0].x, lances[0].y);
 }
 
 /** The crew drag each lance along with them (it goes where its first crewman goes, just ahead of it). */
@@ -308,7 +308,7 @@ function siegeTick(w: World, s: State, sg: Siege) {
       }
       if (w.elapsed - sg.since > SIEGE_LEN) {
         if (sg.score >= 1) battleWon(w, "yeti", v, "The Yetis' ice siege did terrible damage to the Lava Kingdom, and they haul their lances home: a Yeti victory!");
-        else w.toast("⚖️", "The Yetis' ice siege is over: neither side could break the other. A draw. They haul their icicle lances home, and they'll be back.", v.x, v.y);
+        else w.headline("⚖️", "The Yetis' ice siege is over: neither side could break the other. A draw. They haul their icicle lances home, and they'll be back.", v.x, v.y);
         home(w, sg);
         return;
       }

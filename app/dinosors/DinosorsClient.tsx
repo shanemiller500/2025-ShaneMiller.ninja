@@ -15,6 +15,8 @@ import ShiftsPanel from "./ui/ShiftsPanel";
 import DinoCard from "./ui/DinoCard";
 import StickerBook from "./ui/StickerBook";
 import Toasts, { type Toast } from "./ui/Toasts";
+import GoalsPanel from "./ui/GoalsPanel";
+import MuseumPanel from "./ui/MuseumPanel";
 import Toolbar from "./ui/Toolbar";
 import TrainPanel from "./ui/TrainPanel";
 import DragonPanel from "./ui/DragonPanel";
@@ -91,6 +93,8 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [tool, setToolState] = useState<ToolState>(DEFAULT_TOOL);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  /** the latest big event (sim/headlines.ts): a banner whatever the pop-up setting */
+  const [headline, setHeadline] = useState<Toast | null>(null);
   /** every message, newest first (the 🔔 list), and how many came in since it was last opened */
   const [log, setLog] = useState<Toast[]>([]);
   const [unread, setUnread] = useState(0);
@@ -105,6 +109,8 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
   const [trainOpen, setTrainOpen] = useState(false);
   const [evoOpen, setEvoOpen] = useState(false);
   const [stickersOpen, setStickersOpen] = useState(false);
+  const [goalsOpen, setGoalsOpen] = useState(false);
+  const [museumOpen, setMuseumOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [savesOpen, setSavesOpen] = useState(false);
   const [civOpen, setCivOpen] = useState(false);
@@ -124,6 +130,12 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
     const id = toastId.current++;
     setLog((list) => [{ ...t, id }, ...list.filter((x) => x.text !== t.text)].slice(0, 60));
     setUnread((n) => n + 1);
+    // a big event always gets its banner
+    if (t.major) {
+      setHeadline({ ...t, id });
+      setToasts([]);
+      return;
+    }
     // pop-ups only if they've been switched on (they collect in the 🔔 list either way)
     if (!popupsRef.current) return;
     // only the newest evolution update is worth keeping on screen
@@ -162,7 +174,7 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
     const off = engine.on((e: UIEvent) => {
       switch (e.type) {
         case "toast":
-          pushToast({ icon: e.icon, text: e.text, fact: e.fact, x: e.x, y: e.y });
+          pushToast({ icon: e.icon, text: e.text, fact: e.fact, x: e.x, y: e.y, major: e.major });
           break;
         case "discover":
           setSticker(e.id);
@@ -406,6 +418,8 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
               updateSettings({ muted: !settings.muted });
             }}
             onStickers={() => { closeNavigation(); setStickersOpen(true); }}
+            onGoals={() => { closeNavigation(); setGoalsOpen(true); }}
+            onMuseum={() => { closeNavigation(); setMuseumOpen(true); }}
             onSaves={() => { closeNavigation(); setSavesOpen(true); }}
             onAbout={() => { closeNavigation(); setAboutOpen(true); }}
             onSave={() => {
@@ -438,6 +452,8 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
           />
           <Toasts
             toasts={toasts}
+            headline={headline}
+            onHeadlineDone={(id) => setHeadline((h) => (h?.id === id ? null : h))}
             log={log}
             unread={unread}
             popups={settings.popups}
@@ -490,7 +506,7 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
           <ExtinctionBanner snap={snap} />
           {(() => {
             // tips + bubbles stay out of the way while anything else is open
-            const busy = diplomacyOpen || toasts.length > 0 || panel !== null || mobileMapOpen || trainOpen || campOpen || shiftsOpen || civOpen || evoOpen || savesOpen || stickersOpen || aboutOpen || help.open || extOpen || choiceOpen || !!confirm || !!snap.inspect || !!snap.selected || !!engine.selectedDragon() || !!engine.selectedEgg || snap.extinction.phase !== "idle" && snap.extinction.phase !== "ruins";
+            const busy = diplomacyOpen || toasts.length > 0 || !!headline || panel !== null || mobileMapOpen || trainOpen || campOpen || shiftsOpen || civOpen || evoOpen || savesOpen || stickersOpen || goalsOpen || museumOpen || aboutOpen || help.open || extOpen || choiceOpen || !!confirm || !!snap.inspect || !!snap.selected || !!engine.selectedDragon() || !!engine.selectedEgg || snap.extinction.phase !== "idle" && snap.extinction.phase !== "ruins";
             return (
               <>
                 <TipCoach snap={snap} enabled={settings.tips} busy={busy} onOff={() => updateSettings({ tips: false })} onHelp={(section) => setHelp({ open: true, section })} />
@@ -539,6 +555,8 @@ export default function DinosorsClient({ fontClass }: { fontClass: string }) {
             </button>
           )}
           <StickerBook open={stickersOpen} onClose={() => setStickersOpen(false)} found={snap.discoveries} seen={snap.seen} />
+          <MuseumPanel open={museumOpen} onClose={() => setMuseumOpen(false)} info={snap.discovery} onGo={(x, y) => engine.flyTo(x, y, Math.max(engine.cam.zoom, 0.8))} onCapture={(on) => engine.setLegendCapture(on)} onSkyStone={(a) => engine.skyStone(a)} />
+          <GoalsPanel open={goalsOpen} onClose={() => setGoalsOpen(false)} info={snap.purpose} onGo={(x, y) => engine.flyTo(x, y, Math.max(engine.cam.zoom, 0.8))} />
           <AboutPanel
             open={aboutOpen}
             onClose={() => setAboutOpen(false)}

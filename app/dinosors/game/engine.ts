@@ -3,6 +3,17 @@
 /*  World, Renderer and AudioManager and talks to React only through   */
 /*  a tiny event emitter and a polled snapshot (never per-frame state). */
 /* ------------------------------------------------------------------ */
+import { FESTIVAL, type FestivalReason } from "../sim/festival";
+import type { FallenHero } from "../sim/heroes";
+import { discoveryMarks } from "../sim/discovery";
+import { LEGEND, LEGENDS, LEGEND_BY_ID, type LegendId } from "../sim/legends";
+import { FOSSIL_SETS, PIECE_CATS, museumFactors, museumTip, type PieceCat, type Teaser } from "../sim/museum";
+import { MYSTERIES, MYSTERY, type MysteryId } from "../sim/mysteries";
+import { SKY_EVENTS, SKY_LORE } from "../sim/skyLore";
+import { SKY_STONE, type ReadyItem, type SkyStonePhase, type SkyStoneResult } from "../sim/skyStone";
+import { GREAT_WORK, type GreatWorks } from "../sim/greatWorks";
+import { captureBlock, zooBeasts } from "../sim/zoo";
+import { moodOf as tribeMood, type MoraleBump, type MoraleFactor } from "../sim/morale";
 import { lavaSpring, smokeSpringInfo, startRitual, tapSmokeSpring } from "../sim/smokeMonsters";
 import { restartWallGrowth, stopWallGrowth } from "../sim/wallGrowth";
 import { tapEyeVolcano } from "../sim/eyeVolcano";
@@ -103,7 +114,7 @@ import { DEFAULT_TOOL, PILE_MAX, TOOL_BY_ID, applyTool, toolCursor, type ToolSta
 /** The orc camps by ORC_CAMPS index, for the camp panel. */
 const ORC_CAMP_NAMES = ["North Orc Camp", "East Orc Camp", "South Orc Camp"];
 export type UIEvent =
-  | { type: "toast"; icon: string; text: string; x?: number; y?: number; fact?: string }
+  | { type: "toast"; icon: string; text: string; x?: number; y?: number; fact?: string; major?: boolean }
   | { type: "discover"; id: string }
   | { type: "unlock"; species: SpeciesId }
   | { type: "openCamp" }
@@ -162,6 +173,8 @@ export interface HumanInfo {
   kind: "human";
   id: number;
   name: string;
+  /** a hero's title (heroes.ts): "Raptorbane"… */
+  title: { title: string; icon: string; why: string } | null;
   child: boolean;
   activity: string;
   role: Role;
@@ -208,6 +221,8 @@ export interface PersonRow {
   protectedAs: ProtectedRole | null;
   /** kept out of the bulk job tools right now */
   guarded: boolean;
+  /** a hero's title (heroes.ts) */
+  title: string | null;
 }
 
 /** One picked person in the selection bar. */
@@ -265,6 +280,143 @@ export type InspectInfo =
   | { kind: "orcCamp"; id: number; name: string; n: number; home: number; out: number; green: number; burnt: number; captives: number; built: number; of: number;
       camps: { i: number; name: string; x: number; y: number; n: number }[]; dots: { x: number; y: number; camp: number; home: boolean }[] };
 
+export interface PurposeInfo {
+  morale: { value: number; target: number; label: string; icon: string; work: number; factors: MoraleFactor[] };
+  festival: { on: { reasons: FestivalReason[]; left: number; x: number; y: number } | null; pending: FestivalReason[]; waiting: string | null; held: number };
+  age: { index: number; name: string; icon: string; blurb: string; next: { name: string; icon: string } | null; milestones: { id: string; icon: string; text: string; have: number; need: number; done: boolean }[] };
+  requests: { id: number; icon: string; text: string; have: number; need: number; gold: number; left: number; x?: number; y?: number }[];
+  /** requests open at once in this Age, and how many have been done */
+  slots: number;
+  done: number;
+  heroes: { id: number; name: string; title: string; icon: string; why: string; x: number; y: number }[];
+  fallen: FallenHero[];
+}
+
+/** The Goals panel's view of sim/purpose.ts. */
+export function purposeInfo(w: World): PurposeInfo {
+  const p = w.purpose;
+  const m = p.morale;
+  const mood = tribeMood(m.value);
+  const fade = (b: MoraleBump) => b.amt * Math.min(1, b.t / 60);
+  const factors = [...m.factors, ...m.bumps.map((b) => ({ why: b.why, icon: b.icon, amt: fade(b) }))]
+    .filter((f) => Math.abs(f.amt) >= 0.5)
+    .sort((a, b) => Math.abs(b.amt) - Math.abs(a.amt))
+    .map((f) => ({ ...f, amt: Math.round(f.amt) }));
+  const f = p.festival;
+  const age = p.ages.def();
+  const next = p.ages.next();
+  return {
+    morale: { value: Math.round(m.value), target: Math.round(m.target), label: mood.label, icon: mood.icon, work: m.workMul(), factors },
+    festival: { on: f.on ? { reasons: f.on.reasons, left: Math.max(0, Math.round(FESTIVAL.seconds - f.on.t)), x: f.on.x, y: f.on.y } : null, pending: f.pending, waiting: f.pending.length ? f.blocked(w) : null, held: f.held },
+    age: { index: p.ages.age, name: age.name, icon: age.icon, blurb: age.blurb, next: next ? { name: next.name, icon: next.icon } : null, milestones: p.ages.progress(w) },
+    requests: p.requests.list.map((r) => {
+      const pr = p.requests.progress(w, r);
+      return { id: r.id, icon: r.icon, text: r.text, have: Math.max(0, pr.have), need: pr.need, gold: r.gold, left: Math.max(0, Math.round(r.until - w.elapsed)), x: r.x, y: r.y };
+    }),
+    slots: age.requests,
+    done: p.requests.done,
+    heroes: w.humans.flatMap((h) => {
+      const t = p.heroes.titleOf(h.id);
+      return t ? [{ id: h.id, name: h.name, title: t.title, icon: t.icon, why: t.why, x: h.x, y: h.y }] : [];
+    }),
+    fallen: p.heroes.fallen,
+  };
+}
+
+export interface DiscoveryInfo {
+  /** the finished Trophy Hall, if there is one */
+  hall: { x: number; y: number } | null;
+  value: number;
+  tip: number;
+  morale: number;
+  research: number;
+  pieces: { key: string; cat: PieceCat; name: string; icon: string; n: number; day: number; note?: string }[];
+  cats: { id: PieceCat; name: string; icon: string }[];
+  sets: { id: string; name: string; icon: string; done: boolean; members: { key: string; name: string; have: boolean }[] }[];
+  zoo: string[];
+  teasers: Teaser[];
+  hunt: { id: LegendId; name: string; icon: string; phase: "rumour" | "tracks" | "sighted"; region: string; rumour: string; x: number; y: number; netted: boolean; left: number; tame: boolean; capture: string | null } | null;
+  capture: boolean;
+  legends: { id: LegendId; name: string; icon: string; region: string; gift: string; status: "unheard" | "hunting" | "escaped" | "slain" | "captured" | "tamed"; by?: string; day?: number; escaped: number }[];
+  /** seconds till the next rumour can come (null: one is under way, or none are left) */
+  nextIn: number | null;
+  /** the three mystery trails (sim/mysteries.ts) */
+  mysteries: { id: MysteryId; name: string; icon: string; stage: number; steps: string[]; hint: string; solved: boolean; x?: number; y?: number; progress?: string }[];
+  /** the sky watchers (sim/sky.ts) + what the masters see (sim/skyLore.ts) */
+  sky: { level: number; levelName: string; levelIcon: string; levels: number; knowledge: number; nextAt: number | null; lore: boolean; loreAt: string; next: { name: string; icon: string; inDays: number; told: boolean } | null; seen: number };
+  greatWorks: ReturnType<GreatWorks["view"]>;
+  skyStone: { phase: SkyStonePhase; daysLeft: number; impactDay: number; allies: boolean; ready: ReadyItem[]; result: SkyStoneResult | null; warnDays: number };
+}
+
+/** The Trophy Hall panel's view of sim/discovery.ts (legends.ts + museum.ts). */
+export function discoveryInfo(w: World): DiscoveryInfo {
+  const { legends: L, museum: M } = w.discovery;
+  const hall = M.hall(w);
+  const value = M.value(w);
+  const h = L.hunt;
+  const d = L.beast(w);
+  const hdef = h ? LEGEND_BY_ID[h.id] : null;
+  const nice = (key: string) => {
+    const [cat, rest] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+    return cat === "fossil" ? `${sp(rest as SpeciesId)?.nick ?? rest}` : rest.charAt(0).toUpperCase() + rest.slice(1);
+  };
+  return {
+    hall: hall ? { x: hall.x, y: hall.y } : null,
+    value,
+    tip: museumTip(w),
+    morale: museumFactors(w)[0]?.amt ?? 0,
+    research: Math.round((M.researchMul() - 1) * 100),
+    pieces: Array.from(M.pieces.entries()).map(([key, p]) => ({ key, ...p })),
+    cats: (Object.keys(PIECE_CATS) as PieceCat[]).map((id) => ({ id, name: PIECE_CATS[id].name, icon: PIECE_CATS[id].icon })),
+    sets: FOSSIL_SETS.map((s) => ({ id: s.id, name: s.name, icon: s.icon, done: M.sets.has(s.id), members: s.members.map((k) => ({ key: k, name: nice(k), have: M.has(k) })) })),
+    zoo: zooBeasts(w).map((z) => (z.species === "yeti" ? "Yeti" : z.species === "dinoScorpion" ? "Dinosaur Scorpion" : z.name)),
+    teasers: M.teasers,
+    hunt: h && hdef ? {
+      id: h.id, name: hdef.name, icon: hdef.icon, phase: h.phase, region: hdef.region, rumour: hdef.rumour,
+      x: h.phase === "sighted" && d ? d.x : h.cx, y: h.phase === "sighted" && d ? d.y : h.cy,
+      netted: !!d?.netted, left: Math.max(0, Math.round(h.since + (h.phase === "sighted" ? LEGEND.stays * 1.5 : LEGEND.stays) - w.elapsed)), tame: !!hdef.tame,
+      capture: hdef.tame ? null : captureBlock(w),
+    } : null,
+    capture: L.capture,
+    legends: LEGENDS.map((l) => {
+      const done = L.done[l.id];
+      const status = done ? done.how : h?.id === l.id ? "hunting" : (L.escaped[l.id] ?? 0) > 0 ? "escaped" : "unheard";
+      return { id: l.id, name: l.name, icon: l.icon, region: l.region, gift: l.gift, status, by: done?.by, day: done?.day, escaped: L.escaped[l.id] ?? 0 };
+    }),
+    nextIn: h || LEGENDS.every((l) => L.done[l.id]) ? null : Math.max(0, Math.round(L.nextAt - w.elapsed)),
+    mysteries: MYSTERIES.map((m) => {
+      const s = w.discovery.mysteries.state[m.id];
+      const solved = s.stage >= m.steps.length;
+      const progress = m.id === "humming" && s.stage === 1 ? `listened ${Math.floor(s.t ?? 0)} of ${MYSTERY.listen}s`
+        : m.id === "giantBones" && s.stage === 1 ? `${w.discovery.museum.sets.size} of ${MYSTERY.mapSets} sets`
+        : m.id === "giantBones" && s.stage === 2 ? `${s.digs ?? 0} of ${MYSTERY.digs} bones` : undefined;
+      return { id: m.id, name: m.name, icon: m.icon, stage: s.stage, steps: m.steps, hint: solved ? "" : m.hints[s.stage] ?? "", solved, x: s.x, y: s.y, progress };
+    }),
+    sky: skyView(w),
+    greatWorks: w.discovery.greatWorks.view(w),
+    skyStone: (() => {
+      const S = w.discovery.skyStone;
+      return { phase: S.phase, daysLeft: Math.round(S.daysLeft(w) * 10) / 10, impactDay: S.impactDay, allies: S.allies, ready: S.phase === "seen" || S.phase === "countdown" ? S.readiness(w) : [], result: S.result,
+        warnDays: SKY_STONE.days + (w.discovery.greatWorks.has(w, "observatory") ? GREAT_WORK.stoneDays : 0) };
+    })(),
+  };
+}
+
+function skyView(w: World): DiscoveryInfo["sky"] {
+  const lvl = w.sky.level();
+  const L = SKY_LEVELS[lvl];
+  const lore = w.discovery.skyLore;
+  const needLvl = SKY_LORE.level - (w.discovery.greatWorks.has(w, "observatory") ? 1 : 0);
+  const e = lore.next;
+  return {
+    level: lvl, levelName: L.name, levelIcon: L.icon, levels: SKY_LEVELS.length - 1, knowledge: Math.floor(w.sky.knowledge), nextAt: SKY_LEVELS[lvl + 1]?.at ?? null,
+    lore: lore.ready(w), loreAt: SKY_LEVELS[needLvl].name,
+    // (only what the watchers have told: an event a day ahead)
+    next: e && e.told && !e.done ? { name: SKY_EVENTS[e.kind].name, icon: SKY_EVENTS[e.kind].icon, inDays: Math.max(0, e.day - w.day), told: e.told } : null,
+    seen: Object.values(lore.seen).reduce((a, b) => a + (b ?? 0), 0),
+  };
+}
+
 export interface Snapshot {
   shifts: { mode: "all" | "split"; auto: boolean; day: number; night: number; draw: number; required: number; powered: number; pyramid: boolean; people: { id: number; name: string; job: string; shift: "day" | "night"; manual: boolean; outfit: string | null; powered: boolean }[] };
   time: number;
@@ -303,6 +455,9 @@ export interface Snapshot {
   sky: { level: number; name: string; icon: string; knowledge: number; next: number | null; moon: { icon: string; name: string } | null; hits: number; misses: number; watching: boolean; forecasts: { icon: string; text: string }[] };
   /** the season (a year is four of them) */
   season: { name: string; icon: string; dayOf: number; days: number; year: number };
+  /** morale, festivals, the Ages, the chief's requests, heroes (sim/purpose.ts) */
+  purpose: PurposeInfo;
+  discovery: DiscoveryInfo;
   /** the settlement's neighbourhoods */
   zones: { homes: number; residents: number; beds: number; fires: number; stores: number }[];
   /** Neanderthal clans around the map */
@@ -4371,10 +4526,12 @@ export class Engine {
       const mount = c.riding ? w.dinoById(c.riding) : null;
       const kinds = new Set<WeaponKind>();
       for (const [id, n] of Object.entries(w.colony.armory)) if (n > 0 && WEAPON_BY_ID[id]) kinds.add(WEAPON_BY_ID[id].kind);
+      const hero = w.purpose.heroes.titleOf(c.id);
       selected = {
         kind: "human",
         id: c.id,
         name: c.name,
+        title: hero ? { title: hero.title, icon: hero.icon, why: hero.why } : null,
         child: c.child,
         activity: c.state === "down" ? "Knocked out — needs help!" : activity,
         role: c.role,
@@ -4459,6 +4616,8 @@ export class Engine {
       })(),
       zones: w.tribe.zones.map((z) => ({ homes: z.homes.length, residents: z.residents, beds: z.beds, fires: z.fires, stores: z.stores })),
       tribe: this.tribeSnapshot(),
+      purpose: purposeInfo(w),
+      discovery: discoveryInfo(w),
       rivals: {
         clans: w.rivals.clans.map((cl) => {
           const others = w.rivals.clans.filter((o) => o !== cl);
@@ -4734,6 +4893,42 @@ export class Engine {
     for (const c of w.rivals.clans) if (w.atlas.isSeen(c.x, c.y)) dot(c.x, c.y, 3, c.color ?? "#c0392b");
     for (const n of w.dragons.nests) if (n.found) dot(n.x, n.y, 2.4, n.breed === "ice" ? "#bfe3f7" : "#ff7a3a");
     if (w.monks.found) dot(w.monks.home.x, w.monks.home.y, 3, "#f2b33d");
+    // discoveries (sim/discovery.ts): a legend's rumour/tracks (a circle) or the legend, rare finds, caves, wars, mysteries
+    const marks = discoveryMarks(w);
+    if (marks.length) {
+      const small = `${Math.max(8, Math.round(W / 30))}px system-ui, sans-serif`;
+      const big = `${Math.max(10, Math.round(W / 19))}px system-ui, sans-serif`;
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 300);
+      for (const m of marks) {
+        const mx = m.x * sx;
+        const my = m.y * sy;
+        if (m.r) {
+          ctx.save();
+          ctx.fillStyle = "rgba(253,230,138,0.16)";
+          ctx.beginPath();
+          ctx.ellipse(mx, my, Math.max(6, m.r * sx), Math.max(6, m.r * sy), 0, 0, Math.PI * 2);
+          ctx.fill();
+          // a dark rim under the dashes: it reads on snow and sand as well as on the fog
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "rgba(20,12,6,0.55)";
+          ctx.stroke();
+          ctx.setLineDash([4, 3]);
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = m.color ?? "#fde68a";
+          ctx.stroke();
+          ctx.restore();
+        } else if (m.kind === "legend" || m.kind === "war") {
+          ctx.fillStyle = m.kind === "legend" ? `rgba(250,204,21,${0.25 + pulse * 0.35})` : `rgba(248,113,113,${0.2 + pulse * 0.3})`;
+          ctx.beginPath();
+          ctx.arc(mx, my, 6 + pulse * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.font = m.kind === "find" || m.kind === "cave" ? small : big;
+        // (an emoji takes the fill's alpha in some browsers: draw it opaque)
+        ctx.fillStyle = "#000";
+        ctx.fillText(m.icon, mx, my);
+      }
+    }
     // home, our people, our dragons
     dot(w.camp.x, w.camp.y, 4, "#fde68a");
     for (const h of w.humans) if (!h.under && !h.captive && !h.stranger && Math.hypot(h.x - w.camp.x, h.y - w.camp.y) > 500) dot(h.x, h.y, 1.4, "#ffffff", "rgba(20,12,6,0.6)");
@@ -4743,6 +4938,18 @@ export class Engine {
     ctx.strokeStyle = "rgba(255,255,255,0.95)";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(Math.max(0, v.x0 * sx), Math.max(0, v.y0 * sy), Math.min(W, (v.x1 - v.x0) * sx), Math.min(H, (v.y1 - v.y0) * sy));
+  }
+
+  /** Legends worn down with nets + a free enclosure: take them alive (true) or finish them (sim/legends.ts). */
+  setLegendCapture(on: boolean) {
+    this.world.discovery.legends.capture = on;
+  }
+
+  /** The Sky Stone's choices (sim/skyStone.ts): begin preparing, let it pass, call the allies. Returns what happened. */
+  skyStone(action: "begin" | "callOff" | "allies"): string {
+    const w = this.world;
+    const S = w.discovery.skyStone;
+    return action === "begin" ? S.begin(w) : action === "callOff" ? S.callOff(w) : S.callAllies(w);
   }
 
   /** Tapped the minimap (fx, fy: 0..1 across it): the camera glides there. */
@@ -4861,6 +5068,18 @@ export class Engine {
           const zoo = { ...zooView(w, b), dread: dreadLabel(dreadOf(w)) };
           return { kind: "building", id: b.id, bkind: b.kind, icon: d.icon, name: zoo.beast ? `Zoo: the ${zoo.beast.name}` : d.name, tip: d.tip, built: b.built, hp: b.hp, maxHp: d.hp, cost: buildingCost(b), have: b.have, stage,
             note: zoo.beast?.hungry ? "🍖 It's hungry and there's no meat or fish in the stores. A starving beast breaks out." : undefined, zoo };
+        }
+        if (b.kind === "museum" && b.built >= 1) {
+          const m = w.discovery.museum;
+          return { kind: "building", id: b.id, bkind: b.kind, icon: d.icon, name: d.name, tip: d.tip, built: b.built, hp: b.hp, maxHp: d.hp, cost: buildingCost(b), have: b.have, stage,
+            note: `🏛️ ${m.pieces.size} finds on show, worth ${m.value(w)}. Tap 🏛️ in the top bar to walk round it.` };
+        }
+        if ((b.kind === "observatory" || b.kind === "wonderHall") && b.built >= 1) {
+          const next = w.discovery.skyLore.next;
+          const note = b.kind === "observatory"
+            ? `🔭 A Great Work. The sky watchers learn twice as fast here.${next?.told && !next.done ? ` Foretold: ${SKY_EVENTS[next.kind].name.toLowerCase()}.` : ""} (Trophy Hall → Sky)`
+            : `✨ A Great Work. The collection is worth ${w.discovery.museum.value(w)} with this wing.`;
+          return { kind: "building", id: b.id, bkind: b.kind, icon: d.icon, name: d.name, tip: d.tip, built: b.built, hp: b.hp, maxHp: d.hp, cost: buildingCost(b), have: b.have, stage, note };
         }
         if (b.kind === "healer" && b.built >= 1) {
           const ward = wardView(w, b);
@@ -5028,7 +5247,7 @@ export class Engine {
       evolution: t.evolution,
       raidsWon: t.raidsWon,
       raid: raid ? { phase: raid.phase, label: raid.label, left, x: rx, y: ry, t: raid.t, brutes: raid.by === "brute" } : null,
-      people: w.humans.map((h) => ({ id: h.id, name: h.name, child: h.child, role: h.role, autoRole: h.autoRole, state: h.state, hp: h.hp, condition: condition(h), task: w.tasks.get(h.taskId)?.label ?? null, stranger: h.stranger, availableForJob: this.availableForJob(h), protectedAs: h.child ? null : protectedRole(w, h), guarded: !h.child && !!bulkProtected(w, h) })),
+      people: w.humans.map((h) => ({ id: h.id, name: h.name, child: h.child, role: h.role, autoRole: h.autoRole, state: h.state, hp: h.hp, condition: condition(h), task: w.tasks.get(h.taskId)?.label ?? null, stranger: h.stranger, availableForJob: this.availableForJob(h), protectedAs: h.child ? null : protectedRole(w, h), guarded: !h.child && !!bulkProtected(w, h), title: w.purpose.heroes.titleOf(h.id)?.title ?? null })),
       walls: {
         built: t.walls.filter((x) => x.built >= 1 && x.hp > 0).length,
         planned: t.walls.length,

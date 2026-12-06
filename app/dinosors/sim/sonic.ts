@@ -10,6 +10,7 @@
 /*  of air, so no water is needed. When it's out they put the emitters */
 /*  back. No emitters (or no station)? The old bucket brigade it is.   */
 /* ------------------------------------------------------------------ */
+import { creditDeed } from "./heroes";
 import { go, say } from "./humans";
 import { P } from "./particles";
 import { pick } from "./rng";
@@ -125,6 +126,7 @@ export function sonicTick(w: World, h: Human, dt: number) {
   // every emitter pulses on its own beat
   if (h.stateT % SONIC.every < dt) {
     const n = w.fire.extinguish(w, aim.x, aim.y, SONIC.radius);
+    creditDeed(w, h, "fire", n);
     // the waves passing through on the way cool the edge of the fire too
     w.fire.extinguish(w, (aim.x + h.x) / 2, (aim.y + h.y) / 2, TILE * 0.9);
     w.particles.spawn(P.Ring, aim.x, aim.y, { size: 10, max: 0.5, color: "rgba(140,230,255,0.85)" });

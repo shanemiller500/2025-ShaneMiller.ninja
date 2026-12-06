@@ -219,7 +219,7 @@ export function battleWon(w: World, winner: Side, at?: { x: number; y: number },
   lesson(w, other(winner), LESSON.loss * 2, at);
   const n = Math.abs(r.streak);
   const run = n >= 2 ? ` That's ${n} in a row: the ${winner === "lava" ? "Yetis" : "Lava Monsters"} are learning fast from their losses.` : "";
-  w.toast(winner === "lava" ? "🔥" : "🧊", `${why ? why + " " : ""}Fire and Ice war: 🔥 Lava Monsters ${r.wins.lava}, Yetis ${r.wins.yeti} 🧊.${run}`, at?.x, at?.y);
+  w.headline(winner === "lava" ? "🔥" : "🧊", `${why ? why + " " : ""}Fire and Ice war: 🔥 Lava Monsters ${r.wins.lava}, Yetis ${r.wins.yeti} 🧊.${run}`, at?.x, at?.y);
 }
 
 /* ------------------------------ the lessons (hooked in where the blows land) ------------------------------ */

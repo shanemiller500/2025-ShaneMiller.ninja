@@ -13,6 +13,7 @@
 /*  And if the tribe's nearly gone, wandering families find the empty  */
 /*  camp sooner (population.ts): build the community up again.         */
 /* ------------------------------------------------------------------ */
+import { heroFell } from "./heroes";
 import { P } from "./particles";
 import type { Human, ItemKind, Resource } from "./types";
 import type { World } from "./world";
@@ -82,7 +83,8 @@ export function dies(w: World, h: Human, msg: string) {
   w.particles.spawn(P.Heart, h.x, h.y, { z: 20, vz: 25, size: 7, max: 1.6, color: "#9aa4b2" });
   w.sfx("thud", h.x, h.y, 0.6, 0.5);
   removeHuman(w, h);
-  w.toast("🕊️", msg, h.x, h.y);
+  // a titled hero is mourned by name (heroes.ts); everyone else gets the usual message
+  if (!heroFell(w, h)) w.toast("🕊️", msg, h.x, h.y);
   w.alarm(h.x, h.y, 400, 0.6, "😢", false);
   if (!w.humans.some((o) => !o.stranger)) {
     w.toast("🏚️", "The whole tribe is gone… The camp stands empty. Wanderers will find it before long: build the community up again.", w.camp.x, w.camp.y);
