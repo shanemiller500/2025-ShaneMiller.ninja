@@ -478,11 +478,6 @@
   .li-app .li-key-pill { left: auto; right: 20px; }
 }
 @media (max-width: 767px) {
-  /* The one-row tool strip on phones: no scrollbar, and a soft fade on the right says it scrolls. */
-  .li-tool-row { scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
-  .li-tool-row::-webkit-scrollbar { display: none; }
-}
-@media (max-width: 767px) {
   /* Phones: a property opens as a full-screen record with a one-line header (title + close). Drag the handle down to
      see the map again. */
   .li-property-reader.li-sheet[data-sheet="full"] { top: 0; height: auto; max-height: none; border-radius: 0; border-top: 0; padding-top: env(safe-area-inset-top); }
