@@ -1,5 +1,6 @@
 // Watchtowers (towerDefence.ts): every finished tower shoots threats by itself through its arrow slits, out on the far
-// walls too, dinosaurs included; and anyone of ours who can't defend shelters inside the closest one (fighters defend).
+// walls too: dinosaurs only when they go for our people (others are left alone); and anyone of ours who can't defend
+// shelters inside the closest one (fighters defend).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -53,17 +54,48 @@ function run(w, seconds, each) {
   return false;
 }
 
-test('a tower out past the camp, nobody on it, shoots a big hunter prowling near it', () => {
+test('a tower out past the camp leaves a big hunter alone while it just prowls by', () => {
   const { w, tw } = world(9501);
   assert.ok(Math.hypot(tw.x - w.camp.x, tw.y - w.camp.y) > 700, 'well outside the camp');
   const allo = addDino(w, 'allo', tw.x + 260, tw.y + 20, { growth: 1, age: 9999, hunger: 0.2, thirst: 0.1 });
-  assert.ok(w.tribe.hostile(w, allo), 'a threat to the tower');
+  assert.ok(!TD.attackingOurs(w, allo), 'not going for anyone');
+  assert.ok(!w.tribe.hostile(w, allo), 'not a threat out here');
   const hp0 = allo.health;
-  run(w, 12, () => { allo.x = tw.x + 260; allo.y = tw.y + 20; return !w.dinos.includes(allo); });
-  assert.ok(!w.dinos.includes(allo) || allo.health < hp0 * 0.7, `shot at (${allo.health.toFixed(2)})`);
-  // a plant-eater wandering by is left alone
+  let shots = 0;
+  run(w, 12, () => { allo.x = tw.x + 260; allo.y = tw.y + 20; shots += w.tribe.projectiles.filter((p) => p.kind === 'arrow' && p.target === allo.id).length; });
+  assert.equal(shots, 0, 'no arrows at it');
+  assert.equal(allo.health, hp0, 'unhurt');
+  // a plant-eater wandering by is left alone too
   const trike = addDino(w, 'trike', tw.x + 200, tw.y, { growth: 1, age: 9999 });
-  assert.ok(!w.tribe.hostile(w, trike));
+  assert.ok(!TD.attackingOurs(w, trike) && !w.tribe.hostile(w, trike));
+});
+
+test('the moment it goes for one of our people, the tower shoots it', () => {
+  const { w, tw } = world(9503);
+  const h = addHuman(w, tw.x + 340, tw.y + 30, false, {});
+  const allo = addDino(w, 'allo', tw.x + 260, tw.y + 20, { growth: 1, age: 9999, hunger: 0.9 });
+  allo.state = 'chase';
+  allo.targetId = h.id;
+  assert.ok(TD.attackingOurs(w, allo), 'chasing one of ours');
+  const hp0 = allo.health;
+  run(w, 12, () => {
+    allo.x = tw.x + 260; allo.y = tw.y + 20; allo.state = 'chase'; allo.targetId = h.id;
+    h.x = tw.x + 340; h.y = tw.y + 30; h.hp = 1;
+    return !w.dinos.includes(allo);
+  });
+  assert.ok(!w.dinos.includes(allo) || allo.health < hp0 * 0.7, `shot at (${allo.health.toFixed(2)})`);
+  // carrying one off, or in a fight with one, counts too; a stranger being chased doesn't
+  const rex = addDino(w, 'trex', tw.x - 300, tw.y, { growth: 1, age: 9999 });
+  rex.holding = h.id;
+  assert.ok(TD.attackingOurs(w, rex));
+  rex.holding = undefined;
+  rex.combatMemory = { enemy: h.id, enemyKind: 'human', phase: 'fight', state: 'idle', tx: 0, ty: 0, target: 0, lastHit: 0, cd: 0 };
+  assert.ok(TD.attackingOurs(w, rex));
+  rex.combatMemory = undefined;
+  h.stranger = true;
+  rex.state = 'chase';
+  rex.targetId = h.id;
+  assert.ok(!TD.attackingOurs(w, rex), 'a stranger is not ours');
 });
 
 test('every kind of tower shoots: stone further + harder, lava stone most of all', () => {

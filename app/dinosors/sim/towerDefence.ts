@@ -3,10 +3,10 @@
 /*                                                                     */
 /*  Every finished tower shoots at threats by itself, through its      */
 /*  arrow slits, guard on top or not, wherever it stands (out on the   */
-/*  far walls too): raiders, hostile people, wild dragons, and any     */
-/*  dangerous animal near it (tribe.hostile counts anything prowling   */
-/*  near a tower). Stone towers shoot harder and further; lava-stone   */
-/*  ones hardest of all.                                               */
+/*  far walls too): raiders, hostile people, wild dragons, and animals */
+/*  ATTACKING our people (stalking, chasing, biting or carrying one    */
+/*  off). Any other animal is left alone, however big or close.        */
+/*  Stone towers shoot harder and further; lava-stone ones hardest.    */
 /*                                                                     */
 /*  And a tower is a refuge: anyone of ours who can't defend runs for  */
 /*  cover when danger comes (humans.ts emergencySpot: the closest      */
@@ -16,7 +16,7 @@
 import { towerStages } from "./build";
 import { scorpionTarget } from "./colony";
 import { isLavaFolk } from "./lavaFolk";
-import type { Human, Tower } from "./types";
+import type { Dino, Human, Tower } from "./types";
 import type { World } from "./world";
 
 /** How many can shelter in one tower. */
@@ -88,6 +88,18 @@ export function towerShelterTick(w: World, h: Human) {
 
 const cds = new WeakMap<Tower, number>();
 
+const ourPerson = (w: World, id: number | undefined) => !!id && w.humans.some((h) => h.id === id && !h.stranger && !h.captive);
+
+/** An animal the towers shoot: a raider, or one going for one of our people right now. Everything else is left be. */
+export function attackingOurs(w: World, d: Dino) {
+  if (d.owner || d.health <= 0 || w.diplomacy.protectedDino(d)) return false;
+  if (d.raider) return true;
+  if (ourPerson(w, d.holding)) return true;
+  const m = d.combatMemory;
+  if (m && m.phase === "fight" && m.enemyKind === "human" && ourPerson(w, m.enemy)) return true;
+  return (d.state === "stalk" || d.state === "chase" || d.state === "tussle") && ourPerson(w, d.targetId);
+}
+
 /** Every finished tower shoots at the nearest threat through its arrow slits. */
 export function towerFireTick(w: World, dt: number) {
   for (const t of w.tribe.towers) {
@@ -98,7 +110,7 @@ export function towerFireTick(w: World, dt: number) {
       continue;
     }
     const s = slitOf(t);
-    const tg = scorpionTarget(w, t.x, t.y, s.range);
+    const tg = scorpionTarget(w, t.x, t.y, s.range, (d) => attackingOurs(w, d));
     // (an arrow just melts in a Lava Monster: the Scorpions' water does that job)
     if (!tg || (!tg.dragon && isLavaFolk(w.dinoById(tg.id) ?? { species: "trex" }))) {
       cds.set(t, 0.5);
@@ -118,7 +130,7 @@ export function towerFireTick(w: World, dt: number) {
     w.sfx("twang", sx, sy, 0.45, 1.1);
     if (!w.flags.has("towerSlits")) {
       w.flags.add("towerSlits");
-      w.toast("🏹", "The watchtowers shoot at threats by themselves through their arrow slits, every tower, guard or no guard: raiders, enemies, dragons and dangerous animals near them.", t.x, t.y);
+      w.toast("🏹", "The watchtowers shoot at threats by themselves through their arrow slits, every tower, guard or no guard: raiders, enemies, dragons, and any animal that goes for our people. Animals minding their own business are left alone.", t.x, t.y);
     }
   }
 }

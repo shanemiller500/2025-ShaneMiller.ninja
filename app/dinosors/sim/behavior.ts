@@ -5,7 +5,7 @@
 /*  screen); `act` runs the current state every frame.                 */
 /* ------------------------------------------------------------------ */
 import { lavaBeastThink } from "./lavaBeasts";
-import { isLavaBeast } from "./lavaBeastKinds";
+import { isLavaBeast, lavaKin } from "./lavaBeastKinds";
 import { warDinoThink } from "./warGuard";
 import { shooedThink } from "./territory";
 import { seaHuntAct, seaHuntThink } from "./seaHunters";
@@ -79,6 +79,8 @@ function canEat(pred: Dino, prey: Dino) {
   if (prey.state === "carried" || prey.state === "faint") return false;
   // the ranges' two hunters (wolves + mountain lions) give each other a wide berth: neither is the other's dinner
   if (MOUNTAIN_HUNTERS.has(pred.species) && MOUNTAIN_HUNTERS.has(prey.species)) return false;
+  // and the magma beasts + the lava snakes get along: nobody's dinner in the lava lands' family
+  if (lavaKin(pred, prey)) return false;
   const max = (pd.preyMax ?? 0) * scaleOf(pred);
   return sizeOf(prey) <= max;
 }

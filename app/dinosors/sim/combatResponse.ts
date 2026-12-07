@@ -1,6 +1,6 @@
 import { sp } from "../data/species";
 import { peaceBetween } from "./hotSprings";
-import { isLavaBeast } from "./lavaBeastKinds";
+import { isLavaBeast, lavaKin } from "./lavaBeastKinds";
 import { moveDino, sizeOf, setState } from "./dinos";
 import { moveHuman, go } from "./humans";
 import { hurtHuman } from "./injury";
@@ -64,7 +64,8 @@ function opponents(w: World, a: CombatUnit, b: CombatUnit) {
   if (a.kind === "brute" && b.kind === "brute") return w.diplomacy.hostile(nationOf(a), nationOf(b));
   if (a.kind === "human" && b.kind === "brute") return w.diplomacy.hostileUnit(b);
   if (a.kind === "brute" && b.kind === "human") return w.diplomacy.hostileUnit(a);
-  if (a.kind === "dino" && b.kind === "dino") return !(a.owner && b.owner) && a.species !== b.species;
+  // (the magma beasts + lava snakes never fight each other: lavaBeastKinds.ts)
+  if (a.kind === "dino" && b.kind === "dino") return !(a.owner && b.owner) && a.species !== b.species && !(lavaKin(a, b) && !a.owner && !b.owner);
   const d = a.kind === "dino" ? a : b.kind === "dino" ? b : null;
   const other = a.kind === "dino" ? b : a;
   if (d && other.kind === "brute" && other.orc && (d.species === "lavaFolk" || isLavaBeast(d))) return false;

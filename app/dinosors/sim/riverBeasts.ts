@@ -33,6 +33,7 @@ import { makeRng, pick, type Rng } from "./rng";
 import { say } from "./humans";
 import { isWaterTile } from "./terrain";
 import { lavaWalkable, setAflame } from "./lavaFolk";
+import { lavaKin } from "./lavaBeastKinds";
 import { lavaSpouts } from "./lavaHome";
 import { hitDino } from "./tribe";
 import { MAP_H, MAP_W, T, TILE, type Brute, type Dino, type Human, type SpeciesId } from "./types";
@@ -104,7 +105,8 @@ function okBrute(b: Brute) {
   return b.hp > 0 && !b.snatched && !b.falling && !b.captive && b.z <= 20 && !b.boat && !b.onDragon;
 }
 function okDino(me: Dino, d: Dino) {
-  return d !== me && d.species !== me.species && d.species !== "lavaFolk" && d.species !== "stoneFolk" && !d.under && !d.caged && !d.netted && d.health > 0 && d.state !== "faint" && d.state !== "carried" && d.z < 8 && sp(d.species).move !== "fly";
+  // (a lava snake never bites a Magma Rex or Wyrm: they get along, lavaBeastKinds.ts)
+  return d !== me && d.species !== me.species && !lavaKin(me, d) && d.species !== "lavaFolk" && d.species !== "stoneFolk" && !d.under && !d.caged && !d.netted && d.health > 0 && d.state !== "faint" && d.state !== "carried" && d.z < 8 && sp(d.species).move !== "fly";
 }
 
 function foeById(w: World, me: Dino, id: number): Foe | null {

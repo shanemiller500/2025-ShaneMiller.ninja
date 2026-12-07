@@ -1270,7 +1270,7 @@ export const angleTo = (from: number, to: number) => {
 export type Target = { id: number; x: number; y: number; z: number; vx: number; vy: number; dragon: boolean };
 
 /** What a Scorpion / tower archer should shoot first: dragons, then raiders, then big predators near camp. */
-export function scorpionTarget(w: World, x: number, y: number, range: number): Target | null {
+export function scorpionTarget(w: World, x: number, y: number, range: number, dinoOk?: (d: Dino) => boolean): Target | null {
   let best: Target | null = null;
   let bs = Infinity;
   for (const dr of w.dragons.list) {
@@ -1287,7 +1287,8 @@ export function scorpionTarget(w: World, x: number, y: number, range: number): T
   for (const d of w.dinos) {
     // a Lava Monster in range is always a target, wherever it is (the Scorpion turns water cannon on it)
     const lava = isLavaFolk(d) && d.health > 0;
-    if (!lava && !w.tribe.hostile(w, d)) continue;
+    // (a tower asks its own question instead: is it going for our people? towerDefence.ts)
+    if (!lava && !(dinoOk ? dinoOk(d) : w.tribe.hostile(w, d))) continue;
     const dist = Math.hypot(d.x - x, d.y - y);
     if (dist > range) continue;
     const s = dist - (d.raider ? 150 : 0) - sizeOf(d) - (lava ? 120 : 0);

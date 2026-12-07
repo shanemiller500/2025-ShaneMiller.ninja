@@ -6,7 +6,7 @@
 /*  "gobbled" cave people vanish in a dust cloud.                      */
 /* ------------------------------------------------------------------ */
 import { blowFrom, creditKill } from "./heroes";
-import { nearTower, towerFireTick } from "./towerDefence";
+import { towerFireTick } from "./towerDefence";
 import { peaceAt } from "./hotSprings";
 import { closeGaps } from "./wallLinks";
 import { growWalls } from "./wallGrowth";
@@ -1048,8 +1048,8 @@ export class Tribe {
     if (m && m.phase === "fight" && m.enemyKind === "human" && w.humans.some((h) => h.id === m.enemy && !h.stranger)) return true;
     const def = sp(d.species);
     if (def.diet === "herbivore" || def.move !== "walk" || d.state === "sleep") return false;
-    // a big hunter near the camp, or prowling near any of our towers (out on the far walls too: towerDefence.ts)
-    return sizeOf(d) > 30 && (Math.hypot(d.x - w.camp.x, d.y - w.camp.y) < CAMP_LEVELS[this.level].radius + 200 || nearTower(w, d.x, d.y));
+    // a big hunter in the camp (out by the far towers an animal is only a threat once it goes for one of ours: towerDefence.ts)
+    return sizeOf(d) > 30 && Math.hypot(d.x - w.camp.x, d.y - w.camp.y) < CAMP_LEVELS[this.level].radius + 200;
   }
 
   /** Throw / shoot at a dino or a dragon. */
